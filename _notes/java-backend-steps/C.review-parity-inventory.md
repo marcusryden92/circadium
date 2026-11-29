@@ -1,13 +1,16 @@
 # C review: behavioral parity inventory
 
-**Status:** review pass over C.1-C.5, 2026-11-26. Working checklist for the
-user's confirmation walk before the C.4 default flip. Cross-cutting context in
+**Status:** review pass over C.1-C.5, 2026-11-26; parity walks signed off and
+the C.4 default flipped 2026-11-29. Plain `/calendar` is the own renderer;
+FullCalendar is the escape hatch at `/calendar?renderer=fullcalendar` until C.6.
+Q1-Q7 are decided (section 6). Cross-cutting context in
 [0.0a.java-backend-plan.md](0.0a.java-backend-plan.md); decisions per step in
 C.1-C.5.
 
 Classification: **PORTED** (code that reproduces it), **TESTED** (a test pins
 it), **DROPPED** (consciously, justified below), **GAP** (a finding: not
-reproduced and not justifiably dropped). "own" = `/calendar?renderer=own`.
+reproduced and not justifiably dropped). "own" = plain `/calendar`
+(`?renderer=own` remains a no-op).
 Paths are relative to `client/`.
 
 Fixes made by this review (commits on feature/calendar-core):
@@ -20,7 +23,7 @@ Fixes made by this review (commits on feature/calendar-core):
 | 68531fab | Own category windows stay hit-testable, so the header category chip works |
 | 83b20ce8 | page.tsx: literal NUL in a template literal replaced by `\u0000` (git saw the file as binary) |
 
-## 1. Calendar.tsx props (the still-default FullCalendar path)
+## 1. Calendar.tsx props (the FullCalendar path, escape hatch until C.6)
 
 | # | Prop / option | Own equivalent | Class | Evidence |
 |---|---|---|---|---|
@@ -48,8 +51,8 @@ Fixes made by this review (commits on feature/calendar-core):
 | 22 | category `display: "background"` | background layer, full column width, outside placement | PORTED | `OwnCalendar.tsx` backgroundByDay |
 | 23 | `selectable` + `select` -> NewPlanModal | create drag -> `setPendingPlan` -> NewPlanModal; highlight held while open | PORTED / TESTED | `OwnCalendar.test.tsx` create |
 | 24 | selection across columns (`joinHitsIntoSelection`) | `createSpan` joins hits | PORTED (fixed here) / TESTED | `timeGridDst.test.ts` "create joins hits" |
-| 25 | click on empty slot selects one snap (FullCalendar `selectMinDistance` 0, interaction/index.js L1120-1185) -> NewPlanModal with a 5-min range | zero-length press creates nothing | **OPEN QUESTION Q1** | `createSpan` returns null |
-| 26 | selection end = end of the hovered snap slot (hits floor to slot, range runs to slot end) | hits round to the nearest 5 min, end = the rounded hit | **OPEN QUESTION Q2** | `layout/hitTest.ts` L119-123 |
+| 25 | click on empty slot selects one snap (FullCalendar `selectMinDistance` 0, interaction/index.js L1120-1185) -> NewPlanModal with a 5-min range | zero-length press creates nothing | DROPPED, accepted (Q1) | `createSpan` returns null |
+| 26 | selection end = end of the hovered snap slot (hits floor to slot, range runs to slot end) | hits round to the nearest 5 min, end = the rounded hit | DROPPED, accepted (Q2) | `layout/hitTest.ts` L119-123 |
 | 27 | `eventDrop` (decideEdit branches, plan/template scope, completed re-time, start edit) | `commitMove`, same branches and apply functions | PORTED / TESTED | `OwnCalendar.test.tsx` move commit; `decideEdit.test.ts` |
 | 28 | `eventResize` | `commitResize` | PORTED | mirror of Calendar.tsx |
 | 29 | `revert()` on scope cancel | held `PendingEdit` released on cancel or apply | PORTED | `OwnCalendar.tsx` hold/release |
@@ -62,7 +65,7 @@ Fixes made by this review (commits on feature/calendar-core):
 | 36 | default `eventDragMinDistance` 5 (mouse) | `MOUSE_DRAG_DISTANCE` | PORTED / TESTED | "a click without travel writes nothing" |
 | 37 | default `dragScroll` (AutoScroller: 50px edge, quadratic, 300 px/s, only toward an edge the pointer moved to) | linear, 25 px/frame (~1500 px/s at 60 Hz), no moved-toward guard | **GAP G2** | `interaction/autoScroll.ts` L13-43; interaction/index.js L517-620 |
 | 38 | default `dragRevertDuration` (500 ms animated snap-back) | instant snap-back | DROPPED (cosmetic) | main calendar has no eventAllow; reverts only on scope cancel |
-| 39 | drop released outside the calendar reverts (no hit) | commits at the last in-grid hit | DROPPED, confirm in walk (Q4) | `dragMachine.ts` L210 |
+| 39 | drop released outside the calendar reverts (no hit) | commits at the last in-grid hit | DROPPED, accepted (Q4) | `dragMachine.ts` L210 |
 | 40 | Escape cancels a drag | window keydown -> `cancel` | PORTED | `useDragInteraction.ts` |
 | 41 | touch: long-press drag, scroll cancels pending | timer + 5px threshold + `pointercancel` | PORTED / TESTED | `WeekGrid.test.tsx` "touch movement before the long-press is a scroll" |
 | 42 | touch: event selected on drag start (any long-press drag, not only release-in-place) (interaction/index.js L1270-1276) | selected only when released in place | **GAP G3** | `OwnCalendar.tsx` onCommit |
@@ -145,8 +148,8 @@ the selected check, C.6), `ExternalEventContent.tsx` L54 / `.css.ts` L6
 | C.2 | `snapMinutes` caps at 1440 - snap | superseded by C.5's 24:00 hit |
 | C.4 | 20px `stackForward == 0` margin not reproduced (never fires) | accept |
 | C.4 | mirror at 85% opacity, create highlight accent.primary 18% | cosmetic, confirm in walk |
-| C.4 | zero-length press creates nothing | Q1 |
-| C.4 | round-to-nearest snap | Q2 |
+| C.4 | zero-length press creates nothing | accept (Q1) |
+| C.4 | round-to-nearest snap | accept (Q2) |
 | C.4 | C.4 item 4 says FullCalendar background events are `pointer-events: none`: true of the box, but the global `app/calendar.css` re-enabled the content, which is what the chip needs | corrected by 68531fab |
 | C.5 | `createSpan` single-column on the main calendar | fixed by 5452a4fd |
 | C.5 | ring, start-edge weekday update, `startDay` normalization | accept |
@@ -169,19 +172,21 @@ Deferred, seam preserved (roadmap-plausible):
 | other day counts (e.g. 5-day, 1-day main view) | `viewDayCount` / `computeVisibleRange(dayCount)` |
 | keyboard drag | the machine takes normalized events from any source |
 
-## 6. Open questions for the user's walk
+## 6. Decisions (Q1-Q7, 2026-11-29)
 
-- **Q1** Click (desktop) or long-press-release (touch) on empty grid: FullCalendar opened NewPlanModal with a 5-minute range; the own renderer does nothing. Keep FullCalendar's (one line in `createSpan`/`onCommit`) or keep the own?
-- **Q2** Create ranges: FullCalendar ran from the floored start slot to the END of the slot under the pointer; the own rounds both ends to the nearest 5 min, so a drawn range is often 5 min shorter. Match FullCalendar?
-- **Q3** Auto-scroll feel (G2): own scrolls ~5x faster at the edge and starts scrolling immediately when a drag begins near an edge.
-- **Q4** Releasing a drag outside the grid: FullCalendar reverted, the own commits at the last in-grid position.
-- **Q5** Tile hover grow (`scale(1.01)` from the global stylesheet): carry over or let it go?
-- **Q6** Touch selection model (G3): FullCalendar selected on every long-press drag, let the selected tile drag without a second long-press, and deselected on any tap elsewhere on the page.
-- **Q7** Template durations across a DST night (G8): the own end is start + duration in elapsed minutes (an 8h sleep from 23:00 ends 08:00 on the spring night); FullCalendar's RRule plugin added the duration in wall-clock (07:00). Which does the engine use? The renderer should match it.
+Rubric: works-as-before, judged on real workflows.
+
+- **Q1** (2026-11-29) No click-create: FullCalendar's one-slot select is dropped, create is drag / long-press-drag. Accepted; walked on desktop + phone per the rubric.
+- **Q2** (2026-11-29) Round-to-nearest snap for create ranges. Accepted; walked on desktop + phone per the rubric.
+- **Q3** (2026-11-29) The current auto-scroll feel stays (G2). Accepted; walked on desktop + phone per the rubric.
+- **Q4** (2026-11-29) A release outside the grid commits at the last in-grid hit. Accepted; walked on desktop + phone per the rubric.
+- **Q5** (2026-11-29) The tile hover grow is dropped (G6). Accepted; walked on desktop + phone per the rubric.
+- **Q6** (2026-11-29) The release-in-place touch selection model stays (G3). Accepted; walked on desktop + phone per the rubric.
+- **Q7** (2026-11-29) The engine is the authority (G8): regular occurrences last their duration in wall-clock time (23:00 + 8h ends 07:00 on both DST nights), moved ones in elapsed minutes. The display expansion now matches both. Settled by test rather than by walk: `shared/src/__tests__/engine/template-dst-duration.test.ts`.
 
 ## 7. Manual walk (~30 min)
 
-Open `/calendar` and `/calendar?renderer=own` side by side on the seeded account.
+Open `/calendar` (own) and `/calendar?renderer=fullcalendar` side by side on the seeded account.
 
 Desktop:
 
