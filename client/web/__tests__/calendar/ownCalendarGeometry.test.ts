@@ -25,7 +25,6 @@ import {
   TILE_ID_ATTR,
   RESIZE_ATTR,
 } from "@/components/calendar/timeGrid/useDragInteraction";
-import { rendererFromParam } from "@/app/(protected)/calendar/_components/calendarRenderer";
 import type { CalendarEvent } from "@circadium/shared/calendar-core/model";
 import type {
   EventDaySegment,
@@ -56,16 +55,6 @@ function planner(
   };
 }
 
-describe("renderer selection", () => {
-  it("defaults to the own renderer; only renderer=fullcalendar opts out", () => {
-    expect(rendererFromParam(null)).toBe("own");
-    expect(rendererFromParam("")).toBe("own");
-    expect(rendererFromParam("own")).toBe("own");
-    expect(rendererFromParam("FULLCALENDAR")).toBe("own");
-    expect(rendererFromParam("fullcalendar")).toBe("fullcalendar");
-  });
-});
-
 describe("view type", () => {
   it("mobile gets the 3-day window, desktop the week", () => {
     expect(selectViewType(true)).toBe("threeDay");
@@ -74,7 +63,7 @@ describe("view type", () => {
     expect(viewDayCount("week")).toBe(7);
   });
 
-  it("hour height follows the FullCalendar slot heights", () => {
+  it("hour height differs between desktop and mobile", () => {
     expect(hourHeightFor(false)).toBe(HOUR_HEIGHT_DESKTOP);
     expect(hourHeightFor(true)).toBe(HOUR_HEIGHT_MOBILE);
     expect(HOUR_HEIGHT_DESKTOP).toBeCloseTo(76.8);

@@ -11,7 +11,7 @@ const config: Config = {
   transform: {
     "^.+\\.(t|j)sx?$": "@swc/jest",
   },
-  testPathIgnorePatterns: ["/node_modules/", "generateFixtures\\.ts$"],
+  testPathIgnorePatterns: ["/node_modules/"],
 };
 
 export default config;

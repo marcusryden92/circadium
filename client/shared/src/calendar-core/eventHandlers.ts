@@ -101,11 +101,10 @@ export const createPlanFromSelection = (
   );
 };
 
-// Calendar drag/resize run the engine inline: FullCalendar has already moved
-// the tile internally, so an async regen would paint it overlapping stale
-// placements for a frame ("half-width popping"). Inline commits source +
-// engine output before the next paint — same atomicity the synchronous
-// engine had.
+// Calendar drag/resize run the engine inline: an async regen would paint the
+// edited tile overlapping stale placements for a frame ("half-width popping").
+// Inline commits source + engine output before the next paint — same atomicity
+// the synchronous engine had.
 
 // Shared commit for drag-resize and the popover time fields. Occurrence
 // events resolve to their plan row; resizing one occurrence resizes the

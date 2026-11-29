@@ -1,10 +1,8 @@
 /**
  * Parity tests: our ported placement produces the same left/width fractions
  * as FullCalendar v6.1.21. Expected values in fixtures.json were generated
- * by driving FullCalendar's own internals (see generateFixtures.ts).
- *
- * To regenerate after modifying scenarios:
- *   npx tsx src/__tests__/calendar-core/layout/placement/generateFixtures.ts
+ * by driving FullCalendar's own internals. FullCalendar is no longer a
+ * dependency, so fixtures.json is frozen: it cannot be regenerated here.
  */
 
 import { buildPositioning } from "../../../../calendar-core/layout/placement/web";

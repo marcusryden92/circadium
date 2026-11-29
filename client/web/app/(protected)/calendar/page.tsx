@@ -16,7 +16,6 @@ import {
   Settings,
 } from "lucide-react";
 import { format } from "date-fns";
-import { useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -33,9 +32,7 @@ import {
 import { useCalendarProvider } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { getWeekFirstDate, shiftDate } from "@/utils/calendarUtils";
-import Calendar from "./_components/Calendar";
 import OwnCalendar from "./_components/own/OwnCalendar";
-import { rendererFromParam } from "./_components/calendarRenderer";
 import { worstUnresolved } from "@/utils/engineTones";
 
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
@@ -77,11 +74,9 @@ import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
 
 const CONSOLE_COLLAPSE_KEY = "circadium.engine.collapsed";
 
-// Module-level so its identity is stable across renders. An inline arrow here
-// counts as a changed FullCalendar option on every page render — and the page
-// re-renders on every hover-label change, including from the drag mirror tile,
-// so an option reset could land mid-drag and kill the interaction before
-// eventDrop fired.
+// Module-level so its identity is stable across renders: OwnCalendar is
+// memoized, and the page re-renders on every hover-label change, including
+// during drags.
 function renderDayHeader(arg: { date: Date; isToday: boolean }) {
   return (
     <div className={dayHeaderStack}>
@@ -111,7 +106,6 @@ export default function CalendarPage() {
     engineMessages,
   } = useCalendarProvider();
   const dispatch = useDispatch<AppDispatch>();
-  const renderer = rendererFromParam(useSearchParams().get("renderer"));
 
   const calendarEvents = useSelector(
     (state: RootState) => state.engineOutput.calendar,
@@ -199,8 +193,8 @@ export default function CalendarPage() {
   // sits on; a travel tile still wins over a window it is painted on top of
   // (elementsFromPoint returns topmost-first, and the tiles carry data-hover-*
   // markers). Guarded by a serialized ref so a move that doesn't change the
-  // label never re-renders the page (load-bearing during drags — see the
-  // FullCalendar option-stability note in Calendar.tsx).
+  // label never re-renders the page (the pointer moves continuously during
+  // drags).
   const lastHoverKeyRef = useRef<string>("");
   const applyHoverLabel = useCallback(
     (next: { name: string; color: string | null } | null) => {
@@ -413,17 +407,10 @@ export default function CalendarPage() {
               onMouseMove={handleCalendarPointerMove}
               onMouseLeave={handleCalendarPointerLeave}
             >
-              {renderer === "own" ? (
-                <OwnCalendar
-                  initialDate={initialDate}
-                  dayHeaderContent={renderDayHeader}
-                />
-              ) : (
-                <Calendar
-                  initialDate={initialDate}
-                  dayHeaderContent={renderDayHeader}
-                />
-              )}
+              <OwnCalendar
+                initialDate={initialDate}
+                dayHeaderContent={renderDayHeader}
+              />
             </div>
           </div>
         </div>

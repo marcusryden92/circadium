@@ -198,7 +198,7 @@ export function WeekGrid({
       const intent = weekGridIntent({ ...state, currentHit: state.endHit });
       if (!intent) {
         // A touch long-press released in place selects the tile, exposing
-        // its resize dots (the touch model FullCalendar had here).
+        // its resize dots.
         if (pointerType !== "mouse" && state.kind === "move" && state.event) {
           const block = state.event as WeekGridEvent;
           setHandleTileId(block.id);
@@ -241,8 +241,7 @@ export function WeekGrid({
     onTouchEmpty,
   });
 
-  // Opened at 06:00, and back there on every day change (FullCalendar's
-  // scrollTime with scrollTimeReset).
+  // Opened at 06:00, and back there on every day change.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     if (scroller) {

@@ -10,7 +10,7 @@ export const root = style({
   flexDirection: "column",
 });
 
-// Literal fieldLabel preset values, as the FullCalendar header used.
+// Literal fieldLabel preset values.
 export const dayLabel = style({
   padding: "6px 0",
   fontFamily: vars.font.ui,

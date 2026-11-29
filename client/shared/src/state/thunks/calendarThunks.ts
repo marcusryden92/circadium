@@ -42,9 +42,8 @@ type CalendarPayload = {
   /**
    * "inline" runs the engine synchronously on the main thread so the source
    * update and the engine output commit before the next paint — no
-   * intermediate frame. Used by calendar drag/resize, where FullCalendar has
-   * already moved the tile internally and an async regen would briefly render
-   * it overlapping stale placements. Everything else defaults to the worker.
+   * intermediate frame. Used by calendar drag/resize, where an async regen
+   * would briefly render the edited tile overlapping stale placements. Everything else defaults to the worker.
    */
   engineMode?: "inline" | "worker";
   /**
@@ -223,8 +222,8 @@ export const updateAllCalendarStates =
       );
     } catch (error) {
       // Inline mode runs synchronously inside the dispatch call stack — an
-      // uncaught throw would unwind into FullCalendar's drop emitter mid-
-      // interaction. Source state is already committed above and the diff
+      // uncaught throw would unwind into the pointer handler that committed
+      // the drag. Source state is already committed above and the diff
       // sync persists it; only the calendar output stays stale.
       console.error("Engine run failed; source edit kept", error);
       return;

@@ -8,8 +8,8 @@ import {
 } from "@/utils/planRecurrence";
 import { EventTemplate, Planner, PlannerType } from "@/types/prisma";
 
-// Shared by both calendar renderers: the recurrence lookups decideEdit needs,
-// resolved against the live template and planner arrays.
+// The recurrence lookups decideEdit needs, resolved against the live template
+// and planner arrays.
 export function buildEditContext(
   templates: EventTemplate[],
   planner: Planner[],

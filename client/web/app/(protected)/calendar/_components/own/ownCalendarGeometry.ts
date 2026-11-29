@@ -8,7 +8,7 @@ import {
 } from "@circadium/shared/calendar-core/layout";
 import type { CalendarRange } from "@circadium/shared/calendar-core/model";
 
-// Geometry the FullCalendar surface was tuned to: 30-minute slots of 2.4rem
+// The main calendar's geometry: 30-minute slots of 2.4rem
 // (2.8rem on mobile), 5-minute snap, opened scrolled to 05:00. The rem is the
 // root 16px, so an hour is 76.8 / 89.6px.
 export const HOUR_HEIGHT_DESKTOP = 2 * 2.4 * 16;
@@ -18,8 +18,8 @@ export const SCROLL_TIME_MINUTES = 5 * 60;
 
 export type OwnViewType = "week" | "threeDay";
 
-// Mobile swaps the 7-day week for a 3-day window, as the FullCalendar surface
-// does: seven ~45px columns on a phone are unreadable and untappable.
+// Mobile swaps the 7-day week for a 3-day window: seven ~45px columns on a
+// phone are unreadable and untappable.
 export function selectViewType(isMobile: boolean): OwnViewType {
   return isMobile ? "threeDay" : "week";
 }

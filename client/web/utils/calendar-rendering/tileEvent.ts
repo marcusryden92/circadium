@@ -2,20 +2,19 @@ import { EventType } from "@/types/prisma";
 import type { CalendarEvent } from "@circadium/shared/calendar-core/model";
 import { vars } from "@/lib/theme";
 
-// What the shared tile and popover components read from an event: exactly
-// the slice of FullCalendar's EventImpl they used to take, so both renderers
-// can hand them the same object. The FullCalendar renderer builds it from its
-// EventImpl (fromEventImpl.ts), the own renderer straight from CalendarEvent.
+// What the tile and popover components read from an event: the display slice
+// of a CalendarEvent, with theme colors resolved and the per-kind fields in
+// one bag, so the components need not narrow the union.
 export interface TileEvent {
   readonly id: string;
   readonly title: string;
   readonly start: Date | null;
   readonly end: Date | null;
-  // "" when the event has no color of its own, matching EventImpl.
+  // "" when the event has no color of its own.
   readonly backgroundColor: string;
   readonly borderColor: string;
   // The components read loosely typed per-kind fields off this bag (eventType,
-  // plannerType, travel and external markers), as they did off EventImpl.
+  // plannerType, travel and external markers).
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly extendedProps: Record<string, any>;
 }

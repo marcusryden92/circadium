@@ -23,8 +23,8 @@ import type { WeekGridEvent } from "../eventSerializers";
 // the weekday and time-of-day of a date carry meaning; a January week keeps
 // DST transitions out of the grid. Column i is weekday (weekStartDay + i) % 7.
 
-// The FullCalendar grid this replaces: 30-minute slots of 2.2rem (2.6rem on
-// mobile), 15-minute snap, opened scrolled to 06:00.
+// 30-minute slots of 2.2rem (2.6rem on mobile), 15-minute snap, opened
+// scrolled to 06:00.
 export const WEEK_GRID_SNAP_MINUTES = 15;
 export const WEEK_GRID_SCROLL_MINUTES = 6 * 60;
 export const WEEK_HOUR_HEIGHT_DESKTOP = 2 * 2.2 * 16;
@@ -157,7 +157,6 @@ function hhmm(date: Date): string {
   ).padStart(2, "0")}`;
 }
 
-// FullCalendar's 24h eventTimeFormat range.
 export function timeRangeText(span: TimeSpan): string {
   return `${hhmm(span.start)} - ${hhmm(span.end)}`;
 }
