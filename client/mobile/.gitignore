@@ -1,0 +1,7 @@
+# expo
+.expo/
+dist/
+expo-env.d.ts
+
+# testing
+coverage/
