@@ -2,6 +2,7 @@ import { sliceEventIntoDays } from "../../../calendar-core/layout/daySlice";
 import {
   atWallMinute,
   shiftWall,
+  wallDuration,
   wallMinutes,
 } from "../../../calendar-core/layout/wallClock";
 
@@ -50,5 +51,16 @@ describe("wall-clock grid positions across DST", () => {
     expect(atWallMinute(at(3, 29), 1440)).toEqual(at(3, 30));
     expect(shiftWall(at(3, 27, 10), 2, 0)).toEqual(at(3, 29, 10));
     expect(shiftWall(at(10, 24, 23), 1, 30)).toEqual(at(10, 25, 23, 30));
+  });
+});
+
+describe("wallDuration", () => {
+  it("reads both transition nights as the same clock length", () => {
+    expect(wallDuration(at(3, 28, 23), at(3, 29, 7))).toBe(480);
+    expect(wallDuration(at(10, 24, 23), at(10, 25, 7))).toBe(480);
+  });
+
+  it("counts whole days across a month end", () => {
+    expect(wallDuration(at(1, 31, 12), at(2, 1, 12, 30))).toBe(1470);
   });
 });
