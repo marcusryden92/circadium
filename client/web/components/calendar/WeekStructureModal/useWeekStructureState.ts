@@ -149,7 +149,7 @@ export function useWeekStructureState({
       const stamped: EventTemplate[] = tplsWorking.map((t) => {
         if (t.id.startsWith("tmp-")) {
           const { id: _stripped, ...rest } = t;
-          const created = { ...rest, id: uuidv4() } as EventTemplate;
+          const created = { ...rest, id: uuidv4() };
           dispatch(upsertTemplate(created));
           return created;
         }

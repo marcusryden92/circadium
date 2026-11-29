@@ -375,7 +375,7 @@ export function WeekStructureModal({
       if (!src) return;
       const id = `tmp-${uuidv4()}`;
       const now = new Date().toISOString();
-      const copy = { ...src, id, createdAt: now, updatedAt: now } as EventTemplate;
+      const copy = { ...src, id, createdAt: now, updatedAt: now };
       setTplsWorking((prev) => [...prev, copy]);
       setSelected({ kind: "templates", id });
     } else {

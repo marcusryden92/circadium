@@ -371,7 +371,7 @@ export function EditDrawer() {
     );
   };
 
-  const onLocationChange = async (locationId: string | null) => {
+  const onLocationChange = (locationId: string | null) => {
     updatePlannerArray(
       (prev) => prev.map((p) => (p.id === task.id ? { ...p, locationId } : p)),
       historyMessages.item.field("location", task.title),
