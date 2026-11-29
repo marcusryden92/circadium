@@ -25,10 +25,9 @@ import type {
 export const DEFAULT_SNAP_MINUTES = 5;
 export const EVENT_MIN_HEIGHT = 15;
 
-// FullCalendar's eventOrder "-duration,start": longest event first, then
-// earliest. Duration is the whole event's, not the day slice's, so both halves
-// of an overnight event sort the same way. Ties keep input order (stable sort),
-// which is buildCalendarEvents' stream order.
+// Longest event first, then earliest. Duration is the whole event's, not the
+// day slice's, so both halves of an overnight event sort the same way. Ties
+// keep input order (stable sort), which is buildCalendarEvents' stream order.
 export const compareSegments: SegmentComparator = (a, b) => {
   const durationA = a.event.end.getTime() - a.event.start.getTime();
   const durationB = b.event.end.getTime() - b.event.start.getTime();
@@ -80,8 +79,8 @@ export interface TimeSpan {
 
 // A move shifts start and end by the hit delta, days included, so an event
 // dragged to another column keeps its time-of-day offset from the pointer.
-// The delta is calendar days plus wall-clock minutes (FullCalendar's
-// day-and-time duration), so a drag across a DST change keeps the clock time.
+// The delta is calendar days plus wall-clock minutes, so a drag across a DST
+// change keeps the clock time.
 export function moveSpan(
   event: TimeSpan,
   startHit: HitResult,
@@ -94,8 +93,8 @@ export function moveSpan(
   };
 }
 
-// A resize moves one edge by the hit delta (days included, like
-// FullCalendar), never shrinking the event below one snap step.
+// A resize moves one edge by the hit delta (days included), never shrinking
+// the event below one snap step.
 export function resizeSpan(
   event: TimeSpan,
   startHit: HitResult,
@@ -115,9 +114,8 @@ export function resizeSpan(
 }
 
 // A create gesture's range, or null for a zero-length press. The two hits
-// join into one continuous range, across columns too (FullCalendar's
-// time-grid selection), so a drag from one evening into the next morning
-// selects the overnight span.
+// join into one continuous range, across columns too, so a drag from one
+// evening into the next morning selects the overnight span.
 export function createSpan(
   startHit: HitResult,
   endHit: HitResult,
@@ -200,8 +198,8 @@ export function spanSegments(
   }));
 }
 
-// FullCalendar labels every hour of its 30-minute slats, vertically centered
-// in the hour's first slot.
+// Every hour is labeled, vertically centered in the hour's first 30-minute
+// slot.
 export function hourLabels(): { hour: number; label: string }[] {
   return Array.from({ length: 24 }, (_, hour) => ({
     hour,

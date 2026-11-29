@@ -16,7 +16,7 @@ The scheduling engine considers task urgency, location proximity, category time 
 ## Stack
 
 - **Frontend:** Next.js 14 (App Router), React 18, TypeScript
-- **UI:** shadcn/ui, Radix UI, Tailwind CSS, FullCalendar
+- **UI:** shadcn/ui, Radix UI, Tailwind CSS
 - **State:** Redux Toolkit, React Context
 - **Backend:** Next.js Server Actions, Prisma ORM, PostgreSQL
 - **Auth:** the Spring Boot API in `server/` (RS256 access JWT + rotated refresh token, as HttpOnly cookies for the web)

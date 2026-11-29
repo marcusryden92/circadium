@@ -118,10 +118,10 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
   // Completion is derived from the event data; the override only bridges the
   // gap between the optimistic click and the regen/sync confirming it. State
   // seeded once from props would go stale when the event updates in place.
-  // FullCalendar recycles these components across regens, so the override must
-  // also reset when the instance starts rendering a DIFFERENT event — without
-  // the event.id dep, completing a chunk marked whatever event inherited the
-  // recycled instance (usually the neighbor) as completed too.
+  // The override must also reset when the instance starts rendering a
+  // DIFFERENT event (the drag mirror is keyed by position, not by event):
+  // without the event.id dep, an event inheriting the instance would show the
+  // previous one's completion.
   const propsCompleted = isPlanTile
     ? planCheckedOff
     : !!(completedStartTime && completedEndTime);

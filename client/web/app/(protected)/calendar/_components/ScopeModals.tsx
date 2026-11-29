@@ -56,10 +56,9 @@ interface ScopeModalsProps {
   setPendingTemplateScope: (next: PendingTemplateScope | null) => void;
 }
 
-// The "this occurrence vs every occurrence" prompts both renderers raise when
-// decideEdit answers askScope. Each pending entry carries the renderer's own
-// revert: FullCalendar's revert() snaps its moved tile back, the own renderer
-// drops the pendingEdit that holds the tile at its drop position.
+// The "this occurrence vs every occurrence" prompts the calendar raises when
+// decideEdit answers askScope. Each pending move or resize carries a revert
+// that drops the pendingEdit holding the tile at its drop position.
 export function ScopeModals({
   pendingOccurrenceMove,
   setPendingOccurrenceMove,

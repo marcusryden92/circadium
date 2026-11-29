@@ -1,75 +1,11 @@
-import { shiftDate } from "@/utils/calendarUtils";
-import { setTimeOnDate } from "@/utils/calendarUtils";
-import { WeekDayIntegers } from "@/types/calendarTypes";
-import { calendarColors } from "@/data/calendarColors";
-import { getWeekFirstDate, intToWeekday } from "@/utils/calendarUtils";
+import { intToWeekday } from "@/utils/calendarUtils";
 
 import { EventTemplate } from "@/types/prisma";
-import { EventInput } from "@fullcalendar/core";
 
 export function getTimeFromDate(date: Date): string {
   const hours = date.getHours().toString().padStart(2, "0");
   const minutes = date.getMinutes().toString().padStart(2, "0");
   return `${hours}:${minutes}`;
-}
-
-export function populateTemplateCalendar(
-  userId: string,
-  weekStartDay: WeekDayIntegers,
-  template: EventTemplate[]
-): EventInput[] {
-  const eventArray: EventInput[] = [];
-  const todaysDate = new Date(2024, 0, 1);
-
-  // Get the first date of the week based on the weekStartDay
-  const thisWeeksFirstDate: Date | undefined = getWeekFirstDate(
-    weekStartDay,
-    todaysDate
-  );
-
-  template.forEach((event) => {
-    if (
-      !event ||
-      event.startDay === null ||
-      event.startDay === undefined ||
-      !event.startTime ||
-      event.duration === undefined
-    ) {
-      console.error("Event details are incomplete.", event);
-      return;
-    }
-
-    // event.startDay is already a WeekDayIntegers (0=Sunday) matching this loop's
-    // indexing — no string lookup needed.
-    const startDayOffset = (event.startDay - weekStartDay + 7) % 7;
-    let newStartDate: Date = shiftDate(thisWeeksFirstDate, startDayOffset);
-
-    if (event.startTime) {
-      newStartDate = setTimeOnDate(newStartDate, event.startTime);
-    }
-
-    // Calculate end date based on duration
-    const newEndDate = new Date(newStartDate);
-    newEndDate.setMinutes(newEndDate.getMinutes() + event.duration);
-
-    const now = new Date();
-
-    eventArray.push({
-      userId,
-      id: event.id, // Generate a unique ID for the event
-      title: event.title,
-      start: newStartDate, // Convert Date to ISO string
-      end: newEndDate, // Convert Date to ISO string
-      backgroundColor: (event.color as string) || calendarColors[0],
-      borderColor: "transparent",
-      duration: null,
-      extendedProps: { isTemplateItem: true, locationId: event.locationId },
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    });
-  });
-
-  return eventArray;
 }
 
 // Functionality to calculate largest gap in the week template:

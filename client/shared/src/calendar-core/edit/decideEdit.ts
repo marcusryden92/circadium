@@ -4,7 +4,7 @@ import type { EditKind, EditDecision } from "./types";
 
 // ---------------------------------------------------------------------------
 // Context the caller provides — the minimum needed to make scope decisions.
-// No imports from web, no React, no FullCalendar.
+// No imports from web, no React.
 // ---------------------------------------------------------------------------
 
 export interface EditContext {
@@ -40,8 +40,8 @@ export interface EditContext {
  * Central edit decision: given an event and what the user wants to do to it,
  * decide whether to apply immediately, show a scope prompt, or reject.
  *
- * This replaces the four repeated branches in Calendar.tsx that each check
- * hasMovedException and either apply directly or open the scope modal.
+ * The one place that checks hasMovedException to choose between applying
+ * directly and opening the scope modal.
  *
  * @param event       The CalendarEvent being edited.
  * @param editKind    What the user is doing: move, resize, or delete.
