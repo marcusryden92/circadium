@@ -8,7 +8,7 @@ circadium/
 ├── client/            # pnpm workspace — ALL JS/TS lives here
 │   ├── pnpm-workspace.yaml, package.json, .npmrc, tsconfig.base.json
 │   ├── web/           # the Next.js web app (pnpm package "web")
-│   ├── mobile/        # Expo app (not yet created)
+│   ├── mobile/        # Expo app, runs in Expo Go (pnpm package "mobile")
 │   └── shared/        # shared TS: domain, engine, contracts, state, sync (@circadium/shared)
 └── server/            # Spring Boot / Maven / Java 25 API
 ```
@@ -25,6 +25,8 @@ circadium/
   (stack, domain model, scheduling engine, AI assistant, state flow, styling,
   routes). All paths in it are relative to `client/web/`. **Read it
   before working anywhere under `client/web/`.**
+- **[client/mobile/CLAUDE.md](client/mobile/CLAUDE.md)** — the mobile app: Expo Go limits, session
+  rules, map. **Read it before working anywhere under `client/mobile/`.**
 - **[server/CLAUDE.md](server/CLAUDE.md)** — the Java API: stack, build,
   deploys, configuration, and the auth design.
 - **[_notes/java-backend-steps/0.0a.java-backend-plan.md](_notes/java-backend-steps/0.0a.java-backend-plan.md)**
