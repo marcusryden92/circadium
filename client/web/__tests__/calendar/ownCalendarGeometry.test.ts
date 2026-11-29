@@ -57,12 +57,12 @@ function planner(
 }
 
 describe("renderer selection", () => {
-  it("defaults to FullCalendar and opts in only on renderer=own", () => {
-    expect(rendererFromParam(null)).toBe("fullcalendar");
-    expect(rendererFromParam("")).toBe("fullcalendar");
-    expect(rendererFromParam("fullcalendar")).toBe("fullcalendar");
-    expect(rendererFromParam("OWN")).toBe("fullcalendar");
+  it("defaults to the own renderer; only renderer=fullcalendar opts out", () => {
+    expect(rendererFromParam(null)).toBe("own");
+    expect(rendererFromParam("")).toBe("own");
     expect(rendererFromParam("own")).toBe("own");
+    expect(rendererFromParam("FULLCALENDAR")).toBe("own");
+    expect(rendererFromParam("fullcalendar")).toBe("fullcalendar");
   });
 });
 
