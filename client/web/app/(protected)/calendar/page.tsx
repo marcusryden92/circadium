@@ -37,7 +37,6 @@ import { worstUnresolved } from "@/utils/engineTones";
 
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
 import { EngineConsole, toneColor } from "./_components/EngineConsole";
-import "./_styles/fullcalendar.css";
 import {
   page,
   subHeader,
@@ -59,7 +58,7 @@ import {
   engineCol,
   engineContainer,
   engineTitle,
-  fcWrap,
+  calendarWrap,
   dayHeaderStack,
   dayHeaderLabel,
   dayHeaderLabelToday,
@@ -403,7 +402,7 @@ export default function CalendarPage() {
               </span>
             )}
             <div
-              className={`${fcWrap} circadium-calendar`}
+              className={calendarWrap}
               onMouseMove={handleCalendarPointerMove}
               onMouseLeave={handleCalendarPointerLeave}
             >

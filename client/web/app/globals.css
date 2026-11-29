@@ -4,9 +4,6 @@ body,
   height: 100%;
 }
 
-/* FullCalendar styles imported from separate file */
-@import "./calendar.css";
-
 /* Custom scrollbar — used by subtasks chain (TaskItem) */
 .custom-scrollbar::-webkit-scrollbar {
   width: 12px;
