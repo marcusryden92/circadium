@@ -479,6 +479,9 @@ export function IntegrationsSection() {
               size="sm"
               disabled={google === null}
               onClick={() => {
+                // The API origin, not a Next route: the connect endpoint answers with a
+                // redirect to the provider, which needs a full navigation.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.href = `${apiUrl()}/integrations/google/connect`;
               }}
             >
@@ -572,6 +575,9 @@ export function IntegrationsSection() {
               size="sm"
               disabled={microsoft === null}
               onClick={() => {
+                // The API origin, not a Next route: the connect endpoint answers with a
+                // redirect to the provider, which needs a full navigation.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.href = `${apiUrl()}/integrations/microsoft/connect`;
               }}
             >

@@ -1,14 +1,20 @@
-import FullCalendar from "@fullcalendar/react";
-import { DateSelectArg } from "@fullcalendar/core/index.js";
+import type FullCalendar from "@fullcalendar/react";
+import type { DateSelectArg } from "@fullcalendar/core/index.js";
 import { EventTemplate } from "@/types/prisma";
 import { WeekDayIntegers } from "@/types/calendarTypes";
 import { calendarColors } from "@/data/calendarColors";
 import { historyMessages } from "../historyMessages";
 
+import { wallDuration } from "@circadium/shared/calendar-core/layout";
+import {
+  hasMovedException,
+  occurrenceKeyFromEventId,
+  plannerIdFromEventId,
+} from "../planRecurrence";
 import { getTimeFromDate } from "../templateBuilderUtils";
 
 import { v4 as uuidv4 } from "uuid";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 
 const dayOfWeek = (d: Date): WeekDayIntegers => d.getDay() as WeekDayIntegers;
 
@@ -62,7 +68,7 @@ export const handleTemplateSelect = (
 
 export const handleTemplateEventCopy = (
   updateTemplateArray: UpdateTemplateArrayFn,
-  event: EventImpl,
+  event: TileEvent,
   userId: string,
 ) => {
   const now = new Date();
@@ -75,19 +81,28 @@ export const handleTemplateEventCopy = (
   const startDate = new Date(event.start);
   const endDate = new Date(event.end);
 
-  // Calculate duration in minutes
-  const duration = Math.round(
-    (endDate.getTime() - startDate.getTime()) / (1000 * 60)
-  );
+  // A moved occurrence's span is elapsed minutes, a regular one's is clock
+  // time (see expandTemplateOccurrences); the copy must not inherit a DST
+  // night's extra or missing hour.
+  const templateId = plannerIdFromEventId(event.id);
+  const key = occurrenceKeyFromEventId(event.id);
+  const copyDuration = (templates: EventTemplate[]) => {
+    const source = templates.find((t) => t.id === templateId);
+    const moved =
+      key !== null &&
+      hasMovedException(source?.recurrenceExceptions ?? null, key);
+    return moved
+      ? Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60))
+      : wallDuration(startDate, endDate);
+  };
 
   // Create new EventTemplate object, copying locationId from original event
-  const newEvent: EventTemplate = {
+  const newEvent: Omit<EventTemplate, "duration"> = {
     userId: userId,
     title: event.title,
     id: uuidv4(),
     startDay: dayOfWeek(startDate),
     startTime: getTimeFromDate(startDate),
-    duration,
     color: event.backgroundColor,
     locationId: (event.extendedProps?.locationId as string | null) ?? null,
     recurrenceExceptions: null,
@@ -96,7 +111,10 @@ export const handleTemplateEventCopy = (
   };
 
   updateTemplateArray(
-    (prevEvents) => [...prevEvents, newEvent],
+    (prevEvents) => [
+      ...prevEvents,
+      { ...newEvent, duration: copyDuration(prevEvents) },
+    ],
     historyMessages.template.duplicate(event.title),
   );
 };

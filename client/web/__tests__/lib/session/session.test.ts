@@ -9,7 +9,7 @@ jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 
 const cookiesMock = cookies as jest.MockedFunction<typeof cookies>;
 const fetchMock = jest.fn();
-global.fetch = fetchMock as unknown as typeof fetch;
+global.fetch = fetchMock;
 
 function withCookies(values: Record<string, string>) {
   cookiesMock.mockResolvedValue({
@@ -45,7 +45,7 @@ function answer(status: number, body?: unknown) {
   return {
     ok: status >= 200 && status < 300,
     status,
-    json: async () => body,
+    json: () => Promise.resolve(body),
   };
 }
 
