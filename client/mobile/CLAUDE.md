@@ -15,15 +15,19 @@ that ship inside Expo Go work, and config plugins have no effect.
 - **Jest is 30 here and 29 in the siblings**, because `jest-expo` 58 is built for 30.
 - `@circadium/shared` is bundled as raw TS. The engine, the assistant, the thunks and the
   editing half of calendar-core stay out of the bundle: `no-restricted-imports` in
-  `eslint.config.mjs`. Lint is not transitive, so check an exported source map when
+  `eslint.config.mjs`. Lint is not transitive, so run `check-bundle` after
   importing a new shared entry.
-- Colors and scales come from `@circadium/shared/theme/tokens` through `useTheme`.
+- Colors and scales come from `@circadium/shared/theme/tokens` through `useTheme`. React
+  Native has no `color-mix`, `oklch` or relative colors: fills go through `theme/color.ts`,
+  and a color from the API goes through `usableColor` first.
 - No web target: the API's CORS list does not allow `Authorization`.
 
 ## Commands (from `client/`)
 
 - `pnpm --filter mobile start` -- dev server for Expo Go.
 - `pnpm --filter mobile {type-check,lint,test}`.
+- `pnpm --filter mobile check-bundle` -- exports the iOS bundle and fails if the engine, the
+  assistant or editing code is in it.
 - `npx expo export --platform ios --output-dir <temp>` from `client/mobile/` -- bundling proof
   without a device.
 
@@ -39,17 +43,42 @@ src/
 │   ├── baseUrl.ts        # API address
 │   ├── transport.ts      # send(): one request, no session; ApiError from shared
 │   ├── client.ts         # apiRequest(): bearer, refresh-and-retry on 401, generation check
-│   └── calendar.ts       # GET /calendar/bootstrap
+│   └── calendar.ts       # GET /calendar/bootstrap and /external-calendars
 ├── session/
 │   ├── session.ts        # the session state machine; plain TS, injected transport/storage/clock
 │   ├── storage.ts        # SecureStore entry, one per API URL
 │   ├── services.ts       # wires the above for the app
 │   └── SessionProvider.tsx  # context, AppState wiring, useServices / useSessionState
-├── calendar/             # CalendarScreen, useCalendarBootstrap
+├── calendar/
+│   ├── CalendarScreen.tsx     # data provider; loading and error screens
+│   ├── useCalendarSource.tsx  # the read path: fetch, hold, refetch on foreground
+│   ├── CalendarView.tsx       # position state; header, strip, gutter and pager
+│   ├── Pager.tsx, DayHeaderStrip.tsx, HourGutter.tsx, HeaderBar.tsx
+│   ├── DayPage.tsx, NativeTile.tsx, NowLine.tsx   # one page
+│   ├── paging.ts, gridMetrics.ts, pageLayout.ts   # geometry, pure
+│   ├── nativeTileStyle.ts, tileText.ts            # what a tile looks like and says, pure
+│   └── clock.ts, useForeground.ts                 # now, today, zone, return to foreground
 ├── components/           # SignInForm, DeviceChecks (__DEV__ only), Screen, Field, Button
-└── theme/useTheme.ts
-__tests__/                # support/harness.ts fakes the API at the fetch level
+└── theme/                # useTheme, color (mixing without CSS), todayTint
+__tests__/                # support/: harness.ts fakes the API at the fetch level, calendarFixtures.ts rows
 ```
+
+## Calendar (read-only)
+
+- Nothing is laid out here: `buildCalendarEvents` and `@circadium/shared/calendar-core/grid`
+  and `/layout` place every tile, as on web. No minute arithmetic on instants; a template is
+  never expanded again. Days step with `addDays`.
+- Components read data through `useCalendarSource` only. Data is in memory and replaced whole.
+  The bootstrap failing with nothing held is an error screen; imported calendars failing is a
+  notice and never hides the rest.
+- The pager's width and opening page are fixed while it is mounted. Today, a view switch,
+  rotation and a zone change mount a new one (`useMountedPager`), and the header strip counts
+  from the same page. Paging changes `position.index` only.
+- Held midnights belong to the zone they were made in: `useZone` re-anchors on a change.
+- Only `NowLine` ticks by the minute.
+- Layers inside a page carry an explicit `zIndex`. A plain absolute View is no stacking
+  context in React Native, and its children's `zIndex` would compete with the whole page's.
+- Single-sided tile lines are Views (`TileEdges`), not borders.
 
 ## Session
 
