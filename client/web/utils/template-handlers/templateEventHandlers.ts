@@ -1,8 +1,5 @@
-import type FullCalendar from "@fullcalendar/react";
-import type { DateSelectArg } from "@fullcalendar/core/index.js";
 import { EventTemplate } from "@/types/prisma";
 import { WeekDayIntegers } from "@/types/calendarTypes";
-import { calendarColors } from "@/data/calendarColors";
 import { historyMessages } from "../historyMessages";
 
 import { wallDuration } from "@circadium/shared/calendar-core/layout";
@@ -23,48 +20,6 @@ type UpdateTemplateArrayFn = (
   label: string,
   options?: { engineMode?: "inline" | "worker"; label?: string },
 ) => void;
-
-export const handleTemplateSelect = (
-  userId: string | undefined,
-  calendarRef: React.RefObject<FullCalendar>,
-  updateTemplateArray: UpdateTemplateArrayFn,
-  selectInfo: DateSelectArg,
-) => {
-  const { start, end } = selectInfo;
-  const title = prompt("Enter event title:", "New Event");
-
-  const startDay = dayOfWeek(start);
-  const startTime = getTimeFromDate(start);
-
-  if (userId && title && calendarRef.current) {
-    const now = new Date();
-
-    // Calculate duration in minutes
-    const durationMinutes = Math.round(
-      (end.getTime() - start.getTime()) / (1000 * 60)
-    );
-
-    // Create new EventTemplate object
-    const newEvent: EventTemplate = {
-      userId: userId,
-      title,
-      id: uuidv4(),
-      startDay, // Assuming startDate is a Date object
-      startTime, // Assuming startDate is a Date object
-      duration: durationMinutes, // Add duration in minutes
-      color: calendarColors[0],
-      locationId: null,
-      recurrenceExceptions: null,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
-
-    updateTemplateArray(
-      (prevEvents) => [...prevEvents, newEvent],
-      historyMessages.template.create(title),
-    );
-  }
-};
 
 export const handleTemplateEventCopy = (
   updateTemplateArray: UpdateTemplateArrayFn,

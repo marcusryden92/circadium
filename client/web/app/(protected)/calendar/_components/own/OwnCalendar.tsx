@@ -263,8 +263,8 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     [displayEvents],
   );
 
-  // Category windows are FullCalendar background events: full column width,
-  // behind the foreground tiles, outside the overlap placement.
+  // Category windows are background events: full column width, behind the
+  // foreground tiles, outside the overlap placement.
   const { foreground, background } = useMemo(() => {
     const fg: CalendarEvent[] = [];
     const bg: CalendarEvent[] = [];
@@ -349,9 +349,8 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     [release],
   );
 
-  // The own renderer's eventDrop: the same decideEdit branches and apply
-  // functions as Calendar.tsx, with the held tile standing in for
-  // FullCalendar's internally moved one.
+  // A scope prompt keeps the tile held at its drop position until it resolves;
+  // every other decision applies (or drops) at once.
   const commitMove = useCallback(
     (event: CalendarEvent, span: TimeSpan) => {
       const decision = decideEdit(event, "move", getEditContext(), event.start);
@@ -431,7 +430,6 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     [getEditContext, hold, release, updatePlannerArray, updateTemplateArray],
   );
 
-  // The own renderer's eventResize, mirroring Calendar.tsx.
   const commitResize = useCallback(
     (event: CalendarEvent, span: TimeSpan) => {
       if (event.kind === EventType.template) {
@@ -493,7 +491,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
       const intent = commitIntent(state, SNAP_MINUTES);
       if (!intent) {
         // A touch long-press released in place selects the tile, exposing
-        // its resize handles (FullCalendar's touch model).
+        // its resize handles.
         if (pointerType !== "mouse" && state.kind === "move" && state.event) {
           setSelectedTileId(state.event.id);
         }
@@ -529,8 +527,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     onTouchEmpty,
   });
 
-  // FullCalendar opens every date range scrolled to 05:00 (scrollTime with
-  // scrollTimeReset); so does this grid.
+  // Every date range opens scrolled to 05:00.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     if (scroller) scroller.scrollTop = minutesToPx(SCROLL_TIME_MINUTES, hourHeight);
@@ -544,7 +541,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
   const nowLine = nowLinePosition(now, range, hourHeight);
 
   // The live drag: the mirror (or create highlight) follows the machine's
-  // current hit; the dragged event's own tiles hide, as in FullCalendar.
+  // current hit; the dragged event's own tiles hide.
   const dragging = dragState.phase === "dragging" ? dragState : null;
   const liveIntent = dragging ? dragIntent(dragging, SNAP_MINUTES) : null;
   const draggedEvent = dragging?.event ?? null;

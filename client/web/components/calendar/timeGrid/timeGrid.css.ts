@@ -4,7 +4,7 @@ import { themeTransition } from "@/lib/theme/transitions";
 
 // The own time grids (main calendar, WeekStructure reference week) share this
 // shell: sticky header, hour gutter, slot lines, columns, tile chrome.
-// The gutter matches the FullCalendar surface's, sized to its "HH:00" labels.
+// The gutter is sized to its "HH:00" labels.
 export const GUTTER_WIDTH = 48;
 
 const todayTint = `color-mix(in srgb, ${vars.accent.now} 4%, transparent)`;
@@ -123,9 +123,8 @@ export const backgroundLayer = style({
 });
 
 // Hit-testable on purpose: the calendar page resolves the header's category
-// chip with elementsFromPoint, which skips pointer-events: none (FullCalendar
-// kept its background-event content hit-testable for the same reason). A
-// press here still reaches the columns' handlers as an empty-grid create.
+// chip with elementsFromPoint, which skips pointer-events: none. A press
+// here still reaches the columns' handlers as an empty-grid create.
 export const backgroundTile = style({
   position: "absolute",
   left: 0,
@@ -141,8 +140,7 @@ export const highlight = style({
   background: `color-mix(in srgb, ${vars.accent.primary} 18%, transparent)`,
 });
 
-// FullCalendar insets its foreground events: 2px on the left, 2.5% on the
-// right, so a click on the column's right edge always reaches the grid.
+// Foreground events are inset 2px on the left and 2.5% on the right, so a click on the column's right edge always reaches the grid.
 export const eventsLayer = style({
   position: "absolute",
   top: 0,
@@ -179,7 +177,7 @@ export const tile = style({
 export const mirrorTile = style([tile, { opacity: 0.85, cursor: "grabbing" }]);
 
 // Thin edge strips on hover-capable pointers; on touch the selected tile shows
-// round handles instead (FullCalendar's touch resizers).
+// round handles instead.
 export const resizer = style({
   position: "absolute",
   left: 0,
@@ -221,9 +219,8 @@ globalStyle(`${tile}[data-tile-selected] > ${resizer}[data-resize="end"]`, {
   bottom: -8,
 });
 
-// A 16px dot alone is too small for a finger, and FullCalendar's stock -20px
-// inset would swallow short tiles' bodies; -12px keeps a 40px target (the
-// tuning both FullCalendar surfaces carried).
+// A 16px dot alone is too small for a finger, and a -20px inset would swallow
+// short tiles' bodies; -12px keeps a 40px target.
 globalStyle(`${tile}[data-tile-selected] > ${resizer}::before`, {
   content: '""',
   position: "absolute",

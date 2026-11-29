@@ -76,7 +76,7 @@ interface UseDragInteractionOptions {
   allowHook?: AllowHook;
   resolveEvent: (id: string) => CalendarEvent | undefined;
   onCommit: (state: CommittedState, pointerType: string) => void;
-  // A touch on empty grid: the FullCalendar convention for deselecting a tile.
+  // A touch on empty grid, which deselects the selected tile.
   onTouchEmpty: () => void;
 }
 
@@ -324,7 +324,7 @@ export function useDragInteraction(options: UseDragInteractionOptions) {
       const pe = normalize("start", e.clientX, e.clientY, Date.now());
       if (!pe) return;
       // A resize handle only shows on a long-press-selected tile, so the
-      // press that grabs it drags at once (FullCalendar's touch resize).
+      // press that grabs it drags at once.
       const immediate = target.kind !== "move" && target.kind !== "create";
       feed(pe, target, e.pointerId, immediate);
       if (immediate) confirm(e.pointerId);

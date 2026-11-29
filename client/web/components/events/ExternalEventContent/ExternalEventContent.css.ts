@@ -2,9 +2,8 @@ import { style, styleVariants } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { space, radii } from "@/lib/theme/scales";
 
-// The fill and left accent bar are painted inline by the component (the
-// global calendar CSS forces .fc-event backgrounds transparent, so tiles own
-// their fills); this file only lays out the text.
+// The fill and left accent bar are painted inline by the component; this file
+// only lays out the text.
 const tileBase = style({
   display: "flex",
   flexDirection: "column",

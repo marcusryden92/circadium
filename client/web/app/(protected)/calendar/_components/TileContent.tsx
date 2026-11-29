@@ -54,7 +54,7 @@ interface TileContentProps {
   onTemplateScope: (scope: PendingTemplateScope) => void;
 }
 
-// The content drawn inside one calendar tile, shared by both renderers: the
+// The content drawn inside one calendar tile: the
 // per-kind component, plus the template popover edits routed through
 // decideEdit to the same apply functions and scope prompt.
 export function TileContent({

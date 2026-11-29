@@ -1,6 +1,4 @@
 import { SimpleEvent, Planner, PlannerType } from "@/types/prisma";
-import type { EventDropArg } from "@fullcalendar/core/index.js";
-import type { EventResizeStartArg } from "@fullcalendar/interaction/index.js";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
@@ -17,41 +15,12 @@ import {
   serializeCompletedSegments,
 } from "./taskSplitting";
 import { historyMessages } from "./historyMessages";
-import {
-  applyEventResize,
-  applyEventStartEdit,
-  type UpdateAllFn,
-  type UpdatePlannerArrayFn,
-} from "@circadium/shared/calendar-core/eventHandlers";
+import type { UpdateAllFn } from "@circadium/shared/calendar-core/eventHandlers";
 
 // The pure state transforms (apply*, createPlanFromSelection,
 // resolveTemplateOccurrence) live in @circadium/shared/calendar-core; the
-// FullCalendar/React-typed adapters below stay here beside the calendar surface.
+// React-typed adapters below stay here beside the calendar surface.
 export * from "@circadium/shared/calendar-core/eventHandlers";
-
-export const handleEventResize = (
-  updateAll: UpdateAllFn,
-  resizeInfo: EventResizeStartArg,
-) => {
-  const { event } = resizeInfo;
-
-  assert(event, "Event undefined in handleEventResize");
-  assert(event.start, "Event.start undefined in handleEventResize");
-  assert(event.end, "Event.end undefined in handleEventResize");
-
-  applyEventResize(updateAll, event.id, event.start, event.end, event.title);
-};
-
-export const handleEventDrop = (
-  updatePlannerArray: UpdatePlannerArrayFn,
-  dropInfo: EventDropArg,
-) => {
-  const { event } = dropInfo;
-  console.debug("[calendar] eventDrop", event.id, event.start?.toISOString());
-  if (!event.start) return;
-
-  applyEventStartEdit(updatePlannerArray, event.id, event.start, event.title);
-};
 
 export const handleEventCopy = (event: TileEvent, updateAll: UpdateAllFn) => {
   assert(event, "Event undefined in handleEventCopy");
@@ -129,9 +98,8 @@ export const handleUpdateTitle = (
 };
 
 // Completion feedback is React-state-driven (the optimistic override tints the
-// tile) — never write colors onto the DOM node here: FullCalendar recycles
-// tile elements across regens, and an imperative backgroundColor sticks to
-// whatever event inherits the node.
+// tile) — never write colors onto the DOM node here: an imperative
+// backgroundColor is invisible to React and outlives the state it stood for.
 export const handleClickCompleteTask = (
   event: TileEvent,
   isCompleted: boolean,
@@ -269,9 +237,8 @@ export const handleClickDelete = (
   plannerType: string,
   setShowPopover?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
-  // No imperative styling here — FullCalendar recycles tile elements, and a
-  // red backgroundColor written onto the node outlives this event and paints
-  // whatever event inherits the node after the regen.
+  // No imperative styling here — a red backgroundColor written onto the node
+  // is invisible to React and would survive an undo of the delete.
   const updatedCalendar = calendar?.filter((e) => e.id !== event?.id);
 
   // Chunk/segment tiles of a split task carry composite ids that match no

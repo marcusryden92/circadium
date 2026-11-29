@@ -76,8 +76,8 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
     return false;
   }, [planner, event.id, event.extendedProps?.eventType]);
 
-  // FullCalendar resizes the tile without a React render (slot reflow,
-  // overlapping-event packing), so the size states must track the element
+  // The grid resizes the tile without re-rendering this component (column
+  // reflow, overlap packing), so the size states must track the element
   // live — a stale height lets the time row render into a tile too short for
   // it and clip mid-glyph.
   useLayoutEffect(() => {
@@ -155,14 +155,8 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
         // A long-press just selected this tile for touch resize; iOS
         // synthesizes a click on release, which would open the bottom sheet
         // over the fresh resize handles. Tapping empty grid deselects, so a
-        // normal tap on an unselected tile still opens the sheet. Both
-        // renderers mark the selected tile (FullCalendar by class, the own
-        // renderer by attribute).
-        if (
-          elementRef.current.closest(".fc-event-selected, [data-tile-selected]")
-        ) {
-          return;
-        }
+        // normal tap on an unselected tile still opens the sheet.
+        if (elementRef.current.closest("[data-tile-selected]")) return;
         handleDoubleClick(e, elementRef, setEventRect, setShowPopover);
       }}
       onDoubleClick={(e) =>
