@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { Copy, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { useCalendarProvider } from "@/context/CalendarProvider";
@@ -224,7 +224,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                     if (newStart.getTime() === startTime.getTime()) return;
                     const newEnd =
                       endTime <= newStart
-                        ? new Date(endTime.getTime() + 24 * 60 * 60 * 1000)
+                        ? addDays(endTime, 1)
                         : endTime;
                     onEditTimes(newStart, newEnd);
                   },
@@ -235,7 +235,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                     // End at or before start wraps to the next morning.
                     let newEnd = timeOnDate(startTime, next);
                     if (newEnd <= startTime) {
-                      newEnd = new Date(newEnd.getTime() + 24 * 60 * 60 * 1000);
+                      newEnd = addDays(newEnd, 1);
                     }
                     if (newEnd.getTime() === endTime.getTime()) return;
                     onEditTimes(startTime, newEnd);

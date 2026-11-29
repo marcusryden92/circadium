@@ -1,10 +1,11 @@
-import { addDays, addMinutes, addWeeks } from "date-fns";
+import { addDays, addMinutes } from "date-fns";
 import type { EventTemplate } from "../contracts";
 import {
   occurrenceKey,
   parseRecurrenceExceptions,
   type PlanOccurrenceException,
 } from "../domain/planRecurrence";
+import { atWallMinute, shiftWall } from "./layout/wallClock";
 import { startDayAsInt } from "./weekStructure";
 
 // A template recurs weekly on its fixed startDay/startTime for `duration`
@@ -13,6 +14,13 @@ import { startDayAsInt } from "./weekStructure";
 // the local wall-clock of their rule position — the same key the planner's
 // recurrence model uses — so moved and deleted exceptions line up with the
 // engine's view of the week.
+//
+// The engine (masksToIntervals) is the authority on spans, and it measures the
+// two kinds differently across a DST change. A regular occurrence ends at
+// start + duration on the clock, so sleep 23:00 + 8h ends at 07:00 on both
+// transition nights. A moved one is pinned to an instant and lasts its duration
+// in elapsed minutes. Tiles must match both, or they cover time the engine
+// schedules into.
 export interface TemplateOccurrence {
   key: string;
   templateId: string;
@@ -65,18 +73,20 @@ export function expandTemplateOccurrences(args: {
   const occurrences: TemplateOccurrence[] = [];
 
   // Anchor far enough back that an occurrence still running at rangeStart is
-  // reached: the template's weekday at startTime, on or before
-  // rangeStart - duration. date-fns add* steps preserve local wall-clock across
-  // DST, which also keeps keys deterministic.
-  let anchor = addMinutes(rangeStart, -template.duration);
-  anchor.setHours(hours, minutes, 0, 0);
-  const backShift = (anchor.getDay() - startDay + 7) % 7;
-  anchor = addDays(anchor, -backShift);
+  // reached: the template's weekday on or before rangeStart - duration.
+  const startMinute = hours * 60 + minutes;
+  const lookback = shiftWall(rangeStart, 0, -template.duration);
+  const backShift = (lookback.getDay() - startDay + 7) % 7;
+  const anchorDay = addDays(atWallMinute(lookback, 0), -backShift);
 
   for (let n = 0; n < MAX_TEMPLATE_OCCURRENCES; n++) {
-    const ruleStart = addWeeks(anchor, n);
+    // Both edges are built from the calendar day rather than stepped from the
+    // previous occurrence, so a start inside the spring-forward gap shifts on
+    // that day alone and its end still follows the nominal start.
+    const ruleDay = addDays(anchorDay, n * 7);
+    const ruleStart = atWallMinute(ruleDay, startMinute);
     if (ruleStart.getTime() >= rangeEnd.getTime()) break;
-    const ruleEnd = addMinutes(ruleStart, template.duration);
+    const ruleEnd = atWallMinute(ruleDay, startMinute + template.duration);
     if (!overlapsRange(ruleStart, ruleEnd, rangeStart, rangeEnd)) continue;
 
     const key = occurrenceKey(ruleStart);

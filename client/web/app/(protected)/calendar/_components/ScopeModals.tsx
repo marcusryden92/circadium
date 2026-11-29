@@ -1,5 +1,7 @@
 "use client";
 
+import { addMinutes } from "date-fns";
+import { wallDuration } from "@circadium/shared/calendar-core/layout";
 import { useCalendarProvider } from "@/context/CalendarProvider";
 import { RecurrenceScopeModal } from "@/components/events/RecurrenceScopeModal";
 import {
@@ -142,11 +144,16 @@ export function ScopeModals({
               pendingTemplateScope.templateTitle,
             );
           } else if (pendingTemplateScope?.mode === "resize") {
+            // The series duration is clock time while a single occurrence's is
+            // elapsed (see expandTemplateOccurrences), so a resize made on a
+            // DST night must not carry that night's extra or missing hour into
+            // every week.
+            const { newStart, newDurationMinutes } = pendingTemplateScope;
             applyTemplateSeriesResize(
               updateTemplateArray,
               pendingTemplateScope.templateId,
               pendingTemplateScope.occurrenceKey,
-              pendingTemplateScope.newDurationMinutes,
+              wallDuration(newStart, addMinutes(newStart, newDurationMinutes)),
               pendingTemplateScope.templateTitle,
             );
           } else if (pendingTemplateScope?.mode === "delete") {

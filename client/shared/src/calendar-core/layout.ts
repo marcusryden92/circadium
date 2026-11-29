@@ -17,7 +17,12 @@ export {
   dateToMinutes,
   type TimeGridMetrics,
 } from "./layout/timeGrid";
-export { wallMinutes, atWallMinute, shiftWall } from "./layout/wallClock";
+export {
+  wallMinutes,
+  wallDuration,
+  atWallMinute,
+  shiftWall,
+} from "./layout/wallClock";
 export {
   hitTest,
   type HitResult,

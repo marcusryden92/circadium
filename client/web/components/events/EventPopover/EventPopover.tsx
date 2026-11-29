@@ -143,7 +143,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
     );
   }, [categoryHasLocation, plannerItem?.useParentLocation]);
 
-  const handleLocationChange = async (locationId: string | null) => {
+  const handleLocationChange = (locationId: string | null) => {
     updatePlannerArray(
       (prev) =>
         prev.map((p) =>
@@ -153,7 +153,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
     );
   };
 
-  const handleToggleLocationOverride = useCallback(async () => {
+  const handleToggleLocationOverride = useCallback(() => {
     if (!plannerItem || !categoryHasLocation) return;
     const newOverrideEnabled = !locationOverrideEnabled;
     const newUseParent = !newOverrideEnabled;

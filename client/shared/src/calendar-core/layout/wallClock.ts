@@ -20,6 +20,17 @@ export function atWallMinute(day: Date, minute: number): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute);
 }
 
+/** Minutes from `start` to `end` as read off the clock, whole days as 1440. */
+export function wallDuration(start: Date, end: Date): number {
+  const dayNumber = (d: Date) =>
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  return (
+    (dayNumber(end) - dayNumber(start)) * 1440 +
+    wallMinutes(end) -
+    wallMinutes(start)
+  );
+}
+
 /** `date` moved by whole calendar days, then by wall-clock minutes. */
 export function shiftWall(date: Date, days: number, minutes: number): Date {
   return new Date(
