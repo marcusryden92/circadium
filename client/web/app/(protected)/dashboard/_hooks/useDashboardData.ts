@@ -4,7 +4,19 @@ import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  useIsCalendarLoaded,
+  usePlanner,
+  useCalendarEvents,
+  useTemplate,
+  useCategories,
+  useTravelEvents,
+  useLocations,
+} from "@/hooks/useCalendarData";
 import type { RootState } from "@/redux/store";
 import {
   formatLongDate,
@@ -43,18 +55,15 @@ export function useDashboardData(): DashboardData {
   const router = useRouter();
   const sessionUser = useCurrentUser();
 
-  const {
-    isLoaded,
-    planner,
-    calendar,
-    template,
-    categories,
-    travelEvents,
-    locations,
-    inheritedLocationMap,
-    queueCategoryByRootId,
-    updateAll,
-  } = useCalendarProvider();
+  const isLoaded = useIsCalendarLoaded();
+  const planner = usePlanner();
+  const calendar = useCalendarEvents();
+  const template = useTemplate();
+  const categories = useCategories();
+  const travelEvents = useTravelEvents();
+  const locations = useLocations();
+  const { updateAll } = useCalendarActions();
+  const { inheritedLocationMap, queueCategoryByRootId } = useCalendarLookups();
 
   const plannerScores = useSelector(
     (state: RootState) => state.engineOutput.plannerScores,

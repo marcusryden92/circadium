@@ -16,7 +16,17 @@ import {
   type ComboboxOption,
 } from "@/components/ui";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  useIsCalendarLoaded,
+  usePlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+} from "@/hooks/useCalendarData";
 import type { Queue } from "@/types/prisma";
 import {
   addQueueMember,
@@ -57,15 +67,13 @@ const sortQueues = (queues: Queue[]): Queue[] =>
   );
 
 export default function QueuesPage() {
-  const {
-    userId,
-    isLoaded,
-    planner,
-    categories,
-    queues,
-    dependencies,
-    updateQueueArray,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const isLoaded = useIsCalendarLoaded();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const { updateQueueArray } = useCalendarActions();
 
   const { dark } = useTheme();
   const [selectedId, setSelectedId] = useState<string | null>(null);

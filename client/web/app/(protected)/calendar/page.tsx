@@ -29,7 +29,16 @@ import {
   UndoRedoControls,
   vars,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import {
+  useWeekStartDay,
+  usePlanner,
+  useQueues,
+  useLocations,
+  useCategories,
+  useTemplate,
+  useEngineMessages,
+} from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { getWeekFirstDate, shiftDate } from "@/utils/calendarUtils";
 import OwnCalendar from "./_components/own/OwnCalendar";
@@ -94,16 +103,14 @@ function renderDayHeader(arg: { date: Date; isToday: boolean }) {
 }
 
 export default function CalendarPage() {
-  const {
-    weekStartDay,
-    manuallyRefreshCalendar,
-    planner,
-    queues,
-    locations,
-    categories,
-    template,
-    engineMessages,
-  } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
+  const planner = usePlanner();
+  const queues = useQueues();
+  const locations = useLocations();
+  const categories = useCategories();
+  const template = useTemplate();
+  const engineMessages = useEngineMessages();
+  const { manuallyRefreshCalendar } = useCalendarActions();
   const dispatch = useDispatch<AppDispatch>();
 
   const calendarEvents = useSelector(

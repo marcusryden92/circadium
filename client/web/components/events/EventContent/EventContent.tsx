@@ -3,7 +3,8 @@ import { Check, ArrowRight, Trash2 } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner, useCalendarEvents } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { ConfirmModal } from "@/components/ui";
 import { floorMinutes } from "@/utils/calendarUtils";
@@ -52,8 +53,9 @@ interface EventContentProps {
 }
 
 const EventContent: React.FC<EventContentProps> = ({ event }) => {
-  const { planner, updateAll, updatePlannerArray, calendar } =
-    useCalendarProvider();
+  const planner = usePlanner();
+  const calendar = useCalendarEvents();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
   const dispatch = useDispatch<AppDispatch>();
   const isMobile = useIsMobile();
   const { plannerType, completedStartTime, completedEndTime } =

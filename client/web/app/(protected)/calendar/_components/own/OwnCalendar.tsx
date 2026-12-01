@@ -12,7 +12,22 @@ import {
 } from "react";
 import { isSameDay, startOfDay } from "date-fns";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  useWeekStartDay,
+  useCalendarEvents,
+  useTemplate,
+  useCategories,
+  useCategoryEvents,
+  useTravelEvents,
+  useExternalSources,
+  useExternalEvents,
+  usePlanner,
+  useLocations,
+} from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import {
@@ -175,22 +190,19 @@ const OwnTile = memo(function OwnTile({
 });
 
 function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
-  const {
-    userId,
-    weekStartDay,
-    calendar,
-    template,
-    categories,
-    categoryEvents,
-    travelEvents,
-    externalSources,
-    externalEvents,
-    planner,
-    locations,
-    updateTemplateArray,
-    updatePlannerArray,
-    updateAll,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const weekStartDay = useWeekStartDay();
+  const calendar = useCalendarEvents();
+  const template = useTemplate();
+  const categories = useCategories();
+  const categoryEvents = useCategoryEvents();
+  const travelEvents = useTravelEvents();
+  const externalSources = useExternalSources();
+  const externalEvents = useExternalEvents();
+  const planner = usePlanner();
+  const locations = useLocations();
+  const { updateTemplateArray, updatePlannerArray, updateAll } =
+    useCalendarActions();
   const isMobile = useIsMobile();
   const coarsePointer = useCoarsePointer();
 

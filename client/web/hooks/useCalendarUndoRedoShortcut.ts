@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -8,26 +8,20 @@ import {
   redoCalendarState,
 } from "@/redux/thunks/calendarThunks";
 
-// Undo/redo over the source arrays, plus the global keyboard shortcut for it.
-export function useCalendarUndoRedo(
+// The global keyboard shortcut for undo/redo over the source arrays. The
+// buttons (UndoRedoControls) dispatch the same thunks off the store.
+export function useCalendarUndoRedoShortcut(
   dispatch: AppDispatch,
   isCalendarLoaded: boolean,
 ) {
   // Lengths, not the stacks — the caller re-renders only when availability
-  // flips or the stack depth changes, never on the snapshot contents.
+  // flips, never on the snapshot contents.
   const canUndo = useSelector(
     (state: RootState) => state.calendarSource.past.length > 0,
   );
   const canRedo = useSelector(
     (state: RootState) => state.calendarSource.future.length > 0,
   );
-
-  const undoCalendar = useCallback(() => {
-    void dispatch(undoCalendarState());
-  }, [dispatch]);
-  const redoCalendar = useCallback(() => {
-    void dispatch(redoCalendarState());
-  }, [dispatch]);
 
   // Mirrored into refs so the keydown listener reads fresh values without
   // re-registering per stack change.
@@ -69,6 +63,4 @@ export function useCalendarUndoRedo(
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dispatch]);
-
-  return { undoCalendar, redoCalendar, canUndo, canRedo };
 }

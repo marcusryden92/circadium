@@ -22,7 +22,7 @@ import { toggleSubtaskCompletion } from "@/utils/goal-handlers/subtaskCompletion
 import { historyMessages } from "@/utils/historyMessages";
 import { moveToEdge, moveToMiddle } from "@/utils/goal-handlers/moveItem";
 import { sortSiblings } from "@/utils/goal-handlers/sortOrderKeys";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import useClickOutside from "@/hooks/useClickOutside";
 import DragDisableListWrapper from "@/components/draggable/DragDisableListWrapper";
@@ -47,7 +47,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
   const [shakeLocked, setShakeLocked] = useState(false);
   const { focusedTask, setFocusedTask, setCurrentlyClickedItem, moveGuard } =
     useDraggableContext();
-  const { updatePlannerArray } = useCalendarProvider();
+  const { updatePlannerArray } = useCalendarActions();
 
   const subtasks = getSubtasksById(planner, task.id);
   const devMode = false;

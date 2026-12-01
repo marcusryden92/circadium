@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
 import { orderedWeekDays } from "@/utils/calendarUtils";
 import {
@@ -57,7 +57,7 @@ export function WindowsMiniGrid({
   onOpen,
 }: WindowsMiniGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
   const dayOrder = useMemo(() => orderedWeekDays(weekStartDay), [weekStartDay]);
 
   useEffect(() => {

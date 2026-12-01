@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
 import { Copy, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useTemplate } from "@/hooks/useCalendarData";
 import { Button, CategoryBadge, FieldStack, TypeBadge } from "@/components/ui";
 import {
   occurrenceKeyFromEventId,
@@ -55,7 +56,8 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
   onDelete,
   onEditTimes,
 }) => {
-  const { template, updateTemplateArray } = useCalendarProvider();
+  const template = useTemplate();
+  const { updateTemplateArray } = useCalendarActions();
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState<string>(event.title || "");

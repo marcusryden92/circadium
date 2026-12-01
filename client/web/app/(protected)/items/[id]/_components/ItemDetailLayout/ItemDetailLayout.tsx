@@ -15,7 +15,16 @@ import { space, vars, interactiveTransition } from "@/lib/theme";
 import { useSelector } from "react-redux";
 import type { RootState } from "@/redux/store";
 import { useFlashValue } from "@/hooks/useFlashAnimation";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useDependencies,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { DraggableContextProvider } from "@/components/draggable/DraggableContext";
 import {
   getEffectiveCategoryId,
@@ -76,16 +85,13 @@ export default function ItemDetailLayout({
   // Categories come from the provider (Redux) like every other surface — a
   // page-local fetch showed stale data after edits elsewhere and blocked
   // first paint on its own round-trip.
-  const {
-    planner,
-    updatePlannerArray,
-    updateAll,
-    categories,
-    dependencies,
-    updateDependencyArray,
-    queueCategoryByRootId,
-    isLoaded: isCalendarLoaded,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const dependencies = useDependencies();
+  const isCalendarLoaded = useIsCalendarLoaded();
+  const { updatePlannerArray, updateAll, updateDependencyArray } =
+    useCalendarActions();
+  const { queueCategoryByRootId } = useCalendarLookups();
   const [editingTitle, setEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState("");
 

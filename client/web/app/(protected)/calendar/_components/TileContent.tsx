@@ -5,7 +5,10 @@ import TemplateEventContent from "@/components/events/TemplateEventContent";
 import TravelEventContent from "@/components/events/TravelEventContent";
 import ExternalEventContent from "@/components/events/ExternalEventContent";
 import { CategoryWrapperEvent } from "@/components/events/CategoryWrapperEvent";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
 import { getDuration } from "@/utils/calendarUtils";
 import {
   applyTemplateOccurrenceDelete,
@@ -62,7 +65,8 @@ export function TileContent({
   getEditContext,
   onTemplateScope,
 }: TileContentProps) {
-  const { updateTemplateArray, userId } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updateTemplateArray } = useCalendarActions();
   const eventType = (
     event.extendedProps as RuntimeEventExtendedProps | undefined
   )?.eventType;

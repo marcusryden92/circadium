@@ -15,7 +15,7 @@ import React, {
 import DragBox from "@/components/draggable/DragBox";
 import { ReorderRefusalBanner } from "@/components/draggable/ReorderRefusalBanner";
 import { TouchDropTarget } from "@/components/draggable/touchDropResolution";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useQueues, useDependencies } from "@/hooks/useCalendarData";
 import type { MovePrecedenceGuard } from "@/utils/goal-handlers/moveItem";
 
 type ClickedItem = {
@@ -69,7 +69,8 @@ export const DraggableContextProvider = ({
   const [focusedTask, setFocusedTask] = useState<string | null>(null);
   const [droppedTask, setDroppedTask] = useState<string | null>(null);
   const droppedTimerRef = useRef<number | null>(null);
-  const { queues, dependencies } = useCalendarProvider();
+  const queues = useQueues();
+  const dependencies = useDependencies();
   const [reorderRefusal, setReorderRefusal] = useState<string | null>(null);
   const refusalTimerRef = useRef<number | null>(null);
 

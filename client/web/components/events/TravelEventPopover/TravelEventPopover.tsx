@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Car, Settings } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import { Button, FieldStack, FieldValue, TypeBadge } from "@/components/ui";
 import { CalendarPopover } from "../CalendarPopover";
 import {
@@ -52,7 +52,7 @@ const TravelEventPopover: React.FC<TravelEventPopoverProps> = ({
   onClose,
 }) => {
   const router = useRouter();
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
 
   const locationNameMap = useMemo(() => {
     const m = new Map<string, string>();

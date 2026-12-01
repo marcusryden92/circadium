@@ -15,7 +15,17 @@ import {
 } from "@/components/ui";
 import { GoalPickerList } from "@/components/GoalPickerList";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  useCalendarEvents,
+  usePlanner,
+  useQueues,
+  useDependencies,
+} from "@/hooks/useCalendarData";
 import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,
@@ -60,7 +70,7 @@ import {
 
 export function NextOnCalendarCard() {
   const { item } = useItem();
-  const { calendar } = useCalendarProvider();
+  const calendar = useCalendarEvents();
 
   const next = useMemo(() => {
     const now = Date.now();
@@ -117,14 +127,12 @@ export function NextOnCalendarCard() {
 // apply; the card disappears entirely for items with nothing to connect.
 export function ConnectionsCard() {
   const { item } = useItem();
-  const {
-    userId,
-    planner,
-    queues,
-    dependencies,
-    updateDependencyArray,
-    queueByPlannerId,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const { updateDependencyArray } = useCalendarActions();
+  const { queueByPlannerId } = useCalendarLookups();
   const [error, setError] = useState<string | null>(null);
 
   const queue = queueByPlannerId.get(item.id);
@@ -430,8 +438,10 @@ const joinTitles = (titles: string[]): string =>
 // the thunk's central pruning will drop (the helper itself never prunes).
 export function NestIntoGoalCard() {
   const { item } = useItem();
-  const { planner, queues, dependencies, updatePlannerArray } =
-    useCalendarProvider();
+  const planner = usePlanner();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const { updatePlannerArray } = useCalendarActions();
   const router = useRouter();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [targetId, setTargetId] = useState<string | null>(null);

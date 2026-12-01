@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useFlashValue } from "@/hooks/useFlashAnimation";
 import { useServerAction } from "@/hooks/useServerAction";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import * as locationActions from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import { hasCustomOverride } from "@/utils/locations";
@@ -42,7 +43,8 @@ export interface TravelTimeOverrides {
 //     diff path, so each is followed by markSynced to advance the sync refs.
 export function useLocationsPageState() {
   const dispatch = useDispatch();
-  const { markSynced, updateAll, locations } = useCalendarProvider();
+  const locations = useLocations();
+  const { markSynced, updateAll } = useCalendarActions();
 
   const allTravelTimes = useSelector(
     (state: RootState) => state.schedulingSettings.allTravelTimes,

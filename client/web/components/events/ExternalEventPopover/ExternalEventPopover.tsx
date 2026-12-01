@@ -23,7 +23,8 @@ import {
   hasLocationException,
   resolveExternalEventLocation,
 } from "@/utils/external-calendar/locationExceptions";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useExternalSources, useLocations } from "@/hooks/useCalendarData";
 import type { RuntimeEventExtendedProps } from "@/types/ui";
 import { Button, TypeBadge } from "@/components/ui";
 import { CalendarPopover } from "../CalendarPopover";
@@ -61,7 +62,9 @@ const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
 }) => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const { updateAll, externalSources, locations } = useCalendarProvider();
+  const externalSources = useExternalSources();
+  const locations = useLocations();
+  const { updateAll } = useCalendarActions();
   const [refreshing, setRefreshing] = useState(false);
 
   const ext = event.extendedProps as RuntimeEventExtendedProps;

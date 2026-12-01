@@ -3,7 +3,15 @@
 import { RootState, AppDispatch } from "@/redux/store";
 import { useMemo, useCallback } from "react";
 import Link from "next/link";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useLocations,
+  useQueues,
+  useCategories,
+  useTemplate,
+  useEngineMessages,
+  useCalendarEvents,
+} from "@/hooks/useCalendarData";
 import { useSelector, useDispatch } from "react-redux";
 import { useItem } from "../_components/ItemContext";
 import {
@@ -41,15 +49,13 @@ import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
 export default function ItemAlertsPage() {
   const { item } = useItem();
   const dispatch = useDispatch<AppDispatch>();
-  const {
-    planner,
-    locations,
-    queues,
-    categories,
-    template,
-    engineMessages,
-    calendarEvents,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const locations = useLocations();
+  const queues = useQueues();
+  const categories = useCategories();
+  const template = useTemplate();
+  const engineMessages = useEngineMessages();
+  const calendarEvents = useCalendarEvents();
   const lastEngineRunAt = useSelector(
     (state: RootState) => state.engineOutput.lastEngineRunAt,
   );

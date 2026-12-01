@@ -13,7 +13,20 @@ import {
   usePreviousPathname,
   vars,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  useIsCalendarLoaded,
+  usePlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+  useCalendarEvents,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -137,19 +150,16 @@ function LegendSwatch({
 }
 
 export default function GraphPage() {
-  const {
-    userId,
-    isLoaded,
-    planner,
-    categories,
-    queues,
-    dependencies,
-    calendar,
-    weekStartDay,
-    queueCategoryByRootId,
-    updateQueueArray,
-    updateDependencyArray,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const isLoaded = useIsCalendarLoaded();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const calendar = useCalendarEvents();
+  const weekStartDay = useWeekStartDay();
+  const { updateQueueArray, updateDependencyArray } = useCalendarActions();
+  const { queueCategoryByRootId } = useCalendarLookups();
 
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [showCompleted, setShowCompleted] = useState(false);

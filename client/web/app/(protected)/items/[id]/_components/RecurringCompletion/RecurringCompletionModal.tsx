@@ -7,7 +7,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import type { RootState } from "@/redux/store";
 import type { Planner } from "@/types/prisma";
 import { DateTimePicker } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner, useWeekStartDay } from "@/hooks/useCalendarData";
 import { getTreeBottomLayer } from "@/utils/goalPageHandlers";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
 import {
@@ -97,7 +98,9 @@ export function RecurringCompletionModal({
   initialPeriodKey,
   onClose,
 }: RecurringCompletionModalProps) {
-  const { planner, updateAll, weekStartDay } = useCalendarProvider();
+  const planner = usePlanner();
+  const weekStartDay = useWeekStartDay();
+  const { updateAll } = useCalendarActions();
   const rows = useSelector((s: RootState) => s.occurrenceCompletions.rows);
   const setCompleted = useOccurrenceCompletion(updateAll);
 

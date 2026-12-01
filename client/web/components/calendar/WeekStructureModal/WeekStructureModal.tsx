@@ -13,7 +13,8 @@ import {
   useShellOverlay,
 } from "@/components/ui";
 import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarUserId } from "@/context/CalendarProvider";
+import { useCategories, useWeekStartDay } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Category, EventTemplate } from "@/types/prisma";
 import { rangeAllowed } from "@circadium/shared/calendar-core/edit";
@@ -92,7 +93,9 @@ export function WeekStructureModal({
   // tabs while clipping to the shell's rounded frame (rendered in place it
   // would only fill mainColumn — absolute inset anchors to the canvas there).
   const portalTarget = useShellPortalTarget();
-  const { userId, categories, weekStartDay } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const categories = useCategories();
+  const weekStartDay = useWeekStartDay();
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);

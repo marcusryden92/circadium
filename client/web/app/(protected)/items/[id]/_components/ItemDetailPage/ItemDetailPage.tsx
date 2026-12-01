@@ -4,7 +4,8 @@ import { Check } from "lucide-react";
 import { format } from "date-fns";
 import { formatMinutesToHours } from "@/utils/taskArrayUtils";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   toggleSubtaskCompletion,
   setSubtaskCompletedAt,
@@ -61,7 +62,8 @@ export default function ItemOverviewPage() {
     completedSubtasks,
     totalSubtasks,
   } = useItem();
-  const { updatePlannerArray, weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
+  const { updatePlannerArray } = useCalendarActions();
   const isGoal = item.plannerType === "goal";
   const isTask = item.plannerType === "task";
   const isPlan = item.plannerType === "plan";

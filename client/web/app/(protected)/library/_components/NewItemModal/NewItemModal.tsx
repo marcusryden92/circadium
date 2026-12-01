@@ -12,7 +12,10 @@ import {
   Input,
   SegmentedControl,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { fallbackCalendarColor } from "@/utils/colorUtils";
 import { defaultReadyForType } from "@/utils/plannerReadiness";
@@ -46,7 +49,8 @@ export function NewItemModal({
 }) {
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { userId, updatePlannerArray } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updatePlannerArray } = useCalendarActions();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");

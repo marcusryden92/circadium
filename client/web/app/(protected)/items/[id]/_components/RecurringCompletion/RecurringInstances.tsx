@@ -6,7 +6,8 @@ import { Check, ChevronRight } from "lucide-react";
 import type { RootState } from "@/redux/store";
 import type { Planner } from "@/types/prisma";
 import { DateTimePicker } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner, useWeekStartDay } from "@/hooks/useCalendarData";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
 import {
   buildRecurringInstances,
@@ -41,7 +42,9 @@ const STATUS_LABEL: Record<RecurringInstance["status"], string> = {
 // progress and open the completion modal (per-leaf editing) — matching the
 // "structure vs completion" split.
 export function RecurringInstances({ item }: { item: Planner }) {
-  const { planner, updateAll, weekStartDay } = useCalendarProvider();
+  const planner = usePlanner();
+  const weekStartDay = useWeekStartDay();
+  const { updateAll } = useCalendarActions();
   const rows = useSelector((s: RootState) => s.occurrenceCompletions.rows);
   const setCompleted = useOccurrenceCompletion(updateAll);
   const [modalPeriod, setModalPeriod] = useState<string | null>(null);

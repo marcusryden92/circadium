@@ -13,7 +13,11 @@ import {
   usePreviousPathname,
   useTheme,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useIsCalendarLoaded,
+  usePlanner,
+  useCategories,
+} from "@/hooks/useCalendarData";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -70,7 +74,9 @@ const DEFAULT_ZOOM = 46;
 const SLIDER_THUMB_PX = 13;
 
 export default function MindmapPage() {
-  const { isLoaded, planner, categories } = useCalendarProvider();
+  const isLoaded = useIsCalendarLoaded();
+  const planner = usePlanner();
+  const categories = useCategories();
   const user = useSelector((state: RootState) => state.user.user);
   const { dark } = useTheme();
   const { modKey } = usePlatform();

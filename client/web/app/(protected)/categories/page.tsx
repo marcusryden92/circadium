@@ -12,7 +12,13 @@ import {
   PageHeader,
   vars,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useLocations,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   upsertCategory,
@@ -51,8 +57,11 @@ import {
 
 export default function CategoriesPage() {
   const dispatch = useDispatch<AppDispatch>();
-  const { planner, categories, locations, isLoaded, updateAll } =
-    useCalendarProvider();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const locations = useLocations();
+  const isLoaded = useIsCalendarLoaded();
+  const { updateAll } = useCalendarActions();
 
   const isMobile = useIsMobile();
 

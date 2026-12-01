@@ -1,7 +1,7 @@
 import React, { ReactNode, useLayoutEffect, useMemo } from "react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { Lock, Pin } from "lucide-react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { plannerIdFromEventId } from "@/utils/planRecurrence";
@@ -46,6 +46,8 @@ interface EventWrapperProps {
   children?: ReactNode;
 }
 
+const COMPLETED_EVENT_COLOR = "#0ebf7e";
+
 const EventWrapper: React.FC<EventWrapperProps> = ({
   event,
   elementRef,
@@ -61,7 +63,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   setEventRect,
   children,
 }: EventWrapperProps) => {
-  const { userSettings, planner } = useCalendarProvider();
+  const planner = usePlanner();
   const isMobile = useIsMobile();
 
   // Constraints inherit down the tree, so the lock reflects the whole chain.
@@ -110,7 +112,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   const isPlan = extendedProps?.plannerType === "plan";
   const isTemplate = extendedProps?.eventType === "template";
   const tint = isCompleted
-    ? userSettings.styles.events.completedColor
+    ? COMPLETED_EVENT_COLOR
     : event.backgroundColor;
   const trespassPx = `${TRESPASS_BORDER_WIDTH}px`;
 

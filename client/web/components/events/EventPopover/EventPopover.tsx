@@ -6,7 +6,16 @@ import { ArrowUpRight, Check, Clock, Copy, Trash2 } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { format } from "date-fns";
 import useTitleEditor from "@/hooks/useTitleEditor";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCalendarEvents,
+  useCategories,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
@@ -90,15 +99,12 @@ const EventPopover: React.FC<EventPopoverProps> = ({
   setShowPopover,
 }) => {
   const router = useRouter();
-  const {
-    updateAll,
-    planner,
-    calendar,
-    categories,
-    updatePlannerArray,
-    inheritedLocationMap,
-    weekStartDay,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const calendar = useCalendarEvents();
+  const categories = useCategories();
+  const weekStartDay = useWeekStartDay();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
+  const { inheritedLocationMap } = useCalendarLookups();
 
   // Recurring-plan occurrence events carry composite ids; resolve to the
   // owning planner row for every row-level lookup below.

@@ -4,7 +4,12 @@ import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { FolderPlus, Pencil, Plus } from "lucide-react";
 import type { RootState } from "@/redux/store";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useIsCalendarLoaded,
+  useCalendarEvents,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import {
   Button,
   Caption,
@@ -39,12 +44,10 @@ import {
 // linked to it. All tracker writes are direct actions mirrored into the
 // habits slice — no engine involvement.
 export function HabitsClient() {
-  const {
-    planner,
-    isLoaded: isCalendarLoaded,
-    calendar: scheduledEvents,
-    weekStartDay: rawWeekStartDay,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const isCalendarLoaded = useIsCalendarLoaded();
+  const scheduledEvents = useCalendarEvents();
+  const rawWeekStartDay = useWeekStartDay();
   const { buckets, habits, items, isLoaded } = useSelector(
     (s: RootState) => s.habits,
   );

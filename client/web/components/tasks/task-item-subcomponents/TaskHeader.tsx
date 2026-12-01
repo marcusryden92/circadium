@@ -8,7 +8,11 @@ import { TaskHeaderProps } from "@/lib/taskItem";
 import DurationDisplay from "./DurationDisplay";
 
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { addSubtask } from "@/utils/goalPageHandlers";
 import { parseTaskSplitting } from "@/utils/taskSplitting";
 import { iconBtn } from "@/lib/theme";
@@ -33,7 +37,9 @@ export const TaskHeader = ({
   devMode,
 }: TaskHeaderProps) => {
   const { currentlyClickedItem, displayDragBox } = useDraggableContext();
-  const { planner, updatePlannerArray, userId } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  const { updatePlannerArray } = useCalendarActions();
   void devMode;
 
   const handleSetFocusedTask = () => {

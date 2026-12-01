@@ -5,7 +5,7 @@ import { AlertTriangle, Car } from "lucide-react";
 // TravelTime's transportMode is plumbed through to the calendar event's
 // extendedProps. The TravelTime record carries DRIVING/TRANSIT/BICYCLING/
 // WALKING but the engine only emits a duration today.
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
@@ -39,7 +39,7 @@ interface TravelEventContentProps {
 }
 
 const TravelEventContent: React.FC<TravelEventContentProps> = ({ event }) => {
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
   const isMobile = useIsMobile();
   const elementRef = useRef<HTMLDivElement>(null);
   const [elementHeight, setElementHeight] = useState<number>(0);
