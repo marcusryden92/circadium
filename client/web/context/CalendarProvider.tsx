@@ -4,10 +4,7 @@ import React, {
   createContext,
   useContext,
   ReactNode,
-  useCallback,
   useMemo,
-  useEffect,
-  useRef,
   useState,
 } from "react";
 
@@ -33,12 +30,13 @@ import type { UserSettings } from "@/types/userTypes";
 import useCalendarStateActions, {
   type CalendarUpdateOptions,
 } from "@/hooks/useCalendarStateActions";
-import {
-  undoCalendarState,
-  redoCalendarState,
-} from "@/redux/thunks/calendarThunks";
 import useManuallyRefreshCalendar from "@/hooks/useManuallyRefreshCalendar";
 import useCalendarServerSync from "@/hooks/useCalendarServerSync";
+import { useCalendarUndoRedo } from "@/hooks/useCalendarUndoRedo";
+import { useRegenOnSettingsChange } from "@/hooks/useRegenOnSettingsChange";
+import { useColdLoadAutoregen } from "@/hooks/useColdLoadAutoregen";
+import { useExternalCalendarBootstrap } from "@/hooks/useExternalCalendarBootstrap";
+import { useOccurrenceCompletionBootstrap } from "@/hooks/useOccurrenceCompletionBootstrap";
 import {
   type SerializedLocation,
   type SerializedTravelTime,
@@ -51,19 +49,6 @@ import {
   buildQueueCategoryByRootId,
   buildQueueByPlannerId,
 } from "@/utils/queue-handlers/queueLookups";
-import {
-  hydrateExternalCalendar,
-  applyExternalRefresh,
-  upsertExternalSource,
-} from "@/redux/slices/externalCalendarSlice";
-import {
-  fetchExternalCalendarData,
-  refreshExternalCalendarSource,
-} from "@/lib/api/externalCalendars";
-import { hydrateOccurrenceCompletions } from "@/redux/slices/occurrenceCompletionsSlice";
-import { getOccurrenceCompletions } from "@/lib/api/occurrenceCompletions";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
-import { getHabitData } from "@/lib/api/habits";
 import { readInspectionTarget } from "@/utils/inspection";
 import { useInspectionData } from "@/hooks/useInspectionData";
 import { InspectionBanner } from "@/components/ui/InspectionBanner";
@@ -201,21 +186,9 @@ export default function CalendarProvider({
   const isCalendarLoaded = useSelector(
     (state: RootState) => state.calendarSource.isLoaded,
   );
-  // Lengths, not the stacks — the provider re-renders only when availability
-  // flips or the stack depth changes, never on the snapshot contents.
-  const canUndo = useSelector(
-    (state: RootState) => state.calendarSource.past.length > 0,
-  );
-  const canRedo = useSelector(
-    (state: RootState) => state.calendarSource.future.length > 0,
-  );
   const calendar = useSelector(
     (state: RootState) => state.engineOutput.calendar,
   );
-  const calendarEvents = useSelector(
-    (state: RootState) => state.engineOutput.calendar,
-  );
-
   const categoryEvents = useSelector(
     (state: RootState) => state.engineOutput.categoryEvents,
   );
@@ -247,126 +220,19 @@ export default function CalendarProvider({
     dispatch,
   );
 
-  const bufferTimeMinutes = useSelector(
-    (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
-  );
   const locations = useSelector(
     (state: RootState) => state.schedulingSettings.locations,
   );
   const travelTimes = useSelector(
     (state: RootState) => state.schedulingSettings.allTravelTimes,
   );
-  const defaultTransportMode = useSelector(
-    (state: RootState) => state.schedulingSettings.defaultTransportMode,
-  );
-  const enableTravelEvents = useSelector(
-    (state: RootState) => state.schedulingSettings.enableTravelEvents,
-  );
-  const isInitialMount = useRef(true);
-  // Ref (not a dep) so the settings-regen effect skips hydration-time firings —
-  // regenerating against a not-yet-loaded planner paints an empty calendar.
-  const isCalendarLoadedRef = useRef(isCalendarLoaded);
-  isCalendarLoadedRef.current = isCalendarLoaded;
 
-  const undoCalendar = useCallback(() => {
-    void dispatch(undoCalendarState());
-  }, [dispatch]);
-  const redoCalendar = useCallback(() => {
-    void dispatch(redoCalendarState());
-  }, [dispatch]);
-
-  // Mirrored into refs so the keydown listener reads fresh availability
-  // without re-registering per stack change.
-  const canUndoRef = useRef(canUndo);
-  canUndoRef.current = canUndo;
-  const canRedoRef = useRef(canRedo);
-  canRedoRef.current = canRedo;
-
-  // mod+Z / mod+shift+Z (+ ctrl+Y) — the SearchContext/AssistantContext
-  // window-listener pattern. Skipped inside editable targets so native text
-  // undo wins; preventDefault only when a step is actually available. The
-  // onboarding overlay stops propagation of these in capture phase while
-  // visible, so mid-onboarding undo can't fire.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-      const isUndo = key === "z" && !e.shiftKey;
-      const isRedo = (key === "z" && e.shiftKey) || key === "y";
-      if (!isUndo && !isRedo) return;
-      const target = e.target instanceof HTMLElement ? e.target : null;
-      if (
-        target &&
-        (target.closest("input, textarea, select") || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (!isCalendarLoadedRef.current) return;
-      if (isUndo && canUndoRef.current) {
-        e.preventDefault();
-        void dispatch(undoCalendarState());
-      } else if (isRedo && canRedoRef.current) {
-        e.preventDefault();
-        void dispatch(redoCalendarState());
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dispatch]);
-
-  // Regenerate on engine-input settings that don't flow through the source
-  // arrays (buffer, week start, travel rows, transport mode, travel toggle).
-  // Safe as an effect because the thunk reads these but never writes them;
-  // watching categories/template instead would double-fire against source edits.
-  useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
-    if (!userId || !isCalendarLoadedRef.current) return;
-    updateAll();
-  }, [
-    bufferTimeMinutes,
-    weekStartDay,
-    travelTimes,
-    defaultTransportMode,
-    enableTravelEvents,
-    updateAll,
-    userId,
-  ]);
-
-  // Empty-state autoregen, fired exactly once per cold load. Snapshots
-  // isCalendarLoaded at mount: if redux retained the loaded state from a
-  // prior navigation (we're remounting, not cold-loading), this branch is
-  // permanently inert — preventing a perpetual re-fire when categories
-  // exist but no engine output materializes (e.g. categories with no time
-  // windows defined).
-  const isInitialColdLoadRef = useRef(!isCalendarLoaded);
-  const autoregenFired = useRef(false);
-  useEffect(() => {
-    if (!isInitialColdLoadRef.current) return;
-    if (!isCalendarLoaded || autoregenFired.current || !userId) return;
-    const hasNoChrome =
-      categoryEvents.length === 0 && travelEvents.length === 0;
-    // Tighter than `categories.length > 0` — a category without time windows
-    // produces nothing, so firing autoregen wouldn't change hasNoChrome and
-    // the next render would re-evaluate as still-empty.
-    const hasSomethingToMaterialize =
-      categories.some((c) => c.timeSlots.length > 0) ||
-      planner.some((p) => p.locationId);
-    if (hasNoChrome && hasSomethingToMaterialize) {
-      autoregenFired.current = true;
-      updateAll();
-    }
-  }, [
+  const { undoCalendar, redoCalendar, canUndo, canRedo } = useCalendarUndoRedo(
+    dispatch,
     isCalendarLoaded,
-    userId,
-    updateAll,
-    categoryEvents.length,
-    travelEvents.length,
-    categories,
-    planner,
-  ]);
+  );
+  useRegenOnSettingsChange(userId, isCalendarLoaded, updateAll);
+  useColdLoadAutoregen(userId, isCalendarLoaded, updateAll);
 
   // Only the sync-relevant arrays — ephemeral fields (plannerScores,
   // lastEngineRunAt, isLoaded) live outside this object, so they can't
@@ -418,77 +284,15 @@ export default function CalendarProvider({
     (state: RootState) => state.externalCalendar.events,
   );
 
-  // External-calendar bootstrap, once per app load (login redirect and hard
-  // refresh both land here): hydrate the slice from the DB, refresh every
-  // enabled source, then regen once so busy blocks from imported events shape
-  // this session's placements. Best-effort like the travel top-up — a dead
-  // feed keeps its lastError and stale rows.
-  const externalBootstrapFired = useRef(false);
-  useEffect(() => {
-    if (inspecting) return;
-    if (!isCalendarLoaded || !userId || externalBootstrapFired.current) return;
-    externalBootstrapFired.current = true;
-    void (async () => {
-      try {
-        const result = await fetchExternalCalendarData();
-        if (!result.success) return;
-        dispatch(
-          hydrateExternalCalendar({
-            sources: result.sources,
-            events: result.events,
-          }),
-        );
-        for (const source of result.sources) {
-          if (!source.enabled) continue;
-          const refreshed = await refreshExternalCalendarSource(source.id);
-          if (refreshed.success) {
-            dispatch(
-              applyExternalRefresh({
-                source: refreshed.source,
-                events: refreshed.events,
-              }),
-            );
-          } else if (refreshed.source) {
-            dispatch(upsertExternalSource(refreshed.source));
-          }
-        }
-        if (result.sources.length > 0) updateAll();
-      } catch {
-        // The calendar works without external feeds until the next load.
-      }
-    })();
-  }, [isCalendarLoaded, userId, dispatch, updateAll, inspecting]);
-
-  // Occurrence-completion + habit-tracker bootstrap, once per app load:
-  // hydrate the completion log from the DB, then regen once so completed
-  // occurrences render frozen (and are skipped for rescheduling) this
-  // session. Habit trackers ride the same boot but never trigger a regen —
-  // the engine does not read them. Out-of-band, like the external-calendar
-  // boot.
-  const occurrenceBootstrapFired = useRef(false);
-  useEffect(() => {
-    if (inspecting) return;
-    if (!isCalendarLoaded || !userId || occurrenceBootstrapFired.current) {
-      return;
-    }
-    occurrenceBootstrapFired.current = true;
-    void (async () => {
-      try {
-        const rows = await getOccurrenceCompletions();
-        dispatch(hydrateOccurrenceCompletions(rows));
-        if (rows.length > 0) updateAll();
-      } catch {
-        // Completions degrade gracefully; they load on the next visit.
-      }
-    })();
-    void (async () => {
-      try {
-        dispatch(hydrateHabits(await getHabitData()));
-      } catch {
-        // The habits page shows its loading state until the next visit.
-      }
-    })();
-  }, [isCalendarLoaded, userId, dispatch, updateAll, inspecting]);
+  const outOfBandBootstrap = {
+    userId,
+    isCalendarLoaded,
+    disabled: inspecting,
+    dispatch,
+    updateAll,
+  };
+  useExternalCalendarBootstrap(outOfBandBootstrap);
+  useOccurrenceCompletionBootstrap(outOfBandBootstrap);
 
   const queueCategoryByRootId = useMemo(
     () => buildQueueCategoryByRootId(queues),
@@ -522,7 +326,7 @@ export default function CalendarProvider({
             weekStartDay,
             planner,
             calendar,
-            calendarEvents,
+            calendarEvents: calendar,
             template,
             categories,
             categoryEvents,
