@@ -1,0 +1,32 @@
+Here's a quick reference for working with me in this session:
+
+**Slash commands**
+- `/help` — full Claude Code help
+- `/code-review [level]` — review current diff (low/medium/high/xhigh/max/ultra)
+- `/run` — launch and test the app
+- `/loop [interval] <prompt>` — repeat a prompt on a schedule
+- `/fast` — toggle fast mode
+
+**Skills available**
+- `/code-review` — correctness review with optional `--fix` or `--comment`
+- `/simplify` — refactor/cleanup pass on changed code
+- `/security-review` — security review of branch changes
+- `/run` — run the app and confirm changes work
+- `/schedule` — set up recurring cloud tasks
+
+**This project (Circadium)**
+- JS/TS work: run `pnpm` from `client/`, not repo root
+- Full web app docs: `client/web/CLAUDE.md`
+- Java API docs: `server/CLAUDE.md`
+- Current branch: `feature/server`
+
+**Common tasks I can do**
+- Read, edit, write files; run shell commands
+- Git commits/PRs (I'll confirm before pushing)
+- Search code, grep for symbols, explore the repo
+- Run CI checks via `gh`
+
+What would you like to work on?
+---
+Checking current worker state.
+---

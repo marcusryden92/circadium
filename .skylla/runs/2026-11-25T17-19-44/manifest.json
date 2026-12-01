@@ -1,0 +1,15 @@
+{
+  "runId": "2026-11-25T17-19-44",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "budget": 10,
+  "permMode": "acceptEdits",
+  "totalCost": 0.1136982,
+  "orchestrator": {
+    "sessions": [
+      "76c58c8b-9aac-48d3-9075-bdd28c862912"
+    ],
+    "model": "claude-sonnet-4-6",
+    "cost": 0.1136982
+  },
+  "workers": []
+}
