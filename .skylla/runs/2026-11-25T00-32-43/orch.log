@@ -1,0 +1,75 @@
+Classification: MEDIUM — 1 sonnet worker; the flip follows an established pattern (2.1/2.2 web flips), single coherent change set, no real parallelism.
+
+Note: your message cut off at "parity is reviewed and" — I'm proceeding on the reading that parity is confirmed and the flip is a go. Flag me if that's wrong.
+
+@@SPAWN {"name":"w1","model":"sonnet","prompt":"Repo: C:\\Users\\Marcus\\Desktop\\Lifeplan (monorepo: client/ pnpm workspace with web Next.js app; server/ Spring Boot Java API). Branch: feature/server. Task: 2.3 Group C WEB FLIP — move the web app's Group C calls (external calendars: ICS + Google + Microsoft import, and draft conversations) from Next.js server actions to the Java API, then delete the now-dead server actions. The Java server slice for Group C is already committed (67a3eb86) and parity-reviewed; do NOT change server/ Java code.\n\nFollow the exact pattern of the prior flips: inspect commits eb3c2a6b ('2.2 Group B web flip: Group B calls move to the Java API, server actions deleted') and 6bd5afde ('2.1 Group A web flip') with git show to learn the conventions (API client wiring, route naming, auth/session handling, deletion of server actions, any shared contracts usage). Also read 3a93a793 ('2.3 Group C recon notes') and _notes/java-backend-steps/ for the Group C port prep notes, and 67a3eb86 to see the exact Java endpoints/DTOs you must target.\n\nRules (from CLAUDE.md — binding): read client/web/CLAUDE.md before touching client/web; run all pnpm commands from client/ (no root package.json); no emojis; no narration comments; comments explain why not what; no summary/changelog markdown files; spell out 'category'; the location surface is 'Locations'. Default to zero comments. Disk discipline: ~5GB free on C:, never run concurrent heavy builds.\n\nVerification: typecheck/lint/build the web app the same way prior flips were verified (check what the Group B flip commit implies; typically pnpm -C C:/Users/Marcus/Desktop/Lifeplan/client typecheck or build for the web package). Do not run the Java mvnw verify. Do NOT commit — leave changes staged/unstaged in the working tree and report back: files changed, server actions deleted, endpoints wired, verification results, and anything in Group C that could not be flipped cleanly with the reason."}
+---
+Group C web flip is complete in the working tree (uncommitted, per instructions). Summary from w1:
+
+**Flipped to the Java API**
+- Draft conversations and external calendar (ICS/Google/Microsoft) calls now go through the API client; OAuth connect redirects point at `${apiUrl()}/integrations/{provider}/connect`.
+
+**Deleted**
+- 4 server actions: `draftConversations`, `externalCalendars`, `googleCalendar`, `microsoftCalendar`
+- 4 Next.js OAuth routes (google/microsoft connect + callback)
+- 6 server-only utils under `utils/external-calendar/` and their 4 tests
+
+**Kept deliberately**
+- Client-side `modeExceptions`, `locationExceptions`, `deriveExternalBusyEvents` (still used by `ExternalEventPopover`, `StoreProvider`, `useManuallyRefreshCalendar`)
+- `__tests__/middleware.test.ts:81` — path string tests middleware redirect behavior, still valid
+
+**Verification:** `tsc --noEmit` and `tsc -p tsconfig.test.json --noEmit` both clean. Java `server/` untouched.
+
+Ready for your review and commit (suggested message following the pattern: `2.3 Group C web flip: Group C calls move to the Java API, server actions deleted`).
+
+@@DONE {"summary":"2.3 Group C web flip done by one sonnet worker: draft conversations + external calendar calls moved to the Java API, 4 server actions, 4 OAuth routes, 6 server-only utils and 4 tests deleted; tsc clean on both tsconfigs; changes left uncommitted for review."}
+---
+w1's task is complete — flip done, typecheck clean, report delivered. No further work needed from it.
+
+@@KILL {"name":"w1","reason":"Task finished and verified (tsc clean on both tsconfigs); report already integrated. No remaining work justifies further spend."}
+
+The overall task state is unchanged from my previous summary: Group C web flip is in the working tree, uncommitted, ready for your review.
+
+@@DONE {"summary":"2.3 Group C web flip complete: Group C calls moved to the Java API, server actions/OAuth routes/server-only utils deleted, tsc clean; changes uncommitted for review. w1 killed after budget pause since its work was already finished."}
+---
+Light sanity check is warranted before committing — I'll do it myself (trivial, no worker).
+---
+One loose end: `client/web/CLAUDE.md` still references the deleted modules. Let me check.
+---
+Yes — the check found a gap: prior flips updated `client/web/CLAUDE.md` and the `_notes/java-backend-steps` plan, but w1 left them stale (CLAUDE.md still documents the deleted actions/utils at lines 73–75, 213, 226, 863, etc.). Code-wise the tree is clean: no lingering imports of deleted modules anywhere.
+
+Classification: SMALL — 1 sonnet worker to bring the docs in line, then I commit.
+
+@@SPAWN {"name":"w2","model":"sonnet","prompt":"Repo: C:\\Users\\Marcus\\Desktop\\Lifeplan, branch feature/server. The 2.3 Group C web flip is sitting uncommitted in the working tree: draft conversations + external calendars (ICS/Google/Microsoft) moved from Next.js server actions to the Java API. Deleted: actions/{draftConversations,externalCalendars,googleCalendar,microsoftCalendar}.ts, app/api/integrations/{google,microsoft}/{connect,callback}/route.ts, utils/external-calendar/{googleCalendarApi,microsoftGraphApi,externalSourceServer,parseIcsFeed,icsUrl,refreshPolicy}.ts + their 4 tests. Added: lib/api/{draftConversations,externalCalendars}.ts. Kept client-side: utils/external-calendar/{modeExceptions,locationExceptions,deriveExternalBusyEvents}.ts.\n\nTask: update the documentation the same way the Group B flip commit eb3c2a6b did (run `git show eb3c2a6b -- client/web/CLAUDE.md _notes/java-backend-steps/` to see the pattern). Specifically:\n1. client/web/CLAUDE.md — remove/rewrite every stale reference to the deleted files. Known stale spots: lines ~19 (node-ical server-only claim), 73-75 (actions tree), 213, 226 (utils tree), 330, 335, 337-338, 381, 408, 863 (external-calendar actions paragraph), 1027, 1034. Grep the whole file for draftConversations|externalCalendars|googleCalendar|microsoft|external-calendar|parseIcsFeed|icsUrl|refreshPolicy to catch all of them. Rewrite to reflect reality: these flows now call the Java API via lib/api/draftConversations.ts and lib/api/externalCalendars.ts; OAuth connect/callback lives on the Java server; the kept client-side utils (modeExceptions, locationExceptions, deriveExternalBusyEvents) stay documented. Read the actual new lib/api files and modified call sites (IntegrationsSection, AIDraftModal, ChatHistoryPopover, ExternalEventPopover, CalendarProvider, useAIDraftState) before writing, so the docs match the code.\n2. _notes/java-backend-steps/0.0a.java-backend-plan.md and the 2.3 group-c note (find it in _notes/java-backend-steps/) — tick/annotate the web-flip step as done, matching how 2.2 was marked in eb3c2a6b.\n\nRules: no emojis, no narration, comments/prose explain why not what, spell out 'category', location surface is 'Locations', no new summary/changelog files. Do NOT touch any code or Java files; docs only. Do NOT commit. Report the edits made."}
+---
+No — w2 wasn't re-checking w1's work. I did the check myself (git status + grep), which is how I found that w1 skipped the doc updates that prior flips included. w2 was spawned to *finish* that gap, not verify anything.
+
+But fair pushback — it's a bounded doc edit and I already hold all the context. I'll do it myself.
+
+@@KILL {"name":"w2","reason":"Orchestrator will make the doc edits directly; spawning was unnecessary overhead."}
+---
+Doc regions identified. One more code check: whether the Google/Microsoft OAuth env vars are now dead in the web app.
+---
+The OAuth env vars are dead in web code — only .env.example and CLAUDE.md still mention them (Group B precedent: dead env vars leave the web env). Making the edits now.
+---
+Now the CLAUDE.md edits.
+---
+Now the env-vars section of CLAUDE.md.
+---
+Migration-history entries — I'll neutralize the route references since migrations are historical but shouldn't point at deleted paths as if live.
+---
+Now the plan notes, matching the 2.2 pattern.
+---
+Docs updated. Final check, then commit.
+---
+Committed as `4f5d250d` on `feature/server` (not pushed).
+
+What the double-check caught and fixed before committing:
+- **`client/web/CLAUDE.md`** was stale — actions tree, utils/tests maps, the External calendars domain section, the draft-conversation server surface, the conventions bullet, and the env-var section all still described the deleted files; rewritten to point at `lib/api/{externalCalendars,draftConversations}.ts` and the Java OAuth endpoints.
+- **Dead env vars**: `GOOGLE_CLIENT_ID/SECRET` + `MICROSOFT_CLIENT_ID/SECRET` removed from `.env.example` (Group B's `GOOGLE_MAPS_API_KEY` precedent).
+- **Plan notes**: 2.3 ticked DONE in `0.0a` (Phase 2 now 3/6) and the `2.3-group-c.md` status flipped.
+
+Deploy reminder from the recon notes: each provider needs its Java-callback redirect URI registered (Google console + Entra) before the connect flow works on staging/prod.
+
+@@DONE {"summary":"2.3 Group C web flip committed (4f5d250d): calls moved to lib/api, 4 server actions + 4 OAuth routes + 6 server-only utils deleted, CLAUDE.md/env/plan notes brought in line; tsc clean; not pushed."}
+---

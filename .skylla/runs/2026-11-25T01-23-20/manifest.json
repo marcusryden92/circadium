@@ -1,0 +1,14 @@
+{
+  "runId": "2026-11-25T01-23-20",
+  "cwd": "C:\\Users\\Marcus\\Desktop\\Lifeplan",
+  "budget": 10,
+  "totalCost": 0.11529350000000001,
+  "orchestrator": {
+    "sessions": [
+      "d187bad0-a795-41f6-b8be-de7263a1c31a"
+    ],
+    "model": "claude-sonnet-4-6",
+    "cost": 0.11529350000000001
+  },
+  "workers": []
+}
