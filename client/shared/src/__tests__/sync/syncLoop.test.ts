@@ -1,20 +1,14 @@
-import { createSyncLoop, type SyncSnapshot } from "../../sync/syncLoop";
+import {
+  createSyncLoop,
+  emptySyncSnapshot as emptySnapshot,
+  hasPendingChanges,
+  pickSyncSnapshot,
+  SOURCE_SYNC_KEYS,
+  SYNC_KEYS,
+  type SyncSnapshot,
+} from "../../sync/syncLoop";
 import type { SyncLoopPorts } from "../../sync/syncLoop";
 import type { SyncResponse, BootstrapPayload } from "../../contracts";
-
-const emptySnapshot = (): SyncSnapshot => ({
-  planner: [],
-  calendar: [],
-  template: [],
-  categories: [],
-  categoryEvents: [],
-  travelEvents: [],
-  engineMessages: [],
-  queues: [],
-  dependencies: [],
-  locations: [],
-  travelTimes: [],
-});
 
 const snapshotWith = (plannerId: string): SyncSnapshot => ({
   ...emptySnapshot(),
@@ -184,5 +178,44 @@ describe("createSyncLoop", () => {
     await jest.advanceTimersByTimeAsync(1000);
     expect(transport).toHaveBeenCalledTimes(2);
     expect(h.onSuccess).toHaveBeenCalledWith(snapshotWith("p1"), 5);
+  });
+});
+
+describe("sync snapshot helpers", () => {
+  it("lists every synced group, source groups being a subset", () => {
+    expect([...SYNC_KEYS].sort()).toEqual(Object.keys(emptySnapshot()).sort());
+    expect(SOURCE_SYNC_KEYS.every((key) => SYNC_KEYS.includes(key))).toBe(true);
+  });
+
+  it("detects a difference in any group", () => {
+    for (const key of SYNC_KEYS) {
+      const changed = { ...emptySnapshot(), [key]: [{ id: "x" }] };
+      expect(hasPendingChanges(changed, emptySnapshot())).toBe(true);
+    }
+    expect(hasPendingChanges(emptySnapshot(), emptySnapshot())).toBe(false);
+  });
+
+  it("ignores engine output when narrowed to the source groups", () => {
+    const regenerated = {
+      ...emptySnapshot(),
+      calendar: [{ id: "e1" }] as unknown as SyncSnapshot["calendar"],
+    };
+    expect(
+      hasPendingChanges(regenerated, emptySnapshot(), SOURCE_SYNC_KEYS),
+    ).toBe(false);
+    expect(
+      hasPendingChanges(snapshotWith("p1"), emptySnapshot(), SOURCE_SYNC_KEYS),
+    ).toBe(true);
+  });
+
+  it("narrows a bootstrap payload to the synced groups, keeping array identity", () => {
+    const payload = {
+      ...snapshotWith("p1"),
+      dataVersion: 7,
+      schedulingPreferences: {},
+    } as unknown as BootstrapPayload;
+    const picked = pickSyncSnapshot(payload);
+    expect(Object.keys(picked).sort()).toEqual([...SYNC_KEYS].sort());
+    expect(picked.planner).toBe(payload.planner);
   });
 });

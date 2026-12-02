@@ -102,8 +102,9 @@
   │
   ├── hooks/
   │   ├── useCurrentUser, useCurrentRole
-  │   ├── useFetchCalendarData          # Initial Redux seed from Java's GET /calendar/bootstrap — the one initial-load source: calendar groups, locations, travel times AND scheduling preferences; seeds the sync baselines from the same payload
-  │   ├── useCalendarServerSync         # Diff-based sync to DB with OCC, stale recovery, rollback; the transport is Java's POST /calendar/sync. Also owns the realtime catch-up (lib/calendarRealtime, NEXT_PUBLIC_CALENDAR_REALTIME): a WebSocket pushes dataVersion changes, and a behind tab fetches the bootstrap and adopts it (the stale-adoption path)
+  │   ├── useFetchCalendarData          # Initial Redux seed from Java's GET /calendar/bootstrap — the one initial-load source: calendar groups, locations, travel times AND scheduling preferences; seeds the sync baseline from the same payload. Every snapshot-into-store write (this, stale adoption, rollback, impersonation) goes through hydrateSyncSnapshot / hydrateSchedulingPreferences in @circadium/shared/state/hydrateSnapshot
+  │   ├── useCalendarServerSync         # Diff-based sync to DB with OCC, stale recovery, rollback; the transport is Java's POST /calendar/sync. Holds the last server-confirmed state as ONE SyncSnapshot baseline ref (replaced, never mutated); the synced groups are listed once as SYNC_KEYS in @circadium/shared/sync/syncLoop
+  │   ├── useCalendarRealtimeCatchUp    # Called by useCalendarServerSync: the realtime catch-up (lib/calendarRealtime, NEXT_PUBLIC_CALENDAR_REALTIME) — a WebSocket pushes dataVersion changes, and a behind tab fetches the bootstrap and adopts it (the stale-adoption path)
   │   ├── useCalendarStateActions       # updatePlannerArray / updateTemplateArray / updateAll
   │   ├── useManuallyRefreshCalendar    # User-triggered regen: analytics + the shared refreshCalendarState thunk (no engine wiring of its own)
   │   ├── useCalendarData               # One selector hook per calendar field (usePlanner, useTemplate, useCategories, useQueues, useDependencies, useCalendarEvents, useCategoryEvents, useTravelEvents, useEngineMessages, useWeekStartDay, useLocations, useExternalSources, useExternalEvents, useIsCalendarLoaded) — how components read calendar state, so each subscribes only to what it renders
