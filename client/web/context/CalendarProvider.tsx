@@ -27,7 +27,6 @@ import {
   useCategoryEvents,
   useTravelEvents,
   useEngineMessages,
-  useWeekStartDay,
   useLocations,
 } from "@/hooks/useCalendarData";
 import { useCalendarUndoRedoShortcut } from "@/hooks/useCalendarUndoRedoShortcut";
@@ -99,7 +98,6 @@ export default function CalendarProvider({
   const categoryEvents = useCategoryEvents();
   const travelEvents = useTravelEvents();
   const engineMessages = useEngineMessages();
-  const weekStartDay = useWeekStartDay();
   const locations = useLocations();
   const travelTimes = useSelector(
     (state: RootState) => state.schedulingSettings.allTravelTimes,
@@ -113,12 +111,7 @@ export default function CalendarProvider({
     updateAll,
   } = useCalendarStateActions(dispatch);
 
-  const manuallyRefreshCalendar = useManuallyRefreshCalendar(
-    userId,
-    { planner, calendar, template, categories },
-    weekStartDay,
-    dispatch,
-  );
+  const manuallyRefreshCalendar = useManuallyRefreshCalendar(dispatch);
 
   useCalendarUndoRedoShortcut(dispatch, isCalendarLoaded);
   useRegenOnSettingsChange(userId, isCalendarLoaded, updateAll);
