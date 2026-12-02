@@ -8,7 +8,7 @@ import AddSubtask from "@/components/tasks/task-item-subcomponents/AddSubtask";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { BottomSheet } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { usePlanner, useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { getRootParentId } from "@/utils/goalPageHandlers";
 import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
 import { useItem } from "../_components/ItemContext";
@@ -28,7 +28,8 @@ import {
 export default function ItemSubtasksPage() {
   const { item, totalSubtasks } = useItem();
   const { focusedTask, setFocusedTask } = useDraggableContext();
-  const { planner, isLoaded } = useCalendarProvider();
+  const planner = usePlanner();
+  const isLoaded = useIsCalendarLoaded();
   const isMobile = useIsMobile();
   const router = useRouter();
   const pathname = usePathname();

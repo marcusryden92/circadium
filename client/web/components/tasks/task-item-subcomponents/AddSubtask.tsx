@@ -7,7 +7,11 @@ import { AddSubtaskProps } from "@/lib/taskItem";
 import type { Planner } from "@/types/prisma";
 
 import { Input, DurationField } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { addSubtask } from "@/utils/goalPageHandlers";
 import { iconBtn as iconBtnRecipe } from "@/lib/theme";
 import {
@@ -29,7 +33,9 @@ const AddSubtask: React.FC<AddSubtaskProps> = ({
   );
   const [taskTitle, setTaskTitle] = useState<string>("");
 
-  const { planner, updatePlannerArray, userId } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  const { updatePlannerArray } = useCalendarActions();
   const refs = useRef(
     new Map<string, React.RefObject<HTMLInputElement | null>>(),
   );

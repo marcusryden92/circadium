@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  useCategories,
+  useTemplate,
+  useLocations,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import type { EventTemplate } from "@/types/prisma";
-import { completeOnboarding } from "@/actions/onboarding";
+import { completeOnboarding } from "@/lib/api/profile";
 import {
   reconcileRoleCategories,
   prefillRoleSelections,
@@ -45,15 +54,12 @@ import { OnboardingAIStep } from "./_steps/OnboardingAIStep";
 const TOTAL_STEPS = 6;
 
 export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
-  const {
-    categories,
-    template,
-    locations,
-    userId,
-    isLoaded,
-    updateAll,
-    updatePlannerArray,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const categories = useCategories();
+  const template = useTemplate();
+  const locations = useLocations();
+  const isLoaded = useIsCalendarLoaded();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
 
   // Parsed once per mount; every initializer below reads from this instead of
   // re-reading localStorage.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   groupTemplatesByDay,
   type DiffTemplate,
@@ -44,7 +44,7 @@ export function TemplateWeekView({
   templates,
   locations,
 }: TemplateWeekViewProps) {
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   if (templates.length === 0) {
     return (

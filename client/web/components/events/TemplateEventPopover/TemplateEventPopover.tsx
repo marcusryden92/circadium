@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { Copy, Repeat, RotateCcw, Trash2 } from "lucide-react";
-import { EventImpl } from "@fullcalendar/core/internal";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useTemplate } from "@/hooks/useCalendarData";
 import { Button, CategoryBadge, FieldStack, TypeBadge } from "@/components/ui";
 import {
   occurrenceKeyFromEventId,
@@ -31,7 +32,7 @@ import {
 } from "../popover";
 
 interface TemplateEventPopoverProps {
-  event: EventImpl;
+  event: TileEvent;
   eventRect: DOMRect;
   startTime: Date;
   endTime: Date;
@@ -55,7 +56,8 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
   onDelete,
   onEditTimes,
 }) => {
-  const { template, updateTemplateArray } = useCalendarProvider();
+  const template = useTemplate();
+  const { updateTemplateArray } = useCalendarActions();
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState<string>(event.title || "");
@@ -224,7 +226,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                     if (newStart.getTime() === startTime.getTime()) return;
                     const newEnd =
                       endTime <= newStart
-                        ? new Date(endTime.getTime() + 24 * 60 * 60 * 1000)
+                        ? addDays(endTime, 1)
                         : endTime;
                     onEditTimes(newStart, newEnd);
                   },
@@ -235,7 +237,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                     // End at or before start wraps to the next morning.
                     let newEnd = timeOnDate(startTime, next);
                     if (newEnd <= startTime) {
-                      newEnd = new Date(newEnd.getTime() + 24 * 60 * 60 * 1000);
+                      newEnd = addDays(newEnd, 1);
                     }
                     if (newEnd.getTime() === endTime.getTime()) return;
                     onEditTimes(startTime, newEnd);

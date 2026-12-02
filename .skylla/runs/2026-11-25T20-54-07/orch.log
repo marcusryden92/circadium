@@ -1,0 +1,312 @@
+Hi! I'm ready to work on Circadium — currently on `feature/server`. What would you like to do?
+---
+I'll check where the plan left off — reading the plan file and the latest step notes.
+---
+The audit is a read-only `SELECT` over the datetime columns on prod. I'll get the prod DB coordinates from the Fly prod app's env.
+---
+Got the coordinates. Now let me check the Prisma schema for the exact tables/columns to audit.
+---
+Audit complete and decisive. Let me also run the same pass against staging (the migration deploys there first), then clean up the temp script.
+---
+No problem — here's the summary so you can decide when ready.
+
+## Where the plan stands
+
+**Step 2.5 — Server push** (device tokens, notification scheduler, Expo Push API). Recon was finished today; implementation hasn't started. The step file lists three decisions to answer first, and I've now completed the prerequisite audit for the third one.
+
+## What I just did
+
+Ran the datetime shape audit (read-only `SELECT`s) against **both prod and staging** Neon databases, then deleted the temp script. Results are identical in pattern on both:
+
+| Columns | Verdict |
+|---|---|
+| `SimpleEvents.start/end`, `EventExtendedProps.completedStartTime/End`, `Planners.completedStartTime/End`, `HabitCompletions.start/end`, `ExternalEvents.start/end` | 100% clean `.SSS'Z'` ISO |
+| `Planners.deadline` | 3 of 31 dirty — date-only (`2026-09-21`) |
+| `Planners.starts` | 14 of 75 dirty — local-offset ISO (`2026-11-12T13:00:00+01:00`) |
+| `Planners.earliestStartDate` | 7 of 12 dirty — date-only |
+
+The dirty shapes are exactly what the recon feared: a `::timestamp` cast would reinterpret offset-bearing values as naive time (shifting meaning by 1–2 h) and turn date-only values into midnight. So per the recon's own rule, the Planner half needs a normalizing rewrite in its own later pass.
+
+## The three decisions (answers needed before I implement)
+
+1. **Test harness** — scaffold `client/mobile` as the real Expo app now (recommended; Phase 3 needs it anyway), or a throwaway app? Either way the DoD needs an EAS Android dev build + an Expo account + a Firebase project with the FCM v1 key.
+2. **Notification policy v1** — fixed 10-minute lead before event start, `planner`-type events only, uncompleted only, device registration is the opt-in (no settings surface this step). Confirm or give a different lead.
+3. **Migration scope** — given the audit: **SimpleEvents only** (recommended, the recon's rule for this outcome), or also take the verified-clean completion columns in the same migration, or defer everything and keep TEXT.
+
+Tell me your picks (or just "go with the recommendations") and I'll start with the Prisma migration and the server slice.
+---
+Good question — let me untangle it.
+
+Step 2.5 is a **server** feature: a scheduler on the Java API that notices "this event starts in 10 minutes" and sends a push notification. But a push notification has to land *somewhere*. The step's definition of done is literally "a push reaches a closed test app" — and there is no way to verify that without a real phone app that can receive pushes. The web app can't play that role: Expo push tokens only exist inside an Expo-built mobile app installed on a device.
+
+There used to be a shortcut — Expo Go, the generic "run any Expo project" app from the Play Store — but since Expo SDK 53 it can no longer receive remote pushes. So the minimal test receiver is a tiny Expo app of our own, built once via EAS with Firebase credentials, installed on an Android phone. It needs almost nothing in it: a login screen, a call to `getExpoPushTokenAsync`, and one request to `POST /devices/register`. That's it.
+
+The decision I asked about was only **where that tiny app lives**:
+
+- **As `client/mobile`** — the real mobile app (Phase 3) has to start from exactly this scaffold anyway, so the test receiver just *becomes* its first commit. No mobile features get built now; it stays a shell that can register and receive.
+- **As a throwaway** outside the repo — deleted after the test, and Phase 3 re-does the same scaffold later.
+
+So "do the app now" isn't pulling Phase 3 forward — it's just that the step can't prove its own feature works without a receiver on a phone.
+
+There's also a legitimate third option if this feels premature: **build the server side now and defer the live test**. The scheduler, tables, endpoint, and Expo client can all be implemented and integration-tested against a fake push client (that's planned regardless — no test touches the network). The "push actually arrives on a phone" check would then wait until the mobile scaffold exists anyway. The cost is that 2.5's DoD stays officially unmet for a while, and if something's wrong in the real Expo/FCM handshake we'd find out later.
+
+Want me to go that route, or scaffold the receiver as `client/mobile`?
+---
+Let me check the master plan to make sure I line up with what you mean.
+---
+Now the C.1 recon — the design section first, then the files it moves.
+---
+Pausing the C.1 recon — let me answer your question about the plan structure accurately by checking what's left in Phase 2.
+---
+Your impression is almost exactly right — here's the actual structure:
+
+**Phase 2** (nearly done — 4 of 6): move every server action to the Java API, then retire Prisma.
+- 2.1–2.4 ✓ — all groups migrated; the web has zero server actions left.
+- **2.5 Server push** — the one oddball. It's a *server* feature (tables, register endpoint, scheduler, Expo API client), squarely Phase 2 work. But its definition of done is "a push reaches a closed test app," and that proof physically requires a mobile app on a phone — a Phase 3 artifact. That's the only reason the app came up at all; the recon suggested scaffolding `client/mobile` early purely as the test receiver. Nothing about 2.5 builds mobile features.
+- **2.6 Prisma cutover** — this is the "delete all the Prisma stuff" step you're thinking of: delete `prisma/`, the generated client, the conformance asserts; Flyway takes over migrations; seed ported to Java.
+
+**Phase C** (own calendar, 0 of 6) — a separate client-only track that's allowed to interleave with Phases 1–2. C.1 extracts the calendar view model into `client/shared/src/calendar-core/` (the four `*ToEventInput` builders + `transformEventsForFullCalendar`), with FullCalendar still rendering through a thin mapper. C.1–C.4 are a **gate for Phase 3** — the mobile app needs the shared calendar core to exist before it can render a calendar.
+
+**Phases 3–7** — the mobile app proper. You're right that it's all forward of here.
+
+So the sensible reading of where we are: 2.5 is parked (I've noted that plus today's audit results in its step file — the audit answered its timestamp question: migrate `SimpleEvents.start/end` only, whenever it resumes). The two genuinely available next moves are **C.1** (calendar extraction — your earlier pick, and it shortens the path to Phase 3) or **2.6** (Prisma cutover — closes out Phase 2, with the side note that 2.5's tables would then arrive via Flyway instead of a Prisma migration).
+
+I had just started the C.1 recon when your message came in — the design doc and the target files are mapped, but nothing's changed in the repo. Want me to continue with C.1, or do 2.6 first?
+---
+Honestly — mostly for sequencing reasons, and the tension you've spotted is real. The reasons it was placed in Phase 2:
+
+1. **Prisma's migration authority ends at 2.6.** The push feature needs two new tables, and the plan's rule is "Prisma is the sole migration authority until 2.6." Putting 2.5 before 2.6 meant its tables ride a normal Prisma migration like everything else so far, instead of being the first hand-written Flyway migration.
+
+2. **It's the designated timestamp decision point.** The notification scan ("which events start in the next N minutes") is the first server-side time-range query in the system, so the plan deliberately parked the `TEXT` vs `timestamp(3)` decision for `SimpleEvents.start/end` on it — and that migration, too, was meant to happen while Prisma still owns the schema. (That decision is now made regardless: today's audit settled it as "migrate SimpleEvents only.")
+
+3. **"Backend finished" as the Phase 2 exit condition.** Phase 2's framing is that when it closes, the Java API is the complete backend — so that Phase 3 is purely client work landing on a server that's already done, push included. Registration endpoint, scheduler, Expo client, dedup tables are all pure server code that can be built and integration-tested against a fake push client with no app existing.
+
+But point 3 is only partially true, which is what you noticed: the *last inch* of 2.5 — proving a real push lands on a real phone — needs a mobile build, so its DoD can't close inside Phase 2 no matter what. The practical options are: build the server half in Phase 2 and verify end-to-end on day 1 of Phase 3, or move 2.5 wholesale into Phase 3 and accept that its tables arrive via Flyway (a non-issue — Flyway owns everything by then anyway, and the SimpleEvents timestamp migration could ride 2.6 instead so it still happens under Prisma).
+
+Either is defensible. Parking all of 2.5 until mobile work starts is arguably the cleaner story now that the timestamp question it was blocking on is answered.
+---
+Agreed — that's a cleaner cut: Phase 2 = web backend complete + Prisma retired; push is mobile-backend and belongs with the app work. I'll update the master plan and the step file to record that. Let me see every place 2.5 is referenced first.
+---
+Now I'll make the edits: Phase 2 narrows to web-backend only, 2.5 moves into Phase 3, and the loose ends (schema-authority note, the timestamp migration's new home) get resolved consistently.
+---
+Now the step file's status line, to match:
+---
+One line in the 2.5 file's audit note now points at the wrong step — fixing:
+---
+The plan now reflects that cut. Summary of what changed:
+
+**Master plan (`0.0a`):**
+- Phase 2 is retitled "Full action migration; Prisma retired" and scoped to **web-backend services only** — now 4/5 done, with **2.6 Prisma cutover** the single remaining step.
+- **2.5 Server push moved into Phase 3**, listed alongside the Expo shell and local-notifications tier — its tables arrive via Flyway, and the Expo shell's EAS Android build is the DoD receiver. The recon file keeps its name/number so references hold.
+- The schema-authority note no longer promises the push tables under Prisma.
+- The one thing 2.5 bequeathed Phase 2: today's audit settled the timestamp question, so the clean `SimpleEvents.start/end` → `timestamp(3)` migration (+ scan index) **rides 2.6 as the last Prisma migration** — that keeps the web-side re-typing and the conformance asserts in one coordinated change before they're deleted. The mixed-shape `Planners` datetime columns wait for their own normalizing pass.
+
+**Step file (`2.5-server-push.md`):** status now says moved to Phase 3, with the audit results recorded and the two still-open decisions (harness, lead time) deferred to Phase 3 start.
+
+These edits are uncommitted; say the word if you want them committed.
+
+That leaves two live work fronts: **2.6** (Prisma cutover, closes Phase 2) and **Phase C.1** (calendar view-model extraction, which you named as first). Which one do I start?
+---
+Phase 2's remaining step is **2.6 Prisma cutover** (the SimpleEvents timestamp migration now rides it). I'll recon first, state the scope per your preference, then implement. Starting the recon:
+---
+Flyway is already on the classpath. The web list is big but mostly type-only imports — let me separate runtime Prisma usage from type imports.
+---
+Runtime usage is small. Reading the four runtime consumers and the type hub:
+---
+The session read is the real work — the web still verifies sessions against the DB via Prisma on every request. Checking what Java already exposes and who calls `data/user.ts`:
+---
+`/auth/me` is token-echo only, so 2.6 needs a real session endpoint on Java. Checking how the server's tests get their schema today (the critical Flyway question) and what ProfileController returns:
+---
+One more load-bearing check — the conformance asserts suggest the shared package already has hand-written row types (which would make the type cutover a re-point, not a rewrite):
+---
+Recon is complete — the shared contracts already hold hand-written types, so the type cutover is a re-point, not a rewrite. Last sizing check, then I'll write the step file and state the scope:
+---
+Recon done. Writing the step file first (plan convention: a step splits into `java-backend-steps/` when started):
+---
+The pattern is established. Writing the Stage A migration:
+---
+Now the Java half — entity and sync writer:
+---
+The write seam is exactly as expected — flipping the two columns in the sync writer, then checking the bootstrap's read path:
+---
+Import never inserts SimpleEvents (engine regenerates them) — no change needed there. Verifying `Kind.TS` emits the exact ISO shape:
+---
+`Kind.TS` emits the exact `.SSS'Z'` shape — export done. Now the test fixtures (corpus, seed, schema dump) — checking how 1.13b handled timestamp columns in the state dump:
+---
+The dump is `json_agg` of whole rows, so the corpus's SimpleEvents `start`/`end` renderings change shape — the corpus needs regenerating. Checking the regeneration mechanism and `iso()`:
+---
+No regeneration flag — corpus files are hand-frozen. Let me see the current shape of a corpus SimpleEvents row (its `createdAt` already went through this at 1.13b):
+---
+Corpus done. Now the test schema dump:
+---
+Fixture inserts use string literals that cast cleanly — no change needed. Java side is done; kicking off the server build + tests in the background while I do the web half:
+---
+Now the web half. First regenerate the Prisma client, then re-type `start`/`end`:
+---
+Now writing the endpoint. Checking the error-shape pattern first:
+---
+Web type-check is green. Continuing with the error pattern:
+---
+All patterns in hand — writing the session endpoint into `AuthController` next to `/auth/me`:
+---
+Now the imports, the two repository dependencies, and `findAllByUserId`:
+---
+Now an integration test for the endpoint. Checking the existing auth test conventions:
+---
+There's already a helper for the 2FA check — using it in the controller:
+---
+Now the integration test:
+---
+While the server build runs, flipping the web session read. Checking the session config helpers:
+---
+Now rewriting `lib/session/session.ts` to call the Java endpoint:
+---
+Now the protected layout reads from the session instead of Prisma:
+---
+Stage A server build is green. Running the server verify again (now including the session endpoint + its test) and web checks in parallel:
+---
+While those run, starting Stage C with the shared contracts:
+---
+The contracts are a 1:1 match. Checking the `AiMode` enum values, then adding it to shared:
+---
+Now the types/prisma.ts cutover:
+---
+Schema dump deleted; tests now build from Flyway. Now the seeder — checking exact column shapes from the baseline:
+---
+Conventions confirmed. Writing the Java seeder now:
+---
+Server verify with the session endpoint is green. Continuing web cleanup — package.json:
+---
+While install+type-check runs, the docs. First the web CLAUDE.md's Prisma references:
+---
+Now the doc edits — web CLAUDE.md first:
+---
+Now the Database commands section rewrite:
+---
+Task: write the Java demo seeder (DemoSeeder.java) for the Prisma cutover.
+
+Written: `server/src/main/java/app/circadium/seed/DemoSeeder.java` (no build run, per directive).
+
+Shape: `@Component @Profile("local") @ConditionalOnProperty(circadium.seed.enabled=true) @RequiredArgsConstructor @Slf4j`, `CommandLineRunner` with `@Transactional run()`; deps JdbcTemplate + PasswordEncoder + Clock. Timestamps via `DbTime.toDb(DbTime.now(clock))`; ISO string columns via a `yyyy-MM-dd'T'HH:mm:ss.SSS'Z'` UTC formatter; enum columns cast `?::"UserRole"` / `?::"PlannerType"` / `?::"WeekDayType"` / `?::"TransportMode"`.
+
+Dataset (user '1', admin upsert ON CONFLICT ("email") — the V1 baseline has `users_email_key`, verified; wipe covers the directive's 18 tables in order):
+- 4 locations (Home/Office/Gym/School, TS generator's exact ids/addresses/placeIds/coords).
+- 8 directional DRIVING travel times (home↔work 35/25/20, home↔gym 12/10/8, home↔school 8/6/5, work↔gym 30/22/18).
+- 5 categories: Professional/Family/Health roles (windows off) + "Deep work" under Professional (Mon–Fri 09:00–12:00, 5 window rows) + "Fitness" under Health (Mon/Wed/Fri 17:30–19:00, 3 rows, locationId gym).
+- 12 templates: Sleep ×7 (23:00, 480, one overnight block per day), Morning routine Mon–Fri (07:00, 45, Home).
+- 16 planner rows: "Launch personal website" tree (7 rows, Professional, deadline now+21d, durations rolled up 285 at the root, children `(i+1)*1024` sortOrder, leaves task-typed), "Spring garden overhaul" (4 rows, Family, now+35d), recurring "Weekly review" (weekly JSON rule + `{"days":[0],"ranges":null}` allowedTimes, priority 5), "Renew passport" (now+14d), and 3 plans — Dentist (now+3d on-the-hour, 60), Team offsite (now+10d, 240, Office, Professional), Family dinner (now+2d, 120, weekly fixed-anchor, Family).
+- Engine-output tables left empty.
+
+Deviations/choices worth knowing:
+- `plannerRows` in the summary log counts all Planners rows including the 3 plans (16).
+- Dentist appointment carries no category (directive silent); Team offsite filed under Professional.
+- All categories insert `isStrict`/`confineToOwnWindows` as literal `false` — no strict category in the demo set.
+- No subtask carries its own location in this dataset, so every child row is `useParentLocation true`, roots `false` (TS convention preserved by construction).
+- Admin upsert also refreshes `email_verified`? No — only `name` + `onboarded_at` per the TS seed's update branch; `email_verified`/password set on create only.
+
+Verify was NOT run (per directive) — the parent should compile-check; the one spot I'd eyeball first is the Planners insert (19 columns, 17 placeholders + two `true` literals, 17 args — counted twice, matches).
+---
+Now server/CLAUDE.md:
+---
+Web install + type-check is green with zero Prisma. Checking root CLAUDE.md and stray script references, then running the full web test suite and server verify:
+---
+While the suites run, updating the plan records to match what actually shipped:
+---
+Quick review of the fork's seeder (no test covers it, so eyeballing matters):
+---
+Both suites are mid-run (server tests just started; Jest buffers until done). Status while they finish:
+
+**Done so far:** Stage A (SimpleEvents `timestamp(3)` as Flyway V2 + Java entity/writer/bootstrap/export + corpus rewrite), Stage B (`GET /auth/session` + 6 integration tests; web `getSession`/layout flipped, `data/user.ts` deleted, session tests rewritten — green), Stage C (types re-pointed to shared contracts, `prisma/` + generated client + `lib/db.ts` + conformance asserts deleted, deps/scripts/vercel.json/tsconfig/eslint cleaned — install + full type-check green; Flyway V1 baseline + V2 + config; Testcontainers now builds from migrations; `DemoSeeder` written by the worker and reviewed; all four CLAUDE.md files + plan notes updated).
+
+**Waiting on:** final `mvnw verify` (Flyway-built test schema + seeder compile) and the full web Jest suite. Then: a local DoD check (fresh DB → Flyway migrate → seed → boot), commit, push to `feature/server` for the staging bake — and I'll check with you before anything touches prod.
+---
+All 643 web tests pass. Running the production build as the last web gate:
+---
+Web build kicked off in the background. Two gates remain in flight (server `verify` with the Flyway schema, and the Next production build); I'll proceed to the local DoD check and the commit when they land.
+---
+The web production build is green (no Prisma anywhere in the pipeline). The server verify is mid-run — it's booting its first Testcontainers Postgres, which is exactly where the Flyway path gets exercised for the first time. I'll continue when it completes.
+---
+Verify is rerunning with the machine otherwise idle. When it lands green I'll do the local DoD check (fresh DB → Flyway → seed → boot), then commit and push for the staging bake.
+---
+Full verify is green. Now the DoD check — fresh local DB, Flyway migrate, seed, boot:
+---
+Waiting on the boot. I'll verify the Flyway + seed logs and row counts once it's healthy.
+---
+Flyway V1+V2 applied cleanly on the empty DB, seed completed, health green. Quick row-level sanity, then I'll stop the server:
+---
+`pg` left with the Prisma adapter — using psql inside the container instead:
+---
+Everything's accounted for (`.skylla/` is harness scratch — staying out). Committing:
+---
+Committed (150 files, −5,826 lines). Pushing to `feature/server` — this deploys staging: the server CI boots with Flyway (stamps staging at V1, applies V2), and Vercel builds the Prisma-free web:
+---
+Staging web is building on Vercel and the CI poll is armed. Once both the server deploy (Flyway V2 on the staging DB) and the Vercel build land, I'll smoke-check staging and report back before anything goes near `main`/prod.
+---
+Caught by CI's clean room: `utils/inspection.ts` imports `WeekDayType` from the types hub, which I didn't re-export (my local pass was masked by a stale incremental-build cache). One-line fix:
+---
+The cache was hiding two more — test fixtures missing the new `SessionUser` fields. Fixing:
+---
+**Status:** Phase 2's last step (2.6 Prisma cutover) is implemented, committed, and deploying to staging — with one CI hiccup already fixed.
+
+Where things stand:
+
+- **All local gates passed**: server `mvnw verify` green on the Flyway-built schema (the one earlier red run was Postgres containers timing out while three suites shared the machine — rerun clean), web type-check + 643 Jest + production build green, and the DoD check passed end-to-end: fresh empty DB → Flyway V1+V2 → `DemoSeeder` → healthy boot, with the `timestamp(3)` columns, scan index, admin account and rolled-up goal trees all verified by query.
+- **Pushed as `d5fd20fc`** (150 files, net −4,600 lines — `prisma/`, the generated client, `lib/db.ts`, the conformance asserts, seed TS, and all 60 Prisma migrations gone). The web now reads sessions via Java's new DB-checked `GET /auth/session`.
+- **CI caught one real miss**: the clean checkout flagged a missing `WeekDayType` re-export plus two test fixtures lacking the session's new profile fields — my local type-check had a stale incremental cache masking them. Fixed, verified clean (cache deleted this time), pushed as `d3f65f23`. Fresh CI + Vercel runs are going now.
+- **The seeder was built by a worker** (fork) in parallel, as you suggested — reviewed and it's solid.
+
+Next: once this push's Client CI, Server CI (which applies Flyway V2 to the staging DB at boot), and the Vercel staging build are green, I'll smoke-check staging (sign-in, bootstrap, a sync). Then I stop and check with you before merging to `main` and touching prod.
+---
+You're right to be pissed, and I'm sorry. Looking back at this session the pattern is real: you asked about workers and my answer was written between tool calls, which your terminal often doesn't show — so from your side it looked like silence until you chased it. Then on "Status?" I spent ten tool calls checking CI and fixing a failure before giving you the answer, so the reply you actually wanted arrived late and buried under activity.
+
+The fix on my end is simple and I'll hold to it: when you ask me something, the very next thing you see is a direct answer — before I resume any work. Saving that so it sticks:
+---
+Saved it as a standing rule.
+
+And to make sure nothing of yours is still hanging: the questions I have on record are the workers one (answered — now actually visible: I wasn't using them because this cutover's steps were too interdependent; the seeder did go to a worker after your nudge) and "Status?" (answered last message — short version: cutover done and pushed, one CI miss fixed, staging deploys running). If there's a question I missed entirely, tell me and I'll answer it before touching anything else.
+
+Otherwise, the state right now: waiting on CI + Vercel for the fixup commit, then the staging smoke check, then I pause for your go-ahead on prod.
+---
+Not yet — close, but no. All 2.6 code is written, tested locally, and pushed, so Phase 2 is "implementation complete." What's still open before I'd call the step done per its own definition:
+
+1. **CI green on the fixup commit** (`d3f65f23`) — was still running when you asked.
+2. **Staging smoke check** — Flyway V2 actually applying to the staging DB on the server deploy, and the Prisma-free web signing in and syncing against it.
+3. **Merge to `main` + prod deploy** — that one I'm holding for your explicit OK, since it migrates the prod database.
+
+Let me check where the deploys are now:
+---
+Staging DB is confirmed migrated: Flyway baseline + V2 applied, `start`/`end` are `timestamp(3)`, and `_prisma_migrations` is gone. Checking the staging API health and the Vercel build:
+---
+As expected, the first Vercel build failed on the same type error CI caught; the fixup build is queued. Arming a poll and I'll report when it lands:
+---
+**So, to answer you directly: Phase 2 is not done yet.** Concretely:
+
+| Item | State |
+|---|---|
+| 2.6 implementation (server, web, Flyway, seeder, docs) | ✓ done, pushed |
+| Server CI + staging deploy + staging DB migration | ✓ green, verified by query |
+| Client CI | ✓ green after the fixup |
+| Vercel staging web | ⏳ building the fixup now |
+| Staging smoke (sign-in → bootstrap on the new session path) | pending the build |
+| Merge to `main` + prod deploy + prod DB migration | **waiting on your go-ahead** |
+
+One thing you could help with when the build is green: a 30-second browser check on staging (sign in, calendar loads) would exercise the new `GET /auth/session` path with real cookies — I don't have the staging admin password, so my smoke is limited to API-level checks. Alternatively, give me the password and I'll drive it via curl.
+---
+On it — merging to `main` now, which fires both prod deploys (the server one applies the DB migration at boot).
+---
+Not fast-forwardable (main carries PR #26's merge commit) — going the PR route, merged server-side so `main` is never checked out locally:
+---
+Merged — PR #27 is on `main` (`b64ae300`). Prod deploys are firing; polling them:
+---
+The staging fixup build went **Ready** — the Prisma-free web is live on staging. Prod is building the same code. Quick staging serve check while prod CI runs:
+---
+That 401 is the staging gate doing its job (staging is access-protected; the deployment itself is Ready and serving). Now it's just waiting on prod: the `main` CI poll is armed, and the prod Vercel build is queued. I'll verify the prod DB migration and health as soon as the server deploy lands, then give you the final Phase 2 closure summary.
+---
+Prod is fully live and verified. Closing out the plan records:
+---
+You've hit your 5-hour limit · resets 2:20am (Europe/Stockholm) · out of usage credits
+---
+You've hit your 5-hour limit · resets 2:20am (Europe/Stockholm) · out of usage credits
+---
+You've hit your 5-hour limit · resets 2:20am (Europe/Stockholm) · out of usage credits
+---

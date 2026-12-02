@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useAssistant } from "@/components/ui/shell/AssistantContext";
 import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { getRootParentId } from "@/utils/goalPageHandlers";
 import { AIDraftModal, type AIDraftFocus } from "@/components/draft/AIDraftModal";
 
@@ -14,7 +14,7 @@ export function GlobalAssistant() {
   const { open, scope, close } = useAssistant();
   useShellOverlay(open);
   const pathname = usePathname();
-  const { planner } = useCalendarProvider();
+  const planner = usePlanner();
 
   const routeItemId = pathname?.match(/^\/items\/([^/]+)/)?.[1] ?? null;
   const focusItemId = scope?.focusItemId ?? routeItemId;

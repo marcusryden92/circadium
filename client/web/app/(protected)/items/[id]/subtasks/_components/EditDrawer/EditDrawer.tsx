@@ -43,7 +43,15 @@ import {
   splitCompletedMinutes,
   type TaskSplittingSettings,
 } from "@/utils/taskSplitting";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+  useWeekStartDay,
+  useLocations,
+} from "@/hooks/useCalendarData";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
 import { deleteGoal, duplicateSubtree } from "@/utils/goalPageHandlers";
@@ -92,16 +100,13 @@ import {
 } from "./EditDrawer.css";
 
 export function EditDrawer() {
-  const {
-    planner,
-    categories,
-    queues,
-    dependencies,
-    updatePlannerArray,
-    updateAll,
-    weekStartDay,
-    locations,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const weekStartDay = useWeekStartDay();
+  const locations = useLocations();
+  const { updatePlannerArray, updateAll } = useCalendarActions();
   const router = useRouter();
   const { focusedTask, setFocusedTask } = useDraggableContext();
 
@@ -371,7 +376,7 @@ export function EditDrawer() {
     );
   };
 
-  const onLocationChange = async (locationId: string | null) => {
+  const onLocationChange = (locationId: string | null) => {
     updatePlannerArray(
       (prev) => prev.map((p) => (p.id === task.id ? { ...p, locationId } : p)),
       historyMessages.item.field("location", task.title),

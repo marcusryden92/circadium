@@ -20,7 +20,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useSearch } from "../SearchContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useLocations,
+} from "@/hooks/useCalendarData";
 import { getRootParentId } from "@/utils/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Planner, Category, Location } from "@/types/prisma";
@@ -90,9 +94,9 @@ export function SearchPalette() {
   const { open, setOpen } = useSearch();
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { planner, categories, locations: providerLocations } =
-    useCalendarProvider();
-  const locations = providerLocations as Location[];
+  const planner = usePlanner();
+  const categories = useCategories();
+  const locations = useLocations() as Location[];
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");

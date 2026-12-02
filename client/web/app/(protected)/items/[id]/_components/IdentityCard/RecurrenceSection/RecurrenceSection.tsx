@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { Combobox, DateTimePicker, FieldStack } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
 import {
   parsePlanRecurrence,
@@ -61,7 +61,7 @@ function recurrenceSummary(
 
 export function RecurrenceSection() {
   const { item, updateField } = useItem();
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   const rule = parsePlanRecurrence(item.recurrence);
 

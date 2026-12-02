@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { moveToEdge, moveToMiddle } from "@/utils/goal-handlers/moveItem";
 import {
@@ -45,7 +46,8 @@ export function useTouchDragReorder({
   parentId,
   onDragStart,
 }: UseTouchDragReorderProps) {
-  const { planner, updatePlannerArray } = useCalendarProvider();
+  const planner = usePlanner();
+  const { updatePlannerArray } = useCalendarActions();
   const {
     setCurrentlyClickedItem,
     setTouchDropTarget,

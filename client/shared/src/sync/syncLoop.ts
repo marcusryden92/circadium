@@ -73,31 +73,63 @@ export interface SyncLoop {
   dispose: () => void;
 }
 
-// JSON-equality per group — the exact check the web hook used to gate the
-// debounce. A single stringify of the whole snapshot would also work, but the
-// per-group form keeps a huge calendar array from being re-serialized when only
-// a tiny group changed, and makes a mismatch's origin obvious when debugging.
+// The synced groups, declared once. The Record makes the compiler reject a
+// SyncSnapshot field that is missing here — a forgotten key would silently
+// never be diffed.
+const SYNC_KEY_SET: Record<keyof SyncSnapshot, true> = {
+  planner: true,
+  calendar: true,
+  template: true,
+  categories: true,
+  categoryEvents: true,
+  travelEvents: true,
+  engineMessages: true,
+  queues: true,
+  dependencies: true,
+  locations: true,
+  travelTimes: true,
+};
+
+export type SyncKey = keyof SyncSnapshot;
+export const SYNC_KEYS = Object.keys(SYNC_KEY_SET) as SyncKey[];
+
+// The user-authored groups. Engine output (calendar, categoryEvents,
+// travelEvents, engineMessages) is derived and regenerates, so a difference
+// there is never a lost edit.
+export const SOURCE_SYNC_KEYS: readonly SyncKey[] = [
+  "planner",
+  "template",
+  "categories",
+  "queues",
+  "dependencies",
+  "locations",
+  "travelTimes",
+];
+
+const snapshotFromKeys = (valueFor: (key: SyncKey) => unknown): SyncSnapshot =>
+  Object.fromEntries(
+    SYNC_KEYS.map((key) => [key, valueFor(key)]),
+  ) as unknown as SyncSnapshot;
+
+export const emptySyncSnapshot = (): SyncSnapshot => snapshotFromKeys(() => []);
+
+// Narrows a wider object (the bootstrap payload) to exactly the synced groups,
+// so a baseline never carries a second, stale copy of dataVersion.
+export const pickSyncSnapshot = (source: SyncSnapshot): SyncSnapshot =>
+  snapshotFromKeys((key) => source[key]);
+
+// JSON-equality per group. A single stringify of the whole snapshot would also
+// work, but the per-group form stops at the first group that differs, so a huge
+// calendar array is not re-serialized when a tiny group changed, and a
+// mismatch's origin is obvious when debugging. `keys` narrows the check to a
+// subset of the groups.
 export function hasPendingChanges(
   current: SyncSnapshot,
   baseline: SyncSnapshot,
+  keys: readonly SyncKey[] = SYNC_KEYS,
 ): boolean {
-  return !(
-    JSON.stringify(baseline.planner) === JSON.stringify(current.planner) &&
-    JSON.stringify(baseline.calendar) === JSON.stringify(current.calendar) &&
-    JSON.stringify(baseline.template) === JSON.stringify(current.template) &&
-    JSON.stringify(baseline.categories) ===
-      JSON.stringify(current.categories) &&
-    JSON.stringify(baseline.categoryEvents) ===
-      JSON.stringify(current.categoryEvents) &&
-    JSON.stringify(baseline.travelEvents) ===
-      JSON.stringify(current.travelEvents) &&
-    JSON.stringify(baseline.engineMessages) ===
-      JSON.stringify(current.engineMessages) &&
-    JSON.stringify(baseline.queues) === JSON.stringify(current.queues) &&
-    JSON.stringify(baseline.dependencies) ===
-      JSON.stringify(current.dependencies) &&
-    JSON.stringify(baseline.locations) === JSON.stringify(current.locations) &&
-    JSON.stringify(baseline.travelTimes) === JSON.stringify(current.travelTimes)
+  return keys.some(
+    (key) => JSON.stringify(baseline[key]) !== JSON.stringify(current[key]),
   );
 }
 
@@ -105,34 +137,12 @@ function buildSyncInputs(
   current: SyncSnapshot,
   previous: SyncSnapshot,
 ): SyncInputs {
-  return {
-    planner: { current: current.planner, previous: previous.planner },
-    calendar: { current: current.calendar, previous: previous.calendar },
-    template: { current: current.template, previous: previous.template },
-    categories: { current: current.categories, previous: previous.categories },
-    categoryEvents: {
-      current: current.categoryEvents,
-      previous: previous.categoryEvents,
-    },
-    travelEvents: {
-      current: current.travelEvents,
-      previous: previous.travelEvents,
-    },
-    engineMessages: {
-      current: current.engineMessages,
-      previous: previous.engineMessages,
-    },
-    queues: { current: current.queues, previous: previous.queues },
-    dependencies: {
-      current: current.dependencies,
-      previous: previous.dependencies,
-    },
-    locations: { current: current.locations, previous: previous.locations },
-    travelTimes: {
-      current: current.travelTimes,
-      previous: previous.travelTimes,
-    },
-  };
+  return Object.fromEntries(
+    SYNC_KEYS.map((key) => [
+      key,
+      { current: current[key], previous: previous[key] },
+    ]),
+  ) as unknown as SyncInputs;
 }
 
 export function createSyncLoop(ports: SyncLoopPorts): SyncLoop {

@@ -1,0 +1,86 @@
+Ready when you are.
+---
+Let me find those files.
+---
+I can't find a "Lectures txt" directory on your Desktop or anywhere nearby. Those Zoom recordings from 2021 don't look like what you mean.
+
+Could you double-check the exact folder name and location? Maybe it's spelled differently, or lives somewhere other than the Desktop?
+---
+Found 10 lecture text files plus two exam/project PDFs. Let me read through them all — I'll start with the exam/project documents since those define what you need to do, then skim the lectures for context.
+---
+Now let me check if you have an existing project for this course and skim the lecture topics.
+---
+Good, you have a Pokedex project already. Let me check what's actually built so far — the source code, pom.xml, and whether the database integrations exist.
+---
+OK, I've read all 10 lectures, both exam documents, and your entire Pokedex codebase. Here's the picture:
+
+---
+
+## Your course has two deliverables
+
+### 1. Muntlig Kod-Demonstration (oral, 10 min) — Nov 25
+That was **yesterday**. Presumably done.
+
+### 2. Skriftlig Examination (PDF report) — **Friday Nov 27, 23:59** (tomorrow)
+This is the big one, with three parts:
+
+---
+
+## What you've already built (the code side is solid)
+
+Your Pokedex app has:
+- **PostgreSQL via JDBC** — `PokemonJdbc` with full CRUD, `PreparedStatement` (SQL-injection safe), manual transactions (`setAutoCommit(false)`, `commit()`, `rollback()`)
+- **MongoDB via driver** — `MongoBattleLogRepository` saves battle log documents, queries by pokemonId
+- **Domain model** — `Pokemon`, `Attack`/`DamageAttack`, `ElementType`, `BattleResult`, `BattleLog`
+- **Battle engine** with strategy pattern, builds BSON documents for MongoDB
+
+---
+
+## What's left for the written exam (Del A + B + C)
+
+### Del A — ER-Diagram (not done yet, as far as I can see)
+You need a diagram showing your PostgreSQL entities (`pokemon`, `attacks`, `element_type`), their attributes, PK/FK, and cardinality (1:N between `element_type` -> `pokemon`, 1:N between `pokemon` -> `attacks`).
+
+### Del B — Relationsmodell (not done yet)
+A text-based translation of the ER diagram, e.g.:
+```
+element_type(id [PK], name VARCHAR(50) NOT NULL UNIQUE)
+pokemon(id [PK], name VARCHAR(50) NOT NULL, element_type_id [FK] NOT NULL, max_hp INT NOT NULL, current_hp INT NOT NULL)
+attacks(id [PK], name VARCHAR(50) NOT NULL, base_dmg INT NOT NULL, accuracy INT NOT NULL, element_type_id [FK] NOT NULL, pokemon_id [FK] NOT NULL)
+```
+With all constraints spelled out.
+
+### Del C — Theory questions (8 questions total)
+
+**G-level (required for pass):**
+| # | Topic | You have material? |
+|---|-------|--------------------|
+| F1 | 1NF, 2NF, 3NF — explain + normalize an example | L3 covers this |
+| F2 | Entity Integrity & Referential Integrity | L3 covers this |
+| F3 | SQL query (JOIN + GROUP BY) + MongoDB `find()` | Your code has both |
+| F4 | Java code showing PostgreSQL connection + SQL injection protection | `PokemonJdbc.java` is your example |
+| F5 | Define: Schema, PK, FK, Join, Index, Connection Pool, Collection, Document | L1-L8 cover all terms |
+
+**VG-level (for top grade):**
+| # | Topic | You have material? |
+|---|-------|--------------------|
+| VG-1 | ACID principles + paste transactional code | Your `createPokemon` method does manual transactions — good example |
+| VG-2 | B-Tree indexing, when to index, read vs write tradeoff | L7 covers this |
+| VG-3 | Polyglot Persistence, CAP theorem, scalability, data integrity | L9 covers this, plus you can point to your own PostgreSQL+MongoDB split |
+
+---
+
+## Summary of what's left
+
+1. **Draw the ER diagram** (tool like draw.io, dbdiagram.io, or even hand-drawn)
+2. **Write out the relational model** in the prescribed text format
+3. **Answer F1-F5** (G-level theory questions)
+4. **Answer VG-1 through VG-3** if you're going for VG
+5. **Compile it all into a PDF** and submit by tomorrow 23:59
+
+Your code is in good shape for the questions that ask you to paste examples (F3, F4, VG-1) — the JDBC transactions and MongoDB queries are exactly what they want to see. The main work left is writing the theory answers and producing the ER diagram.
+---
+Right. Your app already covers everything the exam asks for — PostgreSQL CRUD with transactions, MongoDB battle logs, PreparedStatements for injection protection. No new code to write.
+
+Everything left is the report: the ER diagram, the relational model text, and the eight theory answers. The code you paste into those answers (F3, F4, VG-1) comes straight from what you already have.
+---

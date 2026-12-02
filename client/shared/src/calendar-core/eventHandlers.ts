@@ -23,7 +23,7 @@ import {
 } from "../domain/planRecurrence";
 import { historyMessages } from "../domain/historyMessages";
 import { setCompletedWindow } from "../domain/goal-handlers/subtaskCompletion";
-import { dateTimeService } from "../engine/utils/dateTimeService";
+import { dateTimeService } from "./dateTimeService";
 import { timeFromDate } from "./timeWindow";
 
 export type UpdateOptions = { engineMode?: "inline" | "worker"; label?: string };
@@ -101,15 +101,20 @@ export const createPlanFromSelection = (
   );
 };
 
-// Calendar drag/resize run the engine inline: FullCalendar has already moved
-// the tile internally, so an async regen would paint it overlapping stale
-// placements for a frame ("half-width popping"). Inline commits source +
-// engine output before the next paint — same atomicity the synchronous
-// engine had.
+// Calendar drag/resize run the engine inline: an async regen would paint the
+// edited tile overlapping stale placements for a frame ("half-width popping").
+// Inline commits source + engine output before the next paint — same atomicity
+// the synchronous engine had.
 
 // Shared commit for drag-resize and the popover time fields. Occurrence
 // events resolve to their plan row; resizing one occurrence resizes the
 // series (duration lives on the planner).
+//
+// A non-recurring plan's tile is rebuilt from `starts` + duration by the
+// inline regen, so a start-edge resize must move `starts` too; writing
+// duration alone re-anchors the new length at the old start. Occurrences keep
+// the series anchor: their start is a rule position, not the row's `starts`.
+// Tasks and goals are engine-placed, so only their duration is user-owned.
 export const applyEventResize = (
   updateAll: UpdateAllFn,
   eventId: string,
@@ -118,14 +123,23 @@ export const applyEventResize = (
   title?: string | null,
 ) => {
   const plannerId = plannerIdFromEventId(eventId);
+  const duration = dateTimeService.getDuration(start, end);
 
   updateAll(
     (prevPlanner) =>
-      prevPlanner.map((p) =>
-        p.id === plannerId
-          ? { ...p, duration: dateTimeService.getDuration(start, end) }
-          : p,
-      ),
+      prevPlanner.map((p) => {
+        if (p.id !== plannerId) return p;
+        // Compared as instants so an end-edge resize never rewrites a starts
+        // string stored in a different ISO format (a spurious sync diff).
+        const startMoved =
+          p.plannerType === PlannerType.plan &&
+          eventId === p.id &&
+          p.starts !== null &&
+          new Date(p.starts).getTime() !== start.getTime();
+        return startMoved
+          ? { ...p, starts: start.toISOString(), duration }
+          : { ...p, duration };
+      }),
     (prevEvents) =>
       prevEvents.map((ev) =>
         ev.id === eventId

@@ -24,7 +24,18 @@ import {
   vars,
 } from "@/components/ui";
 import { GoalPickerList } from "@/components/GoalPickerList";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+  useWeekStartDay,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { listRow } from "@/lib/theme";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -86,17 +97,14 @@ import {
 
 export default function CapturePage() {
   const router = useRouter();
-  const {
-    userId,
-    planner,
-    categories,
-    queues,
-    dependencies,
-    updatePlannerArray,
-    updateAll,
-    weekStartDay,
-    isLoaded,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const weekStartDay = useWeekStartDay();
+  const isLoaded = useIsCalendarLoaded();
+  const { updatePlannerArray, updateAll } = useCalendarActions();
   const { modKey } = usePlatform();
   const isMobile = useIsMobile();
 

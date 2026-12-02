@@ -3,10 +3,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Clock, Copy, Trash2 } from "lucide-react";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { format } from "date-fns";
 import useTitleEditor from "@/hooks/useTitleEditor";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCalendarEvents,
+  useCategories,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
@@ -47,7 +56,7 @@ import {
 } from "../popover";
 
 interface EventPopoverProps {
-  event: EventImpl;
+  event: TileEvent;
   eventRect: DOMRect;
   startTime: Date;
   endTime: Date;
@@ -90,15 +99,12 @@ const EventPopover: React.FC<EventPopoverProps> = ({
   setShowPopover,
 }) => {
   const router = useRouter();
-  const {
-    updateAll,
-    planner,
-    calendar,
-    categories,
-    updatePlannerArray,
-    inheritedLocationMap,
-    weekStartDay,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const calendar = useCalendarEvents();
+  const categories = useCategories();
+  const weekStartDay = useWeekStartDay();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
+  const { inheritedLocationMap } = useCalendarLookups();
 
   // Recurring-plan occurrence events carry composite ids; resolve to the
   // owning planner row for every row-level lookup below.
@@ -143,7 +149,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
     );
   }, [categoryHasLocation, plannerItem?.useParentLocation]);
 
-  const handleLocationChange = async (locationId: string | null) => {
+  const handleLocationChange = (locationId: string | null) => {
     updatePlannerArray(
       (prev) =>
         prev.map((p) =>
@@ -153,7 +159,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
     );
   };
 
-  const handleToggleLocationOverride = useCallback(async () => {
+  const handleToggleLocationOverride = useCallback(() => {
     if (!plannerItem || !categoryHasLocation) return;
     const newOverrideEnabled = !locationOverrideEnabled;
     const newUseParent = !newOverrideEnabled;

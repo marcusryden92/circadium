@@ -1,7 +1,7 @@
 "use client";
 
 import { FieldStack, TimePicker } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import { orderedWeekDays, intToWeekday } from "@/utils/calendarUtils";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
@@ -63,7 +63,7 @@ function allowedSummary(
 
 export function AllowedTimesSection() {
   const { item, updateField } = useItem();
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   // Plans are fixed anchors — they schedule at `starts`, never dynamically.
   if (item.plannerType === "plan") return null;

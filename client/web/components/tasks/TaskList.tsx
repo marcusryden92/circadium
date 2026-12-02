@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import TaskItem from "./TaskItem";
 import TaskDivider from "@/components/draggable/TaskDivider";
 import { TaskListProps } from "@/lib/taskItem";
@@ -12,7 +13,8 @@ import { Planner } from "@/types/prisma";
 import { sublist } from "./lumenTasks.css";
 
 const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
-  const { planner, updatePlannerArray } = useCalendarProvider();
+  const planner = usePlanner();
+  const { updatePlannerArray } = useCalendarActions();
 
   const [sortedTasks, setSortedTasks] = useState<Planner[]>([]);
   const [loading, setLoading] = useState<boolean>(true);

@@ -3,8 +3,8 @@
 import React, { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Car, Settings } from "lucide-react";
-import { EventImpl } from "@fullcalendar/core/internal";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
+import { useLocations } from "@/hooks/useCalendarData";
 import { Button, FieldStack, FieldValue, TypeBadge } from "@/components/ui";
 import { CalendarPopover } from "../CalendarPopover";
 import {
@@ -35,7 +35,7 @@ interface TravelExtendedProps {
 }
 
 interface TravelEventPopoverProps {
-  event: EventImpl;
+  event: TileEvent;
   eventRect: DOMRect;
   startTime: Date;
   endTime: Date;
@@ -52,7 +52,7 @@ const TravelEventPopover: React.FC<TravelEventPopoverProps> = ({
   onClose,
 }) => {
   const router = useRouter();
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
 
   const locationNameMap = useMemo(() => {
     const m = new Map<string, string>();

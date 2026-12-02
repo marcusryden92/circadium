@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { Category } from "@/types/prisma";
 import { WindowExceptionEditor } from "@/components/events/WindowExceptionEditor";
 import {
@@ -52,7 +52,7 @@ export function CategoryExceptionsModal({
   category,
   onChangeWindowExceptions,
 }: CategoryExceptionsModalProps) {
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   const windows = useMemo(() => {
     const rank = new Map<number, number>(

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   setBufferTimeMinutes as setBufferTimeMinutesAction,
   setLocationGroupingPenalties,
@@ -30,7 +30,7 @@ const PERSIST_DEBOUNCE_MS = 400;
 
 export function EngineControls() {
   const dispatch = useDispatch<AppDispatch>();
-  const { manuallyRefreshCalendar } = useCalendarProvider();
+  const { manuallyRefreshCalendar } = useCalendarActions();
   const reduxBuffer = useSelector(
     (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
   );

@@ -32,7 +32,14 @@ import {
   Switch,
   vars,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   buildCategoryTree,
@@ -184,14 +191,12 @@ function SortHeader({
 
 export default function LibraryPage() {
   const router = useRouter();
-  const {
-    planner,
-    categories,
-    updatePlannerArray,
-    queues,
-    dependencies,
-    isLoaded,
-  } = useCalendarProvider();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const isLoaded = useIsCalendarLoaded();
+  const { updatePlannerArray } = useCalendarActions();
   const now = useMemo(() => new Date(), []);
   const isMobile = useIsMobile();
   const [newItemOpen, setNewItemOpen] = useState(false);

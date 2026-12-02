@@ -3,7 +3,7 @@ import calendarSourceSlice, {
   recordHistory,
   shiftHistoryForUndo,
   shiftHistoryForRedo,
-  setPlannerAndTemplate,
+  commitSource,
 } from "../../state/slices/calendarSourceSlice";
 import type {
   Planner,
@@ -44,7 +44,7 @@ describe("calendarSource history", () => {
 
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerB, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerB, template: templateA }),
     );
     state = reducer(state, shiftHistoryForUndo());
     expect(state.future).toHaveLength(1);
@@ -58,7 +58,7 @@ describe("calendarSource history", () => {
     state = reducer(state, recordHistory({ label: "test edit" }));
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerB, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerB, template: templateA }),
     );
 
     state = reducer(state, shiftHistoryForUndo());
@@ -74,12 +74,12 @@ describe("calendarSource history", () => {
     state = reducer(state, recordHistory({ label: "test edit" }));
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerB, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerB, template: templateA }),
     );
     state = reducer(state, shiftHistoryForUndo());
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerA, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerA, template: templateA }),
     );
 
     state = reducer(state, shiftHistoryForRedo());
@@ -93,7 +93,7 @@ describe("calendarSource history", () => {
     state = reducer(state, recordHistory({ label: "test edit" }));
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerB, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerB, template: templateA }),
     );
     state = reducer(state, shiftHistoryForUndo());
     expect(state.future[0].label).toBe("test edit");
@@ -123,7 +123,7 @@ describe("calendarSource history", () => {
     state = reducer(state, recordHistory({ label: "test edit" }));
     state = reducer(
       state,
-      setPlannerAndTemplate({ planner: plannerB, template: templateA }),
+      commitSource({ ...emptySource, planner: plannerB, template: templateA }),
     );
     state = reducer(state, shiftHistoryForUndo());
     expect(state.past.length + state.future.length).toBeGreaterThan(0);

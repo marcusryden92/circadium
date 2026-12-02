@@ -2,7 +2,7 @@
 
 import { MapPin } from "lucide-react";
 import { Button, Switch, Combobox, TimePicker } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { orderedWeekDays } from "@/utils/calendarUtils";
 import { StepFrame } from "../_components/StepFrame";
@@ -53,7 +53,8 @@ export function WeekStep({
   onSkip,
   continueDisabled = false,
 }: WeekStepProps) {
-  const { locations, weekStartDay } = useCalendarProvider();
+  const locations = useLocations();
+  const weekStartDay = useWeekStartDay();
   const dayButtons = orderedWeekDays(weekStartDay).map((day) => ({
     day,
     label: DAY_LETTERS[day],

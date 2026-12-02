@@ -1,7 +1,7 @@
 import React, { ReactNode, useLayoutEffect, useMemo } from "react";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { Lock, Pin } from "lucide-react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { plannerIdFromEventId } from "@/utils/planRecurrence";
@@ -31,7 +31,7 @@ interface EventExtendedPropsWithTrespassing {
 }
 
 interface EventWrapperProps {
-  event: EventImpl;
+  event: TileEvent;
   elementRef: React.RefObject<HTMLDivElement | null>;
   elementHeight: number;
   elementWidth: number;
@@ -45,6 +45,8 @@ interface EventWrapperProps {
   setEventRect: React.Dispatch<React.SetStateAction<DOMRect | null>>;
   children?: ReactNode;
 }
+
+const COMPLETED_EVENT_COLOR = "#0ebf7e";
 
 const EventWrapper: React.FC<EventWrapperProps> = ({
   event,
@@ -61,7 +63,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   setEventRect,
   children,
 }: EventWrapperProps) => {
-  const { userSettings, planner } = useCalendarProvider();
+  const planner = usePlanner();
   const isMobile = useIsMobile();
 
   // Constraints inherit down the tree, so the lock reflects the whole chain.
@@ -76,8 +78,8 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
     return false;
   }, [planner, event.id, event.extendedProps?.eventType]);
 
-  // FullCalendar resizes the tile without a React render (slot reflow,
-  // overlapping-event packing), so the size states must track the element
+  // The grid resizes the tile without re-rendering this component (column
+  // reflow, overlap packing), so the size states must track the element
   // live — a stale height lets the time row render into a tile too short for
   // it and clip mid-glyph.
   useLayoutEffect(() => {
@@ -110,7 +112,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   const isPlan = extendedProps?.plannerType === "plan";
   const isTemplate = extendedProps?.eventType === "template";
   const tint = isCompleted
-    ? userSettings.styles.events.completedColor
+    ? COMPLETED_EVENT_COLOR
     : event.backgroundColor;
   const trespassPx = `${TRESPASS_BORDER_WIDTH}px`;
 
@@ -156,7 +158,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
         // synthesizes a click on release, which would open the bottom sheet
         // over the fresh resize handles. Tapping empty grid deselects, so a
         // normal tap on an unselected tile still opens the sheet.
-        if (elementRef.current.closest(".fc-event-selected")) return;
+        if (elementRef.current.closest("[data-tile-selected]")) return;
         handleDoubleClick(e, elementRef, setEventRect, setShowPopover);
       }}
       onDoubleClick={(e) =>

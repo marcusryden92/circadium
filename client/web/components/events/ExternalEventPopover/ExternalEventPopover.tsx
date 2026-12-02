@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { CalendarClock, RefreshCw, Settings } from "lucide-react";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import type { AppDispatch } from "@/redux/store";
 import {
   applyExternalRefresh,
@@ -23,7 +23,8 @@ import {
   hasLocationException,
   resolveExternalEventLocation,
 } from "@/utils/external-calendar/locationExceptions";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useExternalSources, useLocations } from "@/hooks/useCalendarData";
 import type { RuntimeEventExtendedProps } from "@/types/ui";
 import { Button, TypeBadge } from "@/components/ui";
 import { CalendarPopover } from "../CalendarPopover";
@@ -42,7 +43,7 @@ import {
 } from "../popover";
 
 interface ExternalEventPopoverProps {
-  event: EventImpl;
+  event: TileEvent;
   eventRect: DOMRect;
   startTime: Date;
   endTime: Date;
@@ -61,7 +62,9 @@ const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
 }) => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const { updateAll, externalSources, locations } = useCalendarProvider();
+  const externalSources = useExternalSources();
+  const locations = useLocations();
+  const { updateAll } = useCalendarActions();
   const [refreshing, setRefreshing] = useState(false);
 
   const ext = event.extendedProps as RuntimeEventExtendedProps;

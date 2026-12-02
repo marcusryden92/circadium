@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { v4 as uuidv4 } from "uuid";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useTemplate, useCategories } from "@/hooks/useCalendarData";
 import type { EventTemplate, CategoryTimeWindow } from "@/types/prisma";
 import type { AppDispatch } from "@/redux/store";
 import {
@@ -31,7 +32,9 @@ export function useWeekStructureState({
   onClose,
 }: UseWeekStructureStateArgs) {
   const dispatch = useDispatch<AppDispatch>();
-  const { template, categories, updateAll } = useCalendarProvider();
+  const template = useTemplate();
+  const categories = useCategories();
+  const { updateAll } = useCalendarActions();
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -149,7 +152,7 @@ export function useWeekStructureState({
       const stamped: EventTemplate[] = tplsWorking.map((t) => {
         if (t.id.startsWith("tmp-")) {
           const { id: _stripped, ...rest } = t;
-          const created = { ...rest, id: uuidv4() } as EventTemplate;
+          const created = { ...rest, id: uuidv4() };
           dispatch(upsertTemplate(created));
           return created;
         }

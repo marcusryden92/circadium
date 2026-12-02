@@ -1,5 +1,5 @@
 import React, { useRef, useState, useLayoutEffect } from "react";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { CalendarClock } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
@@ -23,7 +23,7 @@ import {
 } from "./ExternalEventContent.css";
 
 interface ExternalEventContentProps {
-  event: EventImpl;
+  event: TileEvent;
 }
 
 const ExternalEventContent: React.FC<ExternalEventContentProps> = ({
@@ -51,9 +51,9 @@ const ExternalEventContent: React.FC<ExternalEventContentProps> = ({
   const ext = event.extendedProps as RuntimeEventExtendedProps;
   const busy = !!ext.externalBusy;
   const accent = ext.externalAccent ?? vars.muted;
-  // The global calendar CSS forces .fc-event backgrounds transparent, so the
-  // tile paints its own fill — an opaque pastel of the source accent over
-  // paper, stronger when the event blocks scheduling.
+  // External events carry no color of their own, so the tile paints its fill:
+  // an opaque pastel of the source accent over paper, stronger when the event
+  // blocks scheduling.
   const fill = `color-mix(in srgb, ${accent} ${
     busy ? colorMixAlpha.selectedFill : colorMixAlpha.lightFill
   }%, ${vars.paper})`;

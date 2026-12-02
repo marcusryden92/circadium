@@ -7,8 +7,6 @@
 
 import { WeekDayIntegers, WeekDayType } from "@/types/calendarTypes";
 import { SimpleEvent } from "@/types/prisma";
-import { EventInput } from "@fullcalendar/core/index.js";
-import { RRule, Weekday } from "rrule";
 import { format } from "date-fns";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { startOfDay } from "./dateUtils";
@@ -17,9 +15,9 @@ import { startOfDay } from "./dateUtils";
 export const getWeekdayFromDate = (date: Date): WeekDayType =>
   dateTimeService.getWeekdayFromDate(date);
 
-// FullCalendar's default is 1000ms; 300ms keeps scroll-flicks scrolling
-// (movement cancels the pending drag) while beating iOS's ~500ms system
-// long-press gestures. Shared by the main calendar and the WeekStructureModal.
+// 300ms keeps scroll-flicks scrolling (movement cancels the pending drag)
+// while beating iOS's ~500ms system long-press gestures. Shared by the main
+// calendar and the WeekStructureModal.
 export const CALENDAR_LONG_PRESS_DELAY_MS = 300;
 
 // Apply a "HH:MM" picker value onto an existing date, keeping its day.
@@ -93,41 +91,6 @@ export const getDuration = (start: Date | string, end: Date | string): number =>
 
 export const formatTime = (date: Date): string =>
   dateTimeService.formatTime(date);
-
-export function getRRuleDayTypeFromIndex(day: number): Weekday {
-  const rruleWeekdays = [
-    RRule.SU,
-    RRule.MO,
-    RRule.TU,
-    RRule.WE,
-    RRule.TH,
-    RRule.FR,
-    RRule.SA,
-  ];
-  return rruleWeekdays[day];
-}
-
-export const transformEventsForFullCalendar = (
-  events: SimpleEvent[],
-): EventInput[] => {
-  return events.map((event) => ({
-    id: event.id,
-    title: event.title,
-    start: event.start,
-    end: event.end,
-    duration: event.duration ?? undefined,
-    rrule: event.rrule
-      ? (JSON.parse(event.rrule) as Record<string, unknown>)
-      : undefined,
-    backgroundColor: event.backgroundColor,
-    borderColor: event.borderColor,
-    editable: true,
-    extendedProps: {
-      ...event.extendedProps,
-      backgroundColor: event.backgroundColor,
-    },
-  }));
-};
 
 // Bucket calendar events into per-day groups, preserving input order within
 // each day. Day key is YYYY-MM-DD in local time, and `date` is the day-start

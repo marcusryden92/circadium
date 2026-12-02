@@ -1,6 +1,6 @@
 "use client";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import { CategoryDot, useResolvedCategoryColor } from "@/components/ui";
 import {
   groupWindowsByCategory,
@@ -44,7 +44,7 @@ interface WindowsViewProps {
 }
 
 export function WindowsView({ diffed }: WindowsViewProps) {
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
   const groups = groupWindowsByCategory(diffed, weekStartDay);
 
   if (groups.length === 0) {

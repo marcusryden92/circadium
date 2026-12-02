@@ -27,7 +27,8 @@ import {
   type MicrosoftCalendarListEntry,
 } from "@/lib/api/externalCalendars";
 import { apiUrl } from "@/lib/session/config";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useExternalSources, useExternalEvents } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
 import {
   ExternalCalendarKind,
@@ -84,7 +85,9 @@ const FALLBACK_DOT_COLOR = "#8b8b8b";
 
 export function IntegrationsSection() {
   const dispatch = useDispatch<AppDispatch>();
-  const { updateAll, externalSources, externalEvents } = useCalendarProvider();
+  const externalSources = useExternalSources();
+  const externalEvents = useExternalEvents();
+  const { updateAll } = useCalendarActions();
 
   const [url, setUrl] = useState("");
   const [name, setName] = useState("");
@@ -479,6 +482,9 @@ export function IntegrationsSection() {
               size="sm"
               disabled={google === null}
               onClick={() => {
+                // The API origin, not a Next route: the connect endpoint answers with a
+                // redirect to the provider, which needs a full navigation.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.href = `${apiUrl()}/integrations/google/connect`;
               }}
             >
@@ -572,6 +578,9 @@ export function IntegrationsSection() {
               size="sm"
               disabled={microsoft === null}
               onClick={() => {
+                // The API origin, not a Next route: the connect endpoint answers with a
+                // redirect to the provider, which needs a full navigation.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
                 window.location.href = `${apiUrl()}/integrations/microsoft/connect`;
               }}
             >

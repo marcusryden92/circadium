@@ -13,7 +13,7 @@ import {
 // Engine output lives in engineOutputSlice — keeping the two lifecycles in
 // separate slices means a source edit never shares a dispatch with derived
 // rows, and subscribers to one don't re-render on writes to the other.
-type SourceSnapshot = {
+export type SourceSnapshot = {
   planner: Planner[];
   template: EventTemplate[];
   categories: Category[];
@@ -54,6 +54,12 @@ const takeSnapshot = (state: CalendarSourceState): SourceSnapshot => ({
   dependencies: state.dependencies,
 });
 
+const pushHistory = (state: CalendarSourceState, label: string) => {
+  state.past.push({ ...takeSnapshot(state), label });
+  if (state.past.length > HISTORY_LIMIT) state.past.shift();
+  state.future = [];
+};
+
 const initialState: CalendarSourceState = {
   planner: [],
   template: [],
@@ -90,14 +96,12 @@ const calendarSourceSlice = createSlice({
       state.past = [];
       state.future = [];
     },
-    // One history entry per logical user edit. The thunk dispatches this once
-    // per state-changing pass; the two surfaces that bypass the thunk
-    // (categories page, WeekStructureModal save) dispatch it themselves,
+    // One history entry per logical user edit. The thunk records its own as
+    // part of commitSource; the two surfaces that bypass the thunk
+    // (categories page, WeekStructureModal save) dispatch this themselves,
     // once per user action — never per granular dispatch.
     recordHistory: (state, action: PayloadAction<{ label: string }>) => {
-      state.past.push({ ...takeSnapshot(state), label: action.payload.label });
-      if (state.past.length > HISTORY_LIMIT) state.past.shift();
-      state.future = [];
+      pushHistory(state, action.payload.label);
     },
     // Stack movement only — the actual array restore goes through the thunk
     // (pruning + regen + sync), which is why these don't touch the arrays.
@@ -111,31 +115,25 @@ const calendarSourceSlice = createSlice({
       if (!entry) return;
       state.past.push({ ...takeSnapshot(state), label: entry.label });
     },
-    // The engine-run write-back path: the thunk applies the caller's edits
-    // to planner/template before generating, and the edited arrays land here
-    // in the same tick as the derived output lands in engineOutputSlice.
-    setPlannerAndTemplate: (
+    // The thunk's whole source write for one edit, history entry included,
+    // as a single action: no subscriber ever sees a half-applied edit, such
+    // as queues already pruned against a planner that has not landed yet.
+    // An absent historyLabel records nothing (undo/redo restores).
+    commitSource: (
       state,
-      action: PayloadAction<{
-        planner: Planner[];
-        template: EventTemplate[];
-      }>,
+      action: PayloadAction<SourceSnapshot & { historyLabel?: string }>,
     ) => {
-      state.planner = action.payload.planner;
-      state.template = action.payload.template;
+      const { historyLabel, ...source } = action.payload;
+      if (historyLabel !== undefined) pushHistory(state, historyLabel);
+      state.planner = source.planner;
+      state.template = source.template;
+      state.categories = source.categories;
+      state.queues = source.queues;
+      state.dependencies = source.dependencies;
     },
     // Only useFetchCalendarData should call this.
     markCalendarLoaded: (state) => {
       state.isLoaded = true;
-    },
-    setCategories: (state, action: PayloadAction<Category[]>) => {
-      state.categories = action.payload;
-    },
-    setQueues: (state, action: PayloadAction<Queue[]>) => {
-      state.queues = action.payload;
-    },
-    setDependencies: (state, action: PayloadAction<PlannerDependency[]>) => {
-      state.dependencies = action.payload;
     },
     // Insert-or-replace by id. Used by optimistic updates so the caller doesn't
     // have to snapshot the whole array and replay it after the server confirms.
@@ -185,11 +183,8 @@ export const {
   recordHistory,
   shiftHistoryForUndo,
   shiftHistoryForRedo,
-  setPlannerAndTemplate,
+  commitSource,
   markCalendarLoaded,
-  setCategories,
-  setQueues,
-  setDependencies,
   upsertCategory,
   removeCategory,
   upsertTemplate,

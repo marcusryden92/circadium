@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { overlay, overlayHidden, logo } from "./AppLoadingScreen.css";
 
 // isLoaded flips true only once the session has resolved (the fetch is gated on
 // userId) and the initial calendar snapshot has hydrated Redux, so it is the
 // single "everything is loaded" signal for the whole app shell.
 export function AppLoadingScreen() {
-  const { isLoaded } = useCalendarProvider();
+  const isLoaded = useIsCalendarLoaded();
 
   // If Redux was retained from a prior navigation, skip straight to gone so
   // there is no flash of the overlay on a warm remount.

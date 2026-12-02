@@ -11,7 +11,10 @@ import { Caption } from "../../Caption";
 import { Button } from "../../Button";
 import { Input } from "../../Input";
 import { Kbd } from "../../Kbd";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
@@ -32,7 +35,8 @@ export function CapturePalette() {
   const { modKey } = usePlatform();
   const isMobile = useIsMobile();
   const router = useRouter();
-  const { userId, updatePlannerArray } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updatePlannerArray } = useCalendarActions();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
 

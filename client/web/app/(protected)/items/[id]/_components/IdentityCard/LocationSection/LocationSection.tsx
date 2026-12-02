@@ -10,7 +10,7 @@ import {
   FieldStack,
   SegmentedControl,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import { useItem } from "../../ItemContext";
 import {
   placeRow,
@@ -32,7 +32,7 @@ export function LocationSection() {
     requestResetSubgoalLocations,
   } = useItem();
 
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
 
   const isGoal = item.plannerType === "goal";
 

@@ -3,7 +3,7 @@
 import { MapPin } from "lucide-react";
 import { useMemo } from "react";
 import { Caption, Combobox, Switch } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import {
   root,
   overrideRow,
@@ -38,7 +38,7 @@ export function PopoverLocationPicker({
   inheritedLocationName,
   inheritedFromLabel,
 }: Props) {
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
 
   const hasOverrideControls = !!onToggleOverride;
   const isInheriting = hasOverrideControls && !isOverridden;

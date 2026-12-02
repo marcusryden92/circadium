@@ -1,6 +1,7 @@
 import React, { useRef, useCallback } from "react";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { moveToMiddle } from "@/utils/goal-handlers/moveItem";
 import {
   draggable,
@@ -23,7 +24,8 @@ export default function DraggableItem({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const { planner, updatePlannerArray } = useCalendarProvider();
+  const planner = usePlanner();
+  const { updatePlannerArray } = useCalendarActions();
 
   const {
     currentlyHoveredItem,

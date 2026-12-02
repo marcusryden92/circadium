@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Button, FieldStack, ResponsiveSegmentedControl } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import * as locationActions from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
@@ -12,7 +13,7 @@ import {
   setAllTravelTimes,
   type SerializedLocation,
 } from "@/redux/slices/schedulingSettingsSlice";
-import type { TransportMode } from "@/generated/client";
+import type { TransportMode } from "@/types/prisma";
 import type { RootState } from "@/redux/store";
 import { TRANSPORT_MODE_OPTIONS } from "../../locations/_constants";
 import { StepFrame } from "../_components/StepFrame";
@@ -76,7 +77,8 @@ export function LocationsStep({
   continueDisabled = false,
 }: LocationsStepProps) {
   const dispatch = useDispatch();
-  const { locations, markSynced } = useCalendarProvider();
+  const locations = useLocations();
+  const { markSynced } = useCalendarActions();
   const transportMode = useSelector(
     (state: RootState) => state.schedulingSettings.defaultTransportMode,
   );

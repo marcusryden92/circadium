@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatMinutesToHours } from "@/utils/taskArrayUtils";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { usePlanner } from "@/hooks/useCalendarData";
 import { totalSubtaskDuration } from "@/utils/taskArrayUtils";
 
 import { DurationDisplayProps } from "@/lib/taskItem";
@@ -16,7 +16,7 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
   itemIsFocused,
   subtasksLength,
 }) => {
-  const { planner } = useCalendarProvider();
+  const planner = usePlanner();
   const [totalTaskDuration, setTotalTaskDuration] = useState(
     totalSubtaskDuration(task.id, planner),
   );

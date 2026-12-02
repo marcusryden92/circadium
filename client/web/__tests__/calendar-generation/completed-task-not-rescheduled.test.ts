@@ -8,7 +8,7 @@ import type {
   EventTemplate,
   Category,
 } from "@/types/prisma";
-import type { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 
 // Completing a future-scheduled task removes its event from the calendar and
 // stamps completedStart/EndTime on the planner row. The regen that follows
@@ -79,12 +79,12 @@ describe("completed tasks are not re-scheduled", () => {
       FAKE_NOW.getTime(),
     );
 
-    // Mimic the EventImpl surface the calendar-tile complete click reads.
-    const fakeEventImpl = {
+    // Only the TileEvent fields the calendar-tile complete click reads.
+    const tileEvent = {
       id: COMPLETED_TASK_ID,
       start: new Date(taskEvent.start),
       end: new Date(taskEvent.end),
-    } as unknown as EventImpl;
+    } as TileEvent;
 
     const readiedPlanner = FIXTURE.planner.map((p) =>
       p.id === ROOT_GOAL_ID
@@ -94,7 +94,7 @@ describe("completed tasks are not re-scheduled", () => {
     const result = getPlannerAndCalendarForCompletedTask(
       readiedPlanner,
       FIXTURE.calendar,
-      fakeEventImpl,
+      tileEvent,
     )!;
     const stamped = result.manuallyUpdatedTaskArray.find(
       (p) => p.id === COMPLETED_TASK_ID,

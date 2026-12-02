@@ -1,11 +1,11 @@
 import React, { useRef, useState, useLayoutEffect, useMemo } from "react";
-import { EventImpl } from "@fullcalendar/core/internal";
+import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { AlertTriangle, Car } from "lucide-react";
 // TODO: replace `Car` with a per-event mode icon (Car/Bike/Bus/Walk) once
 // TravelTime's transportMode is plumbed through to the calendar event's
 // extendedProps. The TravelTime record carries DRIVING/TRANSIT/BICYCLING/
 // WALKING but the engine only emits a duration today.
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
@@ -35,11 +35,11 @@ interface TravelExtendedProps {
 }
 
 interface TravelEventContentProps {
-  event: EventImpl;
+  event: TileEvent;
 }
 
 const TravelEventContent: React.FC<TravelEventContentProps> = ({ event }) => {
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
   const isMobile = useIsMobile();
   const elementRef = useRef<HTMLDivElement>(null);
   const [elementHeight, setElementHeight] = useState<number>(0);

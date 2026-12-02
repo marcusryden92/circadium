@@ -14,7 +14,19 @@ import {
   ConfirmModal,
   SegmentedControl,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useCategories,
+  useTemplate,
+  useLocations,
+  useQueues,
+  useDependencies,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { plannerForestToJson } from "@/utils/draft/plannerForestToJson";
 import { historyMessages } from "@/utils/historyMessages";
 import { captureEvent } from "@/utils/analytics";
@@ -187,17 +199,15 @@ export function AIDraftModal({
   resumeConversationId = null,
   onConversationIdChange,
 }: AIDraftModalProps) {
-  const {
-    planner,
-    categories,
-    template,
-    locations,
-    queues,
-    dependencies,
-    updateAll,
-    userId,
-    isLoaded,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  const categories = useCategories();
+  const template = useTemplate();
+  const locations = useLocations();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const isLoaded = useIsCalendarLoaded();
+  const { updateAll } = useCalendarActions();
   const { status: aiStatus, getApiKey, model, setModel } = useAiAccess();
   const dispatch = useDispatch<AppDispatch>();
   // Habit trackers live outside the OCC sync (their own slice, direct

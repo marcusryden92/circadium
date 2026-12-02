@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
 import { getTaskTreeIds } from "@/utils/goalPageHandlers";
 import { bucketEventsByDay, getDuration } from "@/utils/calendarUtils";
 import {
@@ -30,7 +30,8 @@ import {
 
 export default function ItemSchedulePage() {
   const { item } = useItem();
-  const { calendar, planner } = useCalendarProvider();
+  const calendar = useCalendarEvents();
+  const planner = usePlanner();
   const [showPast, setShowPast] = useState(false);
 
   const treeIds = useMemo(() => {

@@ -1,0 +1,14 @@
+{
+  "runId": "2026-11-25T16-35-30",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "budget": 10,
+  "totalCost": 0.58558,
+  "orchestrator": {
+    "sessions": [
+      "42ad1ea4-79b3-4473-a094-b1a03048ad21"
+    ],
+    "model": "claude-opus-4-6",
+    "cost": 0.58558
+  },
+  "workers": []
+}

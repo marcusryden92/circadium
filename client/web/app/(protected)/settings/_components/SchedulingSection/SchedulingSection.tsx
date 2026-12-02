@@ -19,9 +19,10 @@ import {
   setWeekStartDay,
 } from "@/redux/slices/schedulingSettingsSlice";
 import type { AppDispatch, RootState } from "@/redux/store";
-import type { TransportMode } from "@/generated/client";
+import type { TransportMode } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
 import { Button, ConfirmModal, SegmentedControl } from "@/components/ui";
 import { StatusLine } from "../StatusLine";
@@ -71,7 +72,9 @@ export function SchedulingSection() {
   const bufferTimeMinutes = useSelector(
     (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
   );
-  const { weekStartDay, locations, markSynced } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
+  const locations = useLocations();
+  const { markSynced } = useCalendarActions();
 
   const saveMode = useCallback(async (mode: TransportMode) => {
     await updateSchedulingPreferences({ defaultTransportMode: mode });
