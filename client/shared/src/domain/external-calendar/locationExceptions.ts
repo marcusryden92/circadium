@@ -55,8 +55,20 @@ export function clearLocationException(
   return serializeLocationExceptions(current);
 }
 
-// The effective location for one event: its per-UID override when present,
-// otherwise the source default. null = Anywhere (no travel injected).
+// The effective location over an already-parsed override map, so a caller
+// walking many events parses each source once: the per-UID override when
+// present, otherwise the source default. null = Anywhere (no travel injected).
+export function locationFromExceptions(
+  overrides: LocationExceptions,
+  uid: string,
+  defaultLocationId: string | null,
+): string | null {
+  return Object.prototype.hasOwnProperty.call(overrides, uid)
+    ? overrides[uid]
+    : defaultLocationId;
+}
+
+// The effective location for one event of a source.
 export function resolveExternalEventLocation(
   source: {
     locationId?: string | null;
@@ -64,11 +76,11 @@ export function resolveExternalEventLocation(
   },
   uid: string,
 ): string | null {
-  const overrides = parseLocationExceptions(source.locationExceptions);
-  if (Object.prototype.hasOwnProperty.call(overrides, uid)) {
-    return overrides[uid];
-  }
-  return source.locationId ?? null;
+  return locationFromExceptions(
+    parseLocationExceptions(source.locationExceptions),
+    uid,
+    source.locationId ?? null,
+  );
 }
 
 // Whether an event carries its own override (vs inheriting the source default),

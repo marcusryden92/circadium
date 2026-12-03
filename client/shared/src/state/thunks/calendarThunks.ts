@@ -12,7 +12,7 @@ import {
 } from "../../engine/engineWorkerClient";
 import { dateTimeService } from "../../engine/utils/dateTimeService";
 import { plannerIsCompleted } from "../../domain/plannerCompletion";
-import type { AppDispatch, RootState, StateDependencies } from "../store";
+import type { AppDispatch, RootState } from "../store";
 import {
   commitSource,
   shiftHistoryForUndo,
@@ -20,6 +20,8 @@ import {
   type SourceSnapshot,
 } from "../slices/calendarSourceSlice";
 import { applyEngineRun } from "../slices/engineOutputSlice";
+import { deriveOccurrenceCompletions } from "../slices/occurrenceCompletionsSlice";
+import { deriveExternalBusyEvents } from "../../domain/external-calendar/deriveExternalBusyEvents";
 import { pushToast } from "../slices/toastSlice";
 import {
   travelTimeArrayToMap,
@@ -110,7 +112,6 @@ export const resolveSourceUpdate = (
 // strategy sliders all take effect on the next regen without a reload.
 const buildEngineRequest = (
   state: RootState,
-  deps: StateDependencies,
   userId: string,
   source: SourceSnapshot,
   prevCalendar: SimpleEvent[],
@@ -140,11 +141,11 @@ const buildEngineRequest = (
       categories: source.categories,
       queues: source.queues,
       dependencies: source.dependencies,
-      externalBusyEvents: deps.deriveExternalBusyEvents(
+      externalBusyEvents: deriveExternalBusyEvents(
         state.externalCalendar.sources,
         state.externalCalendar.events,
       ),
-      occurrenceCompletions: deps.deriveOccurrenceCompletions(
+      occurrenceCompletions: deriveOccurrenceCompletions(
         state.occurrenceCompletions.rows,
       ),
       previousEngineMessages: state.engineOutput.engineMessages,
@@ -196,7 +197,6 @@ export const updateAllCalendarStates =
   async (
     dispatch: AppDispatch,
     getState: () => RootState,
-    deps: StateDependencies,
   ): Promise<void> => {
     const state = getState();
     const { planner, template, categories, queues, dependencies } =
@@ -254,7 +254,6 @@ export const updateAllCalendarStates =
       dispatch,
       buildEngineRequest(
         state,
-        deps,
         userId,
         next,
         applyUpdate(updates.calendar, state.engineOutput.calendar),

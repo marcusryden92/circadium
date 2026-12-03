@@ -22,7 +22,7 @@ import {
   clearLocationException,
   hasLocationException,
   resolveExternalEventLocation,
-} from "@/utils/external-calendar/locationExceptions";
+} from "@circadium/shared/domain/external-calendar/locationExceptions";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useExternalSources, useLocations } from "@/hooks/useCalendarData";
 import type { RuntimeEventExtendedProps } from "@/types/ui";

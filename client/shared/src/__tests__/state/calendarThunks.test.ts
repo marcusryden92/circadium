@@ -11,10 +11,13 @@ import {
   type SourceSnapshot,
 } from "../../state/slices/calendarSourceSlice";
 import { hydrateEngineOutput } from "../../state/slices/engineOutputSlice";
+import { hydrateExternalCalendar } from "../../state/slices/externalCalendarSlice";
 import { setUser } from "../../state/slices/userSlice";
 import { setStrategyWeights } from "../../state/slices/schedulingSettingsSlice";
 import { runEngineCalculation } from "../../engine/engineWorkerClient";
 import type {
+  ExternalCalendarSource,
+  ExternalEvent,
   Planner,
   PlannerDependency,
   SimpleEvent,
@@ -63,7 +66,26 @@ const engineResult = (events: SimpleEvent[] = []): EngineResult =>
     plannerScores: {},
   });
 
-const busyBlocks = [event("busy", "2030-01-01T10:00:00.000Z")];
+// One enabled BUSY source with one timed event: the store derives a single
+// busy block from it for every engine request.
+const externalSource = {
+  id: "source-1",
+  enabled: true,
+  mode: "BUSY",
+  modeExceptions: null,
+  locationId: null,
+  locationExceptions: null,
+} as ExternalCalendarSource;
+const externalEvent = {
+  id: "busy",
+  sourceId: "source-1",
+  userId: "user-1",
+  uid: "uid-busy",
+  title: "Busy",
+  start: "2030-01-01T10:00:00.000Z",
+  end: "2030-01-01T11:00:00.000Z",
+  allDay: false,
+} as ExternalEvent;
 
 const emptySource: SourceSnapshot = {
   planner: [],
@@ -82,10 +104,13 @@ function setup({
   calendar?: SimpleEvent[];
   userId?: string | null;
 } = {}) {
-  const store = makeStore({
-    deriveExternalBusyEvents: () => busyBlocks,
-    deriveOccurrenceCompletions: () => [],
-  });
+  const store = makeStore();
+  store.dispatch(
+    hydrateExternalCalendar({
+      sources: [externalSource],
+      events: [externalEvent],
+    }),
+  );
   if (userId) store.dispatch(setUser({ id: userId }));
   store.dispatch(hydrateSource({ ...emptySource, ...source }));
   store.dispatch(
@@ -313,7 +338,9 @@ describe("updateAllCalendarStates", () => {
     expect(request.planner).toBe(planner);
     expect(request.prevCalendar).toBe(override);
     expect(request.options.strategyWeights?.earliestSlot).toBe(7);
-    expect(request.options.externalBusyEvents).toBe(busyBlocks);
+    expect(request.options.externalBusyEvents?.map((e) => e.id)).toEqual([
+      "busy",
+    ]);
     // The override is engine input only; the stored calendar is engine output.
     expect(store.getState().engineOutput.calendar).not.toBe(override);
   });

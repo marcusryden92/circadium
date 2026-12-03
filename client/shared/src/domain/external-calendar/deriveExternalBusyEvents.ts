@@ -1,13 +1,16 @@
 import {
   EventType,
-  ExternalCalendarMode,
   type ExternalCalendarSource,
   type ExternalEvent,
   type SimpleEvent,
-} from "@/types/prisma";
-import { parseModeExceptions } from "@circadium/shared/domain/external-calendar/modeExceptions";
-import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import { parseLocationExceptions } from "./locationExceptions";
+} from "../../contracts";
+import { dateTimeService } from "../../engine/utils/dateTimeService";
+import { externalEventIsBusy } from "./externalBusy";
+import {
+  locationFromExceptions,
+  parseLocationExceptions,
+} from "./locationExceptions";
+import { parseModeExceptions } from "./modeExceptions";
 
 // Resolves which imported events actually block the engine: a BUSY source's
 // events minus its exceptions, plus a VISUAL source's excepted events. All-day
@@ -23,10 +26,8 @@ export function deriveExternalBusyEvents(
     sources.map((source) => [
       source.id,
       {
-        enabled: source.enabled,
-        busyByDefault: source.mode === ExternalCalendarMode.BUSY,
+        source,
         exceptions: new Set(parseModeExceptions(source.modeExceptions)),
-        defaultLocationId: source.locationId ?? null,
         locationExceptions: parseLocationExceptions(source.locationExceptions),
       },
     ]),
@@ -34,18 +35,15 @@ export function deriveExternalBusyEvents(
 
   const busy: SimpleEvent[] = [];
   for (const event of events) {
-    const source = sourceById.get(event.sourceId);
-    if (!source || !source.enabled) continue;
-    if (event.allDay) continue;
-    const excepted = source.exceptions.has(event.uid);
-    if (source.busyByDefault === excepted) continue;
+    const entry = sourceById.get(event.sourceId);
+    if (!entry) continue;
+    if (!externalEventIsBusy(entry.source, event, entry.exceptions)) continue;
     if (event.end <= event.start) continue;
-    const locationId = Object.prototype.hasOwnProperty.call(
-      source.locationExceptions,
+    const locationId = locationFromExceptions(
+      entry.locationExceptions,
       event.uid,
-    )
-      ? source.locationExceptions[event.uid]
-      : source.defaultLocationId;
+      entry.source.locationId ?? null,
+    );
     busy.push({
       id: event.id,
       title: event.title,
