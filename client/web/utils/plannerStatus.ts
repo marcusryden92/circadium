@@ -1,6 +1,10 @@
 import type { Planner, SimpleEvent } from "@/types/prisma";
 import { EventType } from "@/types/prisma";
 import { startOfDay } from "@/utils/dateUtils";
+import {
+  getTaskTreeIds,
+  getTreeBottomLayer,
+} from "@circadium/shared/domain/goalPageHandlers";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 
 /**
@@ -20,11 +24,38 @@ export function isItemOverdue(item: Planner, now: Date): boolean {
   return new Date(item.deadline) < startOfDay(now);
 }
 
+// The shared tree index treats a childless item as its own bottom layer.
+// The rollups that describe descendants only drop that row.
+function descendantLeaves(item: Planner, allItems: Planner[]): Planner[] {
+  return getTreeBottomLayer(allItems, item.id).filter(
+    (leaf) => leaf.id !== item.id,
+  );
+}
+
 /**
- * Duration-weighted progress for a goal: sum of completed-leaf durations
- * over sum of all-leaf durations across the goal's descendant subtree.
- * Returns null for non-goals. For a leaf goal or a goal whose subtree has
- * zero total duration, falls back to the goal's own completion (0 or 1).
+ * Leaf-duration totals for an item's subtree: the sum of all leaf durations
+ * and the sum over completed leaves. A childless item is its own only leaf,
+ * so its totals are its own duration.
+ */
+export function getLeafDurationTotals(
+  itemId: string,
+  allItems: Planner[],
+): { total: number; completed: number } {
+  let total = 0;
+  let completed = 0;
+  for (const leaf of getTreeBottomLayer(allItems, itemId)) {
+    const duration = leaf.duration ?? 0;
+    total += duration;
+    if (plannerCompletedEnd(leaf)) completed += duration;
+  }
+  return { total, completed };
+}
+
+/**
+ * Duration-weighted progress for a goal: completed-leaf duration over
+ * all-leaf duration across the goal's subtree. Returns null for non-goals.
+ * A goal whose subtree has zero total duration falls back to the goal's own
+ * completion (0 or 1).
  */
 export function getGoalDurationProgress(
   goal: Planner,
@@ -32,39 +63,11 @@ export function getGoalDurationProgress(
 ): number | null {
   if (goal.plannerType !== "goal") return null;
 
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of allItems) {
-    if (!p.parentId) continue;
-    const arr = childrenByParent.get(p.parentId);
-    if (arr) arr.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
-
-  let totalDuration = 0;
-  let completedDuration = 0;
-
-  const stack: Planner[] = [goal];
-  const visited = new Set<string>();
-  while (stack.length > 0) {
-    const node = stack.pop() as Planner;
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
-
-    const children = childrenByParent.get(node.id);
-    if (!children || children.length === 0) {
-      if (node.id === goal.id) continue;
-      const d = node.duration ?? 0;
-      totalDuration += d;
-      if (plannerCompletedEnd(node)) completedDuration += d;
-    } else {
-      for (const c of children) stack.push(c);
-    }
-  }
-
-  if (totalDuration === 0) {
+  const { total, completed } = getLeafDurationTotals(goal.id, allItems);
+  if (total === 0) {
     return plannerCompletedEnd(goal) ? 1 : 0;
   }
-  return completedDuration / totalDuration;
+  return completed / total;
 }
 
 /**
@@ -76,34 +79,10 @@ export function getRolledUpRemainingDuration(
   item: Planner,
   allItems: Planner[],
 ): number | null {
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of allItems) {
-    if (!p.parentId) continue;
-    const arr = childrenByParent.get(p.parentId);
-    if (arr) arr.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
+  if (descendantLeaves(item, allItems).length === 0) return null;
 
-  if (!childrenByParent.get(item.id)?.length) return null;
-
-  let remaining = 0;
-  const stack: Planner[] = [item];
-  const visited = new Set<string>();
-  while (stack.length > 0) {
-    const node = stack.pop() as Planner;
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
-
-    const children = childrenByParent.get(node.id);
-    if (!children || children.length === 0) {
-      if (node.id === item.id) continue;
-      if (!plannerCompletedEnd(node)) remaining += node.duration ?? 0;
-    } else {
-      for (const c of children) stack.push(c);
-    }
-  }
-
-  return remaining;
+  const { total, completed } = getLeafDurationTotals(item.id, allItems);
+  return total - completed;
 }
 
 /**
@@ -117,32 +96,9 @@ export function getGoalLeafCounts(
   goal: Planner,
   allItems: Planner[],
 ): { done: number; total: number } {
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of allItems) {
-    if (!p.parentId) continue;
-    const arr = childrenByParent.get(p.parentId);
-    if (arr) arr.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
-
-  let total = 0;
-  let done = 0;
-  const stack: Planner[] = [goal];
-  const visited = new Set<string>();
-  while (stack.length > 0) {
-    const node = stack.pop() as Planner;
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
-    const children = childrenByParent.get(node.id);
-    if (!children || children.length === 0) {
-      if (node.id === goal.id) continue;
-      total++;
-      if (plannerCompletedEnd(node)) done++;
-    } else {
-      for (const c of children) stack.push(c);
-    }
-  }
-  return { done, total };
+  const leaves = descendantLeaves(goal, allItems);
+  const done = leaves.filter((leaf) => plannerCompletedEnd(leaf)).length;
+  return { done, total: leaves.length };
 }
 
 /**
@@ -157,23 +113,7 @@ export function getNextScheduledForGoal(
   calendar: SimpleEvent[],
   now: Date,
 ): SimpleEvent | undefined {
-  const childrenByParent = new Map<string, string[]>();
-  for (const p of allItems) {
-    if (!p.parentId) continue;
-    const arr = childrenByParent.get(p.parentId);
-    if (arr) arr.push(p.id);
-    else childrenByParent.set(p.parentId, [p.id]);
-  }
-
-  const descendants = new Set<string>();
-  const stack = [goal.id];
-  while (stack.length > 0) {
-    const id = stack.pop() as string;
-    if (descendants.has(id)) continue;
-    descendants.add(id);
-    const children = childrenByParent.get(id);
-    if (children) for (const c of children) stack.push(c);
-  }
+  const descendants = new Set(getTaskTreeIds(allItems, goal.id));
 
   const nowMs = now.getTime();
   let best: { event: SimpleEvent; startMs: number } | undefined;

@@ -9,7 +9,10 @@ import type { Planner } from "@/types/prisma";
 import { DateTimePicker } from "@/components/ui";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { usePlanner, useWeekStartDay } from "@/hooks/useCalendarData";
-import { getTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
+import {
+  getGoalTree,
+  getTreeBottomLayer,
+} from "@circadium/shared/domain/goalPageHandlers";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import {
   buildRecurringInstances,
@@ -58,26 +61,23 @@ interface SubtreeRow {
   isLeaf: boolean;
 }
 
+// getGoalTree lists the subtree depth-first with siblings in sortOrder, so a
+// parent always precedes its children and a node's first child, if it has
+// one, is the next entry.
 function buildSubtreeRows(planner: Planner[], rootId: string): SubtreeRow[] {
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of planner) {
-    if (!p.parentId) continue;
-    const list = childrenByParent.get(p.parentId);
-    if (list) list.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
-  for (const list of childrenByParent.values()) {
-    list.sort((a, b) => a.sortOrder - b.sortOrder);
-  }
+  const tree = getGoalTree(planner, rootId);
+  const depthById = new Map<string, number>([[rootId, -1]]);
   const rows: SubtreeRow[] = [];
-  const walk = (parentId: string, depth: number) => {
-    for (const child of childrenByParent.get(parentId) ?? []) {
-      const kids = childrenByParent.get(child.id) ?? [];
-      rows.push({ node: child, depth, isLeaf: kids.length === 0 });
-      if (kids.length) walk(child.id, depth + 1);
-    }
-  };
-  walk(rootId, 0);
+  tree.forEach((node, index) => {
+    if (node.id === rootId || !node.parentId) return;
+    const depth = (depthById.get(node.parentId) ?? -1) + 1;
+    depthById.set(node.id, depth);
+    rows.push({
+      node,
+      depth,
+      isLeaf: tree[index + 1]?.parentId !== node.id,
+    });
+  });
   return rows;
 }
 

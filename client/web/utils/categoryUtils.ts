@@ -13,6 +13,21 @@ export function compareCategoryNames(a: Category, b: Category): number {
   return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
 }
 
+// Sibling groups keyed by parentId (null for top-level), each in display order.
+function groupByParent(categories: Category[]): Map<string | null, Category[]> {
+  const byParent = new Map<string | null, Category[]>();
+  for (const c of categories) {
+    const key = c.parentId ?? null;
+    const group = byParent.get(key);
+    if (group) group.push(c);
+    else byParent.set(key, [c]);
+  }
+  for (const group of byParent.values()) {
+    group.sort(compareCategoryNames);
+  }
+  return byParent;
+}
+
 export type IndentedCategory = Category & {
   depth: number;
   isLastSibling: boolean;
@@ -28,18 +43,7 @@ export function buildIndentedCategoryList(
   categories: Category[]
 ): IndentedCategory[] {
   const result: IndentedCategory[] = [];
-
-  // Group by parentId (null for roots)
-  const byParent = new Map<string | null, Category[]>();
-  for (const c of categories) {
-    const key = c.parentId ?? null;
-    if (!byParent.has(key)) byParent.set(key, []);
-    byParent.get(key)!.push(c);
-  }
-
-  for (const group of byParent.values()) {
-    group.sort(compareCategoryNames);
-  }
+  const byParent = groupByParent(categories);
 
   const visit = (cat: Category, depth: number) => {
     // Determine sibling info for this node within its parent group
@@ -86,16 +90,7 @@ export function buildIndentedCategoryList(
 export type CategoryNode = Category & { children: CategoryNode[] };
 
 export function buildCategoryTree(categories: Category[]): CategoryNode[] {
-  const byParent = new Map<string | null, Category[]>();
-  for (const c of categories) {
-    const key = c.parentId ?? null;
-    if (!byParent.has(key)) byParent.set(key, []);
-    byParent.get(key)!.push(c);
-  }
-
-  for (const group of byParent.values()) {
-    group.sort(compareCategoryNames);
-  }
+  const byParent = groupByParent(categories);
 
   const buildNode = (cat: Category): CategoryNode => {
     const children = (byParent.get(cat.id) || []).map(buildNode);
@@ -114,13 +109,7 @@ export function getCategoryAndDescendants(
   categories: Category[]
 ): string[] {
   const result: string[] = [categoryId];
-  const byParent = new Map<string | null, Category[]>();
-
-  for (const c of categories) {
-    const key = c.parentId ?? null;
-    if (!byParent.has(key)) byParent.set(key, []);
-    byParent.get(key)!.push(c);
-  }
+  const byParent = groupByParent(categories);
 
   const visit = (id: string) => {
     const children = byParent.get(id) || [];

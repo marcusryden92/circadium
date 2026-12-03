@@ -14,7 +14,7 @@ import { CategoryDot } from "@/components/ui";
 import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
-import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
+import { buildIndentedCategoryList } from "@/utils/categoryUtils";
 import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import type { Category } from "@/types/prisma";
 import {
@@ -33,17 +33,6 @@ import {
 } from "./BulkActionBar.css";
 
 type MenuKey = "category" | "priority";
-
-function flattenTree(
-  nodes: CategoryNode[],
-  depth: number,
-  out: Array<{ category: Category; depth: number }>,
-) {
-  for (const node of nodes) {
-    out.push({ category: node, depth });
-    flattenTree(node.children, depth + 1, out);
-  }
-}
 
 export function BulkActionBar({
   count,
@@ -79,11 +68,10 @@ export function BulkActionBar({
   // hidden anyway.
   useShellOverlay(true);
 
-  const flatCategories = useMemo(() => {
-    const out: Array<{ category: Category; depth: number }> = [];
-    flattenTree(buildCategoryTree(categories), 0, out);
-    return out;
-  }, [categories]);
+  const flatCategories = useMemo(
+    () => buildIndentedCategoryList(categories),
+    [categories],
+  );
 
   const menuProps = (key: MenuKey) => ({
     open: openMenu === key,
@@ -130,12 +118,12 @@ export function BulkActionBar({
               >
                 No category
               </button>
-              {flatCategories.map(({ category, depth }) => (
+              {flatCategories.map((category) => (
                 <button
                   key={category.id}
                   type="button"
                   className={menuItem}
-                  style={{ paddingLeft: 8 + depth * 14 }}
+                  style={{ paddingLeft: 8 + category.depth * 14 }}
                   onClick={() => {
                     onAssignCategory(category.id);
                     setOpenMenu(null);

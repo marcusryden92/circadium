@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { totalSubtaskDuration } from "@/utils/taskArrayUtils";
+import { getLeafDurationTotals } from "@/utils/plannerStatus";
 
 import { DurationDisplayProps } from "@/lib/taskItem";
 import {
@@ -18,11 +18,11 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
 }) => {
   const planner = usePlanner();
   const [totalTaskDuration, setTotalTaskDuration] = useState(
-    totalSubtaskDuration(task.id, planner),
+    getLeafDurationTotals(task.id, planner).total,
   );
 
   useEffect(() => {
-    setTotalTaskDuration(totalSubtaskDuration(task.id, planner));
+    setTotalTaskDuration(getLeafDurationTotals(task.id, planner).total);
   }, [planner, task.id]);
 
   return (

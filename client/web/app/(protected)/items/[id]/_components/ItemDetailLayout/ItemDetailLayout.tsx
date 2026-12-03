@@ -41,10 +41,7 @@ import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import type { Planner } from "@/types/prisma";
 import { DependencyGatePopover, type GateEntry } from "./DependencyGatePopover";
-import {
-  completedSubtaskDuration,
-  totalSubtaskDuration,
-} from "@/utils/taskArrayUtils";
+import { getLeafDurationTotals } from "@/utils/plannerStatus";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
 import type { PlannerType } from "@/types/prisma";
 
@@ -122,20 +119,16 @@ export default function ItemDetailLayout({
     return getSubtasksById(planner, item.id);
   }, [planner, item]);
 
-  const totalDuration = useMemo(() => {
-    if (!item) return 0;
+  const { totalDuration, completedDuration } = useMemo(() => {
+    if (!item) return { totalDuration: 0, completedDuration: 0 };
     if (item.plannerType === "goal") {
-      return totalSubtaskDuration(item.id, planner);
+      const { total, completed } = getLeafDurationTotals(item.id, planner);
+      return { totalDuration: total, completedDuration: completed };
     }
-    return item.duration;
-  }, [item, planner]);
-
-  const completedDuration = useMemo(() => {
-    if (!item) return 0;
-    if (item.plannerType === "goal") {
-      return completedSubtaskDuration(item.id, planner);
-    }
-    return item.completedEndTime ? item.duration : 0;
+    return {
+      totalDuration: item.duration,
+      completedDuration: item.completedEndTime ? item.duration : 0,
+    };
   }, [item, planner]);
 
   // Subitems inherit their category from the nearest ancestor that has one —
