@@ -1,0 +1,301 @@
+# Function inventory for the duplicate sweep of client/web
+
+One line per function, saying what it does. Paths are relative to the repo
+root. "(private)" means not exported.
+
+---
+
+## client/web/utils
+
+### calendarUtils.ts
+- `bucketEventsByDay`: groups events by local day, keeping input order.
+- Constant `CALENDAR_LONG_PRESS_DELAY_MS`.
+
+### dateUtils.ts
+- `startOfDay` / `endOfDay`: local midnight and 23:59:59.999.
+- `isInSmartView`: whether an item belongs to a library smart view (today,
+  this week, inbox, overdue, all goals, all plans, done in 7 days).
+
+### timeFormatting.ts
+- `ageLabel`: compact age since a timestamp ("12s", "5m", "3h", "2d").
+- `formatDurationWithZero`: minutes to "45m" / "1h" / "1h 30m", and "0m" for
+  zero.
+- `formatDurationCompact`: the same label, but an em dash for zero or less.
+- `formatTimeOfDay`: Date to 12h "9:30 AM".
+- `formatLongDate`: Date to "Monday, June 29".
+- `relativeDayLabel`: "Today", "Tomorrow", "Yesterday", "In 3d", "4d ago",
+  or null beyond a week.
+- `greetingForHour`: time-of-day greeting with optional first name.
+- `formatLastRun`: ISO to "just now" / "5m ago" / "3h ago" / "2d ago"; em
+  dash for null.
+
+### taskHelpers.ts
+- `getPlannerAndCalendarForCompletedTask`: toggles a task's completion
+  window from its calendar tile and drops the tile from the calendar array.
+- `currentlyInEvent` (private): whether now falls inside an event.
+
+### plannerStatus.ts
+- `isUnprocessed`: top-level, not completed, not yet triaged.
+- `isItemOverdue`: deadline before today and not completed.
+- `getLeafDurationTotals`: total and completed leaf duration under an item,
+  as `{ total, completed }`; a childless item counts as its own leaf.
+- `getGoalDurationProgress`: completed over total leaf duration for a goal,
+  0..1; null for non-goals; falls back to the goal's own completion when the
+  total is zero.
+- `getRolledUpRemainingDuration`: sum of uncompleted leaf durations; null
+  when childless.
+- `getGoalLeafCounts`: done and total leaf counts, the goal itself excluded.
+- `getNextScheduledForGoal`: earliest upcoming planner event belonging to a
+  goal's subtree.
+- `descendantLeaves` (private): the bottom layer under an item without the
+  item itself.
+
+### categoryUtils.ts
+- `compareCategoryNames`: natural-order name sort with createdAt tiebreak.
+- `buildIndentedCategoryList`: flat list in tree order, siblings by name, with depth and
+  box-drawing connector prefixes; a category whose parent is missing is
+  listed at top level.
+- `buildCategoryTree`: nested category tree; a category whose parent is
+  missing is left out.
+- `getCategoryAndDescendants`: a category's id plus all descendant ids.
+
+### colorUtils.ts
+- `perceivedBrightness` (private): hex to YIQ brightness 0-255.
+- `computeTemplateBorder`: template tile border color, lightened or darkened
+  from the fill.
+
+### matchScore.ts
+- `matchScore`: search ranking of a needle in a haystack. Used by the search
+  palette, the queue add-member modal and the dependency picker.
+
+### plannerBulkActions.ts
+- `collectTreeIds` (private): all ids under several roots (multi-root
+  wrapper over shared `getTaskTreeIds`).
+- `deleteSubtrees`: removes several subtrees.
+- `assignCategoryToSubtrees`: sets the category on roots, clears it on
+  descendants, fixes location inheritance.
+- `setColorOnSubtrees`: sets a color across subtrees.
+- `setPriorityOnRoots`: sets priority on roots.
+
+### recurringInstances.ts
+- `leavesOf` (private): a goal's bottom-layer leaves, or the task itself.
+- `buildRecurringInstances`: a recurring item's periods with completion
+  status, upcoming first then history.
+- `isLeafLoggedForPeriod`: the completion row for a leaf and period, or null.
+- `manualCompletionWindow`: start and end to record for a completion logged
+  from item detail.
+- Constants `INSTANCE_HORIZON_DAYS`, `INSTANCE_MAX_ROWS`.
+
+### renderEngineMessage.ts
+- `buildEngineMessageLookups`: id maps for planners, locations, queues,
+  categories, templates.
+- `renderEngineMessage`: engine message row to console card (tag, tone,
+  title, body, goToDate).
+- `plannerIdFromPayload`: the first planner id a payload references.
+- `plannerSubjectIdsFromPayload`: every planner id a payload references.
+- `locationOverlapPlannerIds` (private): planner ids from a LOCATION_OVERLAP
+  payload.
+- `locationLabel` (private): location name, "Anywhere" or "Unknown".
+- `describeDayList` (private): weekday numbers to "Mon-Fri, Sun", several
+  runs supported, Sunday-first order.
+- `describeAllowedSettings` (private): days plus time ranges as text, "any
+  time" when empty.
+- `collectAllowedSources` (private): own and inherited allowed-times rows,
+  leaf first.
+- `allowedTimesPhrase` (private): prose naming those rows.
+- `effectiveCategoryFor` (private): category by parent chain, then by queue.
+- `eligibleWindowCategoriesFor` (private): window-bearing categories an item
+  may use.
+- `largestWindowCategoryName` (private): category owning the longest window.
+- `capitalize` (private): uppercases the first letter.
+- `tooLargeBody`, `impossibleConstraintsBody`, `unschedulableBody` (private):
+  message body prose.
+- `formatDateLabel` (private): ISO to "Jun 29" with date-fns; null for an
+  invalid date.
+- `weekdayLabel` (private): 0-6 to "Sun".."Sat" from shared
+  `WEEKDAY_SHORT_LABELS`.
+
+### calendarEventHandlers.ts
+- `handleEventCopy`: duplicates a calendar item.
+- `handleUpdateTitle`: renames from a tile.
+- `handleClickCompleteTask`: completes or un-completes from a tile.
+- `handlePostponeTask`: postpones a task.
+- `handleClickDelete`: deletes from a tile.
+- `handleDoubleClick`: opens the item on double click.
+
+### template-handlers/templateEventHandlers.ts
+- `handleTemplateEventCopy`: duplicates a template from a tile.
+- `handleTemplateEventDelete`: deletes a template.
+- `handleTemplateEventEdit`: renames a template.
+
+### calendar-rendering/tileEvent.ts
+- `tileColors` (private): theme colors for an event kind.
+- `tileExtendedProps` (private): per-kind props bag for tiles.
+- `tileEventFromCalendarEvent`: CalendarEvent to the tile prop shape.
+
+### external-calendar/
+- `deriveExternalBusyEvents`: imported events that block scheduling, as
+  engine busy blocks.
+- `parseLocationExceptions` / `serializeLocationExceptions`: JSON to and from
+  a uid-to-location map.
+- `setLocationException` / `clearLocationException`: add or remove one
+  override.
+- `resolveExternalEventLocation`: the override if present, else the source
+  default.
+- `hasLocationException`: whether a uid has an override.
+
+### locations/
+- `serializeLocation` / `serializeTravelTime`: rows to the Redux shapes.
+- `getEffectiveTravelTime`: custom minutes if set, else Google's, for a
+  period.
+- `hasCustomOverride`: whether any custom minutes are set.
+- `isTimeVarying`: whether a transport mode varies by time of day.
+- `index.ts`: barrel for the folder. Constants `TIME_VARYING_MODES`,
+  `MAX_LOCATIONS`.
+
+### Single-purpose files
+- `windowOccurrences.ts` `upcomingWindowOccurrences`: the next N dates of a
+  weekly window, skipping excepted ones.
+- `deriveOccurrenceCompletions.ts` `deriveOccurrenceCompletions`: completion
+  rows to the engine input shape.
+- `engineTones.ts` `worstUnresolved`: the most severe fail or warn tone in a
+  list. `TONE_SEVERITY` is private.
+- `badgeTone.ts` `plannerTypeBadgeTone`: planner type to badge tone.
+- `inspection.ts` `readInspectionTarget`, `startInspection`,
+  `exitInspection`: session-storage impersonation target.
+  `snapshotToInspectionData`: export blob to Redux shapes. `asArray`,
+  `asString` (private): coercions.
+- `joinList.ts` `joinWithAnd`: "a", "a and b", "a, b and c". `joinQuoted`:
+  the same with each name in double quotes.
+- `groupByParent.ts` `groupByParent`: rows grouped into sibling lists keyed
+  by parent id (null for top-level), optionally sorted. Generic over the row
+  type.
+- `analytics.ts` `captureEvent`: sends an analytics event.
+- `assert/assert.ts` `assert`: throws if the condition is falsy.
+- `draft/assistantEngine/anthropicClient.ts` `createBrowserAnthropicClient`:
+  builds the browser Anthropic client.
+
+---
+
+## client/web, outside utils
+
+### components/draggable/autoScroll.ts
+- `getScrollParent`: nearest ancestor that scrolls vertically, else the
+  document's scrolling element.
+- `speedForDistance`: auto-scroll step in pixels for a pointer's distance
+  from the container edge; larger the closer to the edge.
+- Constant `AUTO_SCROLL_EDGE_PX`.
+
+### components/draft/diffLabels.ts
+- `statusLabel`: diff status to the badge word ("new", "edit", "gone").
+- `formatChangedFields`: changed field names to a comma list of labels; a
+  field with no label keeps its raw name.
+
+### components/draft/DiffStatusBadge/DiffStatusBadge.tsx
+- `DiffStatusBadge`: the review pane's badge for a diff status; renders
+  nothing for unchanged.
+
+### components/draft/JsonTreeView/JsonTreeView.tsx
+- `formatDeadline` (private): ISO to "Jun 29"; the raw string if invalid.
+- `formatStarts` (private): ISO to "Jun 29, 14:05"; the raw string if
+  invalid.
+
+### components/draft/ChatHistoryPopover/ChatHistoryPopover.tsx
+- `formatUpdatedAt` (private): ISO to "5 minutes ago" with date-fns
+  `formatDistanceToNow`; empty string if invalid.
+
+### components/ui/TimePicker/TimePicker.tsx
+- `pad` (private): number to two digits.
+
+### components/ui/DateTimePicker/DateTimePicker.tsx
+- Constant `WEEKDAY_LABELS_BY_INT`: two-letter weekday labels, 0 = Sunday.
+
+### app/(protected)/items/[id]/_components/IdentityCard/AllowedTimesSection/AllowedTimesSection.tsx
+- `daysSummary` (private): weekday numbers to one contiguous run
+  ("Mon-Fri") in the user's week order, else a list.
+- `allowedSummary` (private): days plus time ranges joined with a middle
+  dot; "Any time" when empty.
+
+### app/(protected)/admin/feedback/page.tsx
+- `formatDateTime` (private): ISO to "Dec 3, 2026, 14:05"; empty string if
+  invalid.
+
+### app/(protected)/admin/feedback/_components/SnapshotInspector/SnapshotInspector.tsx
+- `formatMinutes` (private): minutes to a duration label through
+  `formatDurationWithZero`; null for zero or missing.
+- `formatDate` (private): ISO to "Dec 3, 2026"; null for missing or invalid.
+- Constant `TEMPLATE_DAY_ORDER`: lowercase weekday names, Monday first.
+- Capitalizes a first letter inline, as `SearchPalette.tsx` does.
+
+### app/(protected)/graph/_lib/graphModel.ts
+- Builds a category children-by-parent map inline: siblings by `sortOrder`
+  then name, a category whose parent is missing at top level.
+
+---
+
+## client/shared/src, as used from web
+
+### domain/weekdays.ts
+- Constants `WEEKDAY_SHORT_LABELS` ("Sun".."Sat"), `WEEKDAY_LONG_LABELS`
+  ("Sunday".."Saturday"), `WEEKDAY_LETTER_LABELS` ("S", "M", ..), all
+  indexed with 0 = Sunday.
+- `normalizeWeekStartDay`: any number to a valid weekday integer, Monday
+  when out of range.
+- `orderedWeekDays`: the seven weekday integers starting from a week start
+  day.
+
+### domain/goalPageHandlers.ts
+- `getSubtasksById`: the direct children of an item.
+- `getTreeBottomLayer`: the leaves under an item, depth-first with siblings
+  in `sortOrder`; a childless item is its own bottom layer.
+- `getTaskTreeIds`: every id in an item's subtree, the item included.
+- `getGoalTree`: every row in an item's subtree, depth-first with siblings
+  in `sortOrder`.
+- `getCompleteTaskTreeIds`: every id in the whole tree an item belongs to.
+- `getRootParentId`: the id of an item's top-level ancestor.
+- `getEffectiveCategoryId`: an item's category by parent chain, then by
+  queue.
+
+### domain/plannerCompletion.ts
+- `plannerIsCompleted`: whether an item is completed; never true for plans
+  or repeating items; true for a split task whose chunks cover its duration.
+- `plannerCompletedEnd`: the completion end time under the same rules, or
+  null.
+
+### calendar-core/timeWindow.ts
+- `timeFromDate`: Date to 24h "HH:mm".
+- `endTimeFromDate`: the same, but midnight gives "23:59".
+- `dateToWeekDay`: Date to weekday integer, 0 = Sunday.
+- `durationMinutes`: rounded minutes between two dates.
+- `timeToMinutes`: "HH:MM" to minutes since midnight.
+- `addMinutesToHHMM`: "HH:MM" plus minutes, wrapping at 24h.
+
+### calendar-core/dateTimeService.ts (object `dateTimeService`)
+- `getDuration`: rounded minutes between a start and an end.
+- `shiftDays`: a date moved by a number of days.
+- `setTimeOnDate`: a date with its time set from "HH:MM".
+
+### engine/utils/dateTimeService.ts (object `dateTimeService`)
+- `areOnSameDay`, `isToday`, `isPast`, `isFuture`: date comparisons.
+- `getWeekFirstDate`, `getWeekLastDate`, `getWeekBoundary`: the week
+  around a date for a week start day.
+- `shiftDays`, `shiftMinutes`, `addDuration`: a date moved by days or
+  minutes.
+- `setTimeOnDate`: a date with its time set from "HH:MM".
+- `formatTime`: Date to "HH:MM".
+- `getMinutesDifference`, `getDaysDifference`, `getDuration`: differences
+  between two dates.
+- `getWeekdayFromDate`: Date to lowercase weekday name.
+- `getWeekdayInteger`: lowercase weekday name to integer.
+- `startOfDay` / `endOfDay`: local midnight and 23:59:59.999.
+- `isTimeInRange`, `doRangesOverlap`: range checks.
+- `getDayKey`: Date to a "YYYY-MM-DD" key.
+- `toISO` / `fromISO`, `floorToSeconds`, `now`: conversions.
+- `getMinuteDifference` (module function): whole minutes between two dates.
+- `hhmmToMinutes` (module function): "HH:MM" to minutes since midnight.
+
+### engine/constants.ts
+- Constant `TIME_CONSTANTS`: milliseconds per second, minute, hour, day and
+  week; minutes per hour, day and week.
+- Constant `WEEKDAY_NAMES`: lowercase weekday names, 0 = Sunday.
+- Constant `WEEKDAYS`: lowercase weekday name to integer.
