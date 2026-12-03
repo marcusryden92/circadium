@@ -18,6 +18,7 @@ import { PopoverColorPicker } from "../PopoverColorPicker";
 import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { vars } from "@/lib/theme";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { CalendarPopover } from "../CalendarPopover";
 import {
   POPOVER_WIDTH,
@@ -143,12 +144,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
     0,
     dateTimeService.getDuration(startTime, endTime),
   );
-  const durationLabel = (() => {
-    if (durationMinutes < 60) return `${durationMinutes}m`;
-    const h = Math.floor(durationMinutes / 60);
-    const m = durationMinutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  })();
+  const durationLabel = formatDurationWithZero(durationMinutes);
 
   return (
     <CalendarPopover

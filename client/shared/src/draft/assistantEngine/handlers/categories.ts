@@ -15,7 +15,8 @@ import {
   type DraftTimeWindowUpdate,
   type DraftWindowOpsResult,
 } from "../../../draft/draftWindowOps";
-import { DAY_NAMES, MAX_OP_ITEMS } from "../constants";
+import { WEEKDAY_SHORT_LABELS } from "../../../domain/weekdays";
+import { MAX_OP_ITEMS } from "../constants";
 import { parseStringArray } from "../helpers";
 import {
   categoryName,
@@ -68,7 +69,7 @@ const MAX_REPORTED_OVERLAPS = 5;
 
 function describeWindow(state: TurnState, w: DraftTimeWindow): string {
   return `"${categoryName(state, w.categoryId)}" ${
-    DAY_NAMES[w.day]
+    WEEKDAY_SHORT_LABELS[w.day]
   } ${w.startTime}-${w.endTime} (${w.id})`;
 }
 
@@ -112,7 +113,7 @@ export function handleAddTimeWindows(
           .map(
             (w) =>
               `"${categoryName(state, w.categoryId)} ${
-                DAY_NAMES[w.day]
+                WEEKDAY_SHORT_LABELS[w.day]
               }" = ${w.id}`,
           )
           .join(", ")}.`

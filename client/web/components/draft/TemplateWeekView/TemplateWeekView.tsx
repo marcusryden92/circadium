@@ -9,6 +9,8 @@ import {
   addMinutesToHHMM,
   timeToMinutes,
 } from "@circadium/shared/calendar-core/timeWindow";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   row,
   statusBadge,
@@ -29,16 +31,6 @@ import {
   metaText,
   metaSep,
 } from "./TemplateWeekView.css";
-
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
 interface TemplateWeekViewProps {
   templates: DiffTemplate[];
@@ -68,7 +60,7 @@ export function TemplateWeekView({
     <div className={wrap}>
       {groups.map((group) => (
         <div key={group.day} className={dayGroup}>
-          <div className={dayLabel}>{DAY_LABELS[group.day]}</div>
+          <div className={dayLabel}>{WEEKDAY_LONG_LABELS[group.day]}</div>
           {group.rows.map((template) => (
             <TemplateRow
               key={template.id}
@@ -127,7 +119,9 @@ function TemplateRow({
         )}
         <span className={metaText}>{locationName}</span>
         <span className={metaSep}>·</span>
-        <span className={metaText}>{formatDuration(template.duration)}</span>
+        <span className={metaText}>
+          {formatDurationWithZero(template.duration)}
+        </span>
       </span>
     </div>
   );
@@ -151,10 +145,3 @@ const FIELD_LABELS: Record<string, string> = {
   locationId: "location",
   exceptions: "one-off occurrences",
 };
-
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}

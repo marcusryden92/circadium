@@ -23,15 +23,19 @@ export function ageLabel(createdAt: string | Date): string {
   return `${d}d`;
 }
 
-// Compact duration formatter: "45m", "1h", "1h 30m". Empty/<=0 renders "—".
-// Distinct from `formatMinutesToHours` in utils/taskArrayUtils.ts which uses
-// the spaced form ("45 min", "1 h 30 min") for task-tree summaries.
-export function formatDurationCompact(minutes: number): string {
-  if (minutes <= 0) return "—";
+// Duration label: "45m", "1h", "1h 30m". Zero is a real value here ("0m"),
+// for places where it is a quantity the user reads ("0m of 2h done").
+export function formatDurationWithZero(minutes: number): string {
   if (minutes < MINUTES_PER_HOUR) return `${minutes}m`;
   const h = Math.floor(minutes / MINUTES_PER_HOUR);
   const m = minutes % MINUTES_PER_HOUR;
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+// Same label, but empty/<=0 renders "—": for list metadata where a zero
+// duration means "not set".
+export function formatDurationCompact(minutes: number): string {
+  return minutes <= 0 ? "—" : formatDurationWithZero(minutes);
 }
 
 // Time-of-day in user-readable 12h form: "9:30 AM".

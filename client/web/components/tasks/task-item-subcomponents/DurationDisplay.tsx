@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { totalSubtaskDuration } from "@/utils/taskArrayUtils";
 
@@ -29,7 +29,7 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
     <span
       className={`${durationText} ${itemIsFocused ? durationTextFocused : ""}`}
     >
-      {formatMinutesToHours(
+      {formatDurationWithZero(
         subtasksLength === 0 ? task.duration || 0 : totalTaskDuration,
       )}
     </span>

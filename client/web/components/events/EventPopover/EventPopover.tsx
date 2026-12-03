@@ -43,6 +43,7 @@ import {
   TypeBadge,
 } from "@/components/ui";
 import { vars } from "@/lib/theme";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { CalendarPopover } from "../CalendarPopover";
 import {
   POPOVER_WIDTH,
@@ -75,13 +76,7 @@ interface EventPopoverProps {
 const POPOVER_HEIGHT = 430;
 
 function formatSplitProgress(completed: number, total: number): string {
-  const fmt = (minutes: number) => {
-    if (minutes < 60) return `${minutes}m`;
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  };
-  return `${fmt(completed)} of ${fmt(total)} done`;
+  return `${formatDurationWithZero(completed)} of ${formatDurationWithZero(total)} done`;
 }
 
 const EventPopover: React.FC<EventPopoverProps> = ({
@@ -233,12 +228,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
     0,
     dateTimeService.getDuration(startTime, endTime),
   );
-  const durationLabel = (() => {
-    if (durationMinutes < 60) return `${durationMinutes}m`;
-    const h = Math.floor(durationMinutes / 60);
-    const m = durationMinutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  })();
+  const durationLabel = formatDurationWithZero(durationMinutes);
 
   const typeLabel = (plannerType ?? "task").toString();
 

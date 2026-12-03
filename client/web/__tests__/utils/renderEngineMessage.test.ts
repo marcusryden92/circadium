@@ -173,7 +173,7 @@ describe("renderEngineMessage constraint attribution", () => {
     );
     expect(rendered!.body.join(" ")).toContain("Its allowed times");
     expect(rendered!.body.join(" ")).toContain("Mon–Fri 09:00–17:00");
-    expect(rendered!.body.join(" ")).toContain("3h58m");
+    expect(rendered!.body.join(" ")).toContain("3h 58m");
   });
 
   it("attributes inherited allowed times to the ancestor that carries them", () => {

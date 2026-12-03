@@ -1,5 +1,4 @@
 import { EventTemplate } from "@/types/prisma";
-import { WeekDayIntegers } from "@/types/calendarTypes";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 import { wallDuration } from "@circadium/shared/calendar-core/layout";
@@ -9,12 +8,13 @@ import {
   plannerIdFromEventId,
 } from "@circadium/shared/domain/planRecurrence";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
+import {
+  dateToWeekDay,
+  timeFromDate,
+} from "@circadium/shared/calendar-core/timeWindow";
 
 import { v4 as uuidv4 } from "uuid";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-
-const dayOfWeek = (d: Date): WeekDayIntegers => d.getDay() as WeekDayIntegers;
 
 type UpdateTemplateArrayFn = (
   template: EventTemplate[] | ((prev: EventTemplate[]) => EventTemplate[]),
@@ -57,7 +57,7 @@ export const handleTemplateEventCopy = (
     userId: userId,
     title: event.title,
     id: uuidv4(),
-    startDay: dayOfWeek(startDate),
+    startDay: dateToWeekDay(startDate),
     startTime: timeFromDate(startDate),
     color: event.backgroundColor,
     locationId: (event.extendedProps?.locationId as string | null) ?? null,

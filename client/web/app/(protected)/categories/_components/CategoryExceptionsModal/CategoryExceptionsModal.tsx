@@ -10,7 +10,10 @@ import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
 } from "@circadium/shared/domain/planRecurrence";
-import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import {
+  WEEKDAY_SHORT_LABELS,
+  orderedWeekDays,
+} from "@circadium/shared/domain/weekdays";
 import {
   overlay,
   modal,
@@ -30,7 +33,6 @@ import {
   empty,
 } from "./CategoryExceptionsModal.css";
 
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const FALLBACK_COLOR = "#9ca3af";
 
 interface CategoryExceptionsModalProps {
@@ -130,7 +132,7 @@ export function CategoryExceptionsModal({
                   >
                     <span className={dot} style={{ background: color }} />
                     <span className={windowLabel}>
-                      {DAY_LABELS[w.day]} {w.startTime}–{w.endTime}
+                      {WEEKDAY_SHORT_LABELS[w.day]} {w.startTime}–{w.endTime}
                     </span>
                     {count > 0 && <span className={countBadge}>{count}</span>}
                   </button>
@@ -143,7 +145,7 @@ export function CategoryExceptionsModal({
                 <>
                   <div className={panelHeading}>
                     <span className={dot} style={{ background: color }} />
-                    {DAY_LABELS[selectedWindow.day]} {selectedWindow.startTime}–
+                    {WEEKDAY_SHORT_LABELS[selectedWindow.day]} {selectedWindow.startTime}–
                     {selectedWindow.endTime}
                   </div>
                   <WindowExceptionEditor

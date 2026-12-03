@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import type { Category } from "@/types/prisma";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui";
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
 import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   wrap,
   empty,
@@ -244,7 +246,7 @@ function TreeNode({
             </span>
           )}
           <span className={durationStyle}>
-            {formatDuration(node.duration)}
+            {formatDurationWithZero(node.duration)}
           </span>
           {node.deadline && (
             <>
@@ -291,17 +293,10 @@ const FIELD_LABELS: Record<string, string> = {
   linkedItemId: "linked item",
 };
 
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
-
 function formatDeadline(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return format(d, "MMM d");
 }
 
 function formatStarts(iso: string): string {

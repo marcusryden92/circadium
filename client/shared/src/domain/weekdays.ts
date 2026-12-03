@@ -1,5 +1,27 @@
 import type { WeekDayIntegers } from "../contracts";
 
+// Short weekday labels, indexed by weekday integer (0 = Sunday).
+export const WEEKDAY_SHORT_LABELS: readonly string[] = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+];
+
+// Full weekday names, same indexing.
+export const WEEKDAY_LONG_LABELS: readonly string[] = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
 // Clamp an arbitrary number into a valid weekday (0=Sunday .. 6=Saturday),
 // defaulting to Monday for anything out of range or non-integral.
 export const normalizeWeekStartDay = (value: number): WeekDayIntegers =>

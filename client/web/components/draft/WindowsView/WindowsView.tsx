@@ -8,6 +8,7 @@ import {
   type DiffWindow,
   type DiffWindowsState,
 } from "@circadium/shared/draft/diffDraftWindows";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import {
   row,
   statusBadge,
@@ -29,16 +30,6 @@ import {
   rowSpacer,
   metaCluster,
 } from "./WindowsView.css";
-
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 
 interface WindowsViewProps {
   diffed: DiffWindowsState;
@@ -176,7 +167,7 @@ const FIELD_LABELS: Record<string, string> = {
 function WindowRow({ window }: { window: DiffWindow }) {
   return (
     <div className={row[window.status]}>
-      <span className={dayLabel}>{DAY_LABELS[window.day]}</span>
+      <span className={dayLabel}>{WEEKDAY_LONG_LABELS[window.day]}</span>
       <span
         className={window.status === "deleted" ? timeRangeDeleted : timeRange}
       >

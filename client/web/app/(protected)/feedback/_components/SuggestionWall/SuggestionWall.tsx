@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import {
   Button,
@@ -53,10 +54,7 @@ const sortSuggestions = (items: SuggestionView[]): SuggestionView[] =>
 const formatDate = (iso: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return format(date, "MMM d");
 };
 
 export function SuggestionWall() {

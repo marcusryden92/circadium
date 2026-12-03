@@ -2,8 +2,11 @@
 
 import { FieldStack, TimePicker } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
-import { intToWeekday } from "@/utils/calendarUtils";
-import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import { WEEKDAY_NAMES } from "@circadium/shared/engine/constants";
+import {
+  WEEKDAY_SHORT_LABELS,
+  orderedWeekDays,
+} from "@circadium/shared/domain/weekdays";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   AllowedTimeRange,
@@ -26,7 +29,6 @@ import {
 } from "./AllowedTimesSection.css";
 
 const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
-const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const DEFAULT_RANGE: AllowedTimeRange = { startTime: "09:00", endTime: "17:00" };
 
@@ -41,9 +43,9 @@ function daysSummary(days: number[], weekStartDay: WeekDayIntegers): string {
   if (contiguous) {
     const first = week[positions[0]];
     const last = week[positions[positions.length - 1]];
-    return `${DAY_SHORT[first]}–${DAY_SHORT[last]}`;
+    return `${WEEKDAY_SHORT_LABELS[first]}–${WEEKDAY_SHORT_LABELS[last]}`;
   }
-  return positions.map((index) => DAY_SHORT[week[index]]).join(", ");
+  return positions.map((index) => WEEKDAY_SHORT_LABELS[week[index]]).join(", ");
 }
 
 function allowedSummary(
@@ -137,7 +139,7 @@ export function AllowedTimesSection() {
                     type="button"
                     className={`${dayToggle} ${on ? dayToggleOn : ""}`}
                     aria-pressed={on}
-                    aria-label={intToWeekday(day)}
+                    aria-label={WEEKDAY_NAMES[day]}
                     onClick={() => toggleDay(day)}
                   >
                     {DAY_LETTERS[day]}

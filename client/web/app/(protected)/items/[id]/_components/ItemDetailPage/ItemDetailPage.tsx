@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { format } from "date-fns";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
@@ -148,8 +148,8 @@ export default function ItemOverviewPage() {
                 {completedSubtasks} of {totalSubtasks} subtasks
               </span>
               {"  ·  "}
-              {formatMinutesToHours(completedDuration)} out of{" "}
-              {formatMinutesToHours(totalDuration)}
+              {formatDurationWithZero(completedDuration)} out of{" "}
+              {formatDurationWithZero(totalDuration)}
               {"  ·  "}
               <span className={progressMetaStrong}>{pct}%</span>
             </div>
@@ -170,7 +170,7 @@ export default function ItemOverviewPage() {
               {completionLocked ? (
                 <span className={progressMeta}>
                   <span className={progressMetaStrong}>
-                    {formatMinutesToHours(splitCompleted)}
+                    {formatDurationWithZero(splitCompleted)}
                   </span>
                 </span>
               ) : (
@@ -181,7 +181,7 @@ export default function ItemOverviewPage() {
                 />
               )}
               <span className={progressMeta}>
-                of {formatMinutesToHours(item.duration)} completed
+                of {formatDurationWithZero(item.duration)} completed
                 {"  ·  "}
                 <span className={progressMetaStrong}>{splitPct}%</span>
               </span>

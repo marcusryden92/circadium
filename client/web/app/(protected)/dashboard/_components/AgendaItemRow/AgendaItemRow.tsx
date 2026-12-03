@@ -3,6 +3,7 @@ import { Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
 import {
   formatDurationCompact,
+  formatDurationWithZero,
   formatTimeOfDay,
 } from "@/utils/timeFormatting";
 import type { AgendaItem } from "../../_data/types";
@@ -59,8 +60,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
     item.overdue ||
     item.pastDeadline;
 
-  const durationLabel =
-    item.durationMinutes > 0 ? formatDurationCompact(item.durationMinutes) : "0m";
+  const durationLabel = formatDurationWithZero(Math.max(0, item.durationMinutes));
 
   return (
     <>

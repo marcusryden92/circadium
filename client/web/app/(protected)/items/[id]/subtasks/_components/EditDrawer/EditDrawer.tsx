@@ -27,7 +27,7 @@ import {
   Switch,
   type ComboboxOption,
 } from "@/components/ui";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { canLinkAsDetour } from "@circadium/shared/domain/precedence/detourLinks";
 import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
@@ -542,7 +542,7 @@ export function EditDrawer() {
                       className={splitCompletedNote}
                       title="Mark the goal ready before completing subtasks"
                     >
-                      {formatMinutesToHours(splitCompleted)}
+                      {formatDurationWithZero(splitCompleted)}
                     </span>
                   ) : (
                     <DurationField
@@ -552,7 +552,7 @@ export function EditDrawer() {
                     />
                   )}
                   <span className={splitCompletedNote}>
-                    of {formatMinutesToHours(task.duration ?? 0)} done
+                    of {formatDurationWithZero(task.duration ?? 0)} done
                   </span>
                 </div>
                 <ProgressBar

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DurationField, Input } from "@/components/ui";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   MIN_CHUNK_MINUTES,
   SPLIT_MAX_UNLIMITED,
@@ -194,14 +194,14 @@ export function SplittingFields({
             ariaLabel="Completed time"
           />
           <span className={progressNote}>
-            of {formatMinutesToHours(duration)} done
+            of {formatDurationWithZero(duration)} done
           </span>
         </div>
       ) : (
         completed > 0 && (
           <span className={progressNote}>
-            {formatMinutesToHours(completed)} of{" "}
-            {formatMinutesToHours(duration)} done
+            {formatDurationWithZero(completed)} of{" "}
+            {formatDurationWithZero(duration)} done
           </span>
         )
       )}

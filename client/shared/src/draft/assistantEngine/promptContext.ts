@@ -4,7 +4,7 @@ import type { DraftTemplate } from "../../draft/draftTemplates";
 import type { DraftPrecedenceState } from "../../draft/draftPrecedence";
 import type { DraftHabitsState } from "../../draft/draftHabits";
 import type { DraftSchedulingSettings } from "../../draft/draftSettings";
-import { DAY_NAMES } from "./constants";
+import { WEEKDAY_SHORT_LABELS } from "../../domain/weekdays";
 import type {
   DraftInboxItem,
   DraftLocationRef,
@@ -112,7 +112,7 @@ function buildCategoryList(
     lines.push(`${indent}- ${parts.join(" | ")}`);
     for (const w of category.timeSlots) {
       lines.push(
-        `${indent}  - window ${w.id} | ${DAY_NAMES[w.day]} ${w.startTime}-${w.endTime}${
+        `${indent}  - window ${w.id} | ${WEEKDAY_SHORT_LABELS[w.day]} ${w.startTime}-${w.endTime}${
           windowExceptionIds.has(w.id)
             ? " | HAS HAND-MOVED/SKIPPED OCCURRENCES (re-timing drops them)"
             : ""
@@ -170,7 +170,7 @@ function buildTemplateList(
         : "Anywhere";
       const parts = [
         t.id,
-        `${DAY_NAMES[t.startDay]} ${t.startTime}-${blockEndLabel(t.startTime, t.duration)} (+${t.duration}min)`,
+        `${WEEKDAY_SHORT_LABELS[t.startDay]} ${t.startTime}-${blockEndLabel(t.startTime, t.duration)} (+${t.duration}min)`,
         `"${t.title}"`,
         location,
       ];
@@ -323,7 +323,7 @@ export function buildDynamicContext({
 
   const settingsList = [
     `- buffer time between placements: ${settings.bufferTimeMinutes} min`,
-    `- week starts on: ${DAY_NAMES[settings.weekStartDay] ?? settings.weekStartDay}`,
+    `- week starts on: ${WEEKDAY_SHORT_LABELS[settings.weekStartDay] ?? settings.weekStartDay}`,
     `- default transport mode: ${settings.defaultTransportMode}`,
   ].join("\n");
 

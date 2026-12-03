@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useRouter } from "next/navigation";
+import { format, isValid } from "date-fns";
 import {
   Search,
   Target,
@@ -28,6 +29,7 @@ import {
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { matchScore } from "@/utils/matchScore";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { Planner, Category, Location } from "@/types/prisma";
 import { Input, Kbd } from "@/components/ui";
 import { BottomSheet } from "../../BottomSheet";
@@ -72,10 +74,11 @@ const PLANNER_ICONS: Record<Planner["plannerType"], LucideIcon> = {
 
 function plannerSub(p: Planner): string {
   const type = p.plannerType.charAt(0).toUpperCase() + p.plannerType.slice(1);
-  if (p.plannerType === "task" && p.duration) return `${type} · ${p.duration}m`;
+  if (p.plannerType === "task" && p.duration)
+    return `${type} · ${formatDurationWithZero(p.duration)}`;
   if (p.plannerType === "plan" && p.starts) {
     const d = new Date(p.starts);
-    return `${type} · ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+    return `${type} · ${isValid(d) ? format(d, "MMM d") : "Invalid Date"}`;
   }
   return type;
 }

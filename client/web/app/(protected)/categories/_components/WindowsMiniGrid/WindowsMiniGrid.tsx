@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
-import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import {
+  WEEKDAY_SHORT_LABELS,
+  orderedWeekDays,
+} from "@circadium/shared/domain/weekdays";
 import {
   wrap,
   scrollArea,
@@ -23,10 +26,6 @@ interface WindowsMiniGridProps {
   color: string;
   onOpen: () => void;
 }
-
-// Indexed by day integer (0=Sunday .. 6=Saturday); column order comes from
-// the user's week-start preference.
-const DAY_LABELS_BY_INT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // Full-24h grid keeps height constant across categories so the surrounding
 // layout doesn't shift when selecting between categories with different
@@ -107,7 +106,7 @@ export function WindowsMiniGrid({
         <span />
         {dayOrder.map((dayInt) => (
           <div key={dayInt} className={dayLabel}>
-            {DAY_LABELS_BY_INT[dayInt]}
+            {WEEKDAY_SHORT_LABELS[dayInt]}
           </div>
         ))}
       </div>

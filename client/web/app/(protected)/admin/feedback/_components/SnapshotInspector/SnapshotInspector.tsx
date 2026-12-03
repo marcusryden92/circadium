@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { format } from "date-fns";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   inspector,
   section,
@@ -125,16 +128,6 @@ interface Snapshot {
   schedulingPreferences?: { weekStartDay?: number } | null;
 }
 
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
 const TEMPLATE_DAY_ORDER = [
   "monday",
   "tuesday",
@@ -145,23 +138,16 @@ const TEMPLATE_DAY_ORDER = [
   "sunday",
 ];
 
-const formatMinutes = (minutes: number | undefined): string | null => {
-  if (typeof minutes !== "number" || minutes <= 0) return null;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest}m`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
-};
+const formatMinutes = (minutes: number | undefined): string | null =>
+  typeof minutes === "number" && minutes > 0
+    ? formatDurationWithZero(minutes)
+    : null;
 
 const formatDate = (iso: string | null | undefined): string | null => {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return format(date, "MMM d, yyyy");
 };
 
 function PlannerChips({
@@ -347,7 +333,7 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
               >
                 <span className={rowKicker}>
                   {typeof window.day === "number"
-                    ? DAY_NAMES[window.day] ?? `Day ${window.day}`
+                    ? WEEKDAY_LONG_LABELS[window.day] ?? `Day ${window.day}`
                     : "?"}
                 </span>
                 {window.startTime}–{window.endTime}

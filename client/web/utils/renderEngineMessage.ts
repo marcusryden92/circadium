@@ -10,6 +10,7 @@
  *     re-parsing prose.
  */
 
+import { format, isValid } from "date-fns";
 import type {
   Category,
   EventTemplate,
@@ -29,6 +30,8 @@ import {
   type AllowedTimesSettings,
   parseAllowedTimes,
 } from "@circadium/shared/domain/allowedTimes";
+import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 
 export type RenderedEngineMessage = {
   id: string;
@@ -152,10 +155,10 @@ export function renderEngineMessage(
           : `Couldn't place: "${planner.title}"`
         : `Couldn't place task`;
       const partialNote = isPartial
-        ? `${formatMinutes(payload.remainingMinutes!)} still unplaced${
+        ? `${formatDurationWithZero(payload.remainingMinutes!)} still unplaced${
             typeof payload.placedMinutes === "number" &&
             payload.placedMinutes > 0
-              ? ` (${formatMinutes(payload.placedMinutes)} placed)`
+              ? ` (${formatDurationWithZero(payload.placedMinutes)} placed)`
               : ""
           }.`
         : null;
@@ -195,7 +198,7 @@ export function renderEngineMessage(
       const to = locationLabel(payload.toLocationId, lookups);
       const dayLabel = weekdayLabel(payload.dayOfWeek);
       const title = `Insufficient travel · ${from} → ${to} · ${dayLabel} ${payload.timeOfDay}`;
-      const shortage = `Short by ${formatMinutes(payload.shortageMinutes)} (placed ${formatMinutes(payload.actualMinutes)}, needs ${formatMinutes(payload.requiredMinutes)}).`;
+      const shortage = `Short by ${formatDurationWithZero(payload.shortageMinutes)} (placed ${formatDurationWithZero(payload.actualMinutes)}, needs ${formatDurationWithZero(payload.requiredMinutes)}).`;
       const scale =
         payload.affectedCount > 1
           ? `Recurs ${payload.affectedCount}× in the horizon.`
@@ -260,8 +263,8 @@ export function renderEngineMessage(
         : `${payload.affectedCount} chunks`;
       const body =
         payload.kind === "maxChunk"
-          ? `The remainder couldn't be divided without going below the minimum chunk size, so ${chunkLabel} (${formatMinutes(payload.totalMinutes)}) ${singleChunk ? "exceeds" : "exceed"} the maximum chunk size.`
-          : `There wasn't room within the daily limit, so ${chunkLabel} (${formatMinutes(payload.totalMinutes)}) ${singleChunk ? "was" : "were"} placed past it rather than dropped.`;
+          ? `The remainder couldn't be divided without going below the minimum chunk size, so ${chunkLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${singleChunk ? "exceeds" : "exceed"} the maximum chunk size.`
+          : `There wasn't room within the daily limit, so ${chunkLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${singleChunk ? "was" : "were"} placed past it rather than dropped.`;
       return {
         id: message.id,
         tag: "SPLIT",
@@ -282,8 +285,8 @@ export function renderEngineMessage(
       const placedVerb = singleBlock ? "was" : "were";
       const body =
         payload.kind === "oversizedLeaf"
-          ? `A single work block needs more than the ${formatMinutes(payload.capMinutes)}/day limit, so ${blockLabel} (${formatMinutes(payload.totalMinutes)}) ${placedVerb} placed whole.`
-          : `There wasn't room within the ${formatMinutes(payload.capMinutes)}/day limit before the horizon ran out, so ${blockLabel} (${formatMinutes(payload.totalMinutes)}) ${placedVerb} placed past it rather than dropped.`;
+          ? `A single work block needs more than the ${formatDurationWithZero(payload.capMinutes)}/day limit, so ${blockLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${placedVerb} placed whole.`
+          : `There wasn't room within the ${formatDurationWithZero(payload.capMinutes)}/day limit before the horizon ran out, so ${blockLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${placedVerb} placed past it rather than dropped.`;
       return {
         id: message.id,
         tag: "DAILY LIMIT",
@@ -454,10 +457,10 @@ function describeDayList(days: number[] | null): string | null {
   let runStart = sorted[0];
   let prev = sorted[0];
   const flush = () => {
-    if (runStart === prev) parts.push(WEEKDAY_LABELS[runStart]);
+    if (runStart === prev) parts.push(WEEKDAY_SHORT_LABELS[runStart]);
     else if (prev === runStart + 1)
-      parts.push(`${WEEKDAY_LABELS[runStart]}, ${WEEKDAY_LABELS[prev]}`);
-    else parts.push(`${WEEKDAY_LABELS[runStart]}–${WEEKDAY_LABELS[prev]}`);
+      parts.push(`${WEEKDAY_SHORT_LABELS[runStart]}, ${WEEKDAY_SHORT_LABELS[prev]}`);
+    else parts.push(`${WEEKDAY_SHORT_LABELS[runStart]}–${WEEKDAY_SHORT_LABELS[prev]}`);
   };
   for (let i = 1; i < sorted.length; i++) {
     if (sorted[i] === prev + 1) {
@@ -598,14 +601,14 @@ function tooLargeBody(
   lookups: EngineMessageLookups,
   bufferMinutes: number,
 ): string[] {
-  const needs = `Needs ${formatMinutes(payload.duration)}.`;
+  const needs = `Needs ${formatDurationWithZero(payload.duration)}.`;
   const generic = [
     needs,
-    `Largest available gap is ${formatMinutes(payload.maxCapacity)} given current templates and category constraints.`,
+    `Largest available gap is ${formatDurationWithZero(payload.maxCapacity)} given current templates and category constraints.`,
   ];
   if (!planner || !payload.limitingAxis) return generic;
 
-  const cap = formatMinutes(payload.maxCapacity);
+  const cap = formatDurationWithZero(payload.maxCapacity);
   const allowed = allowedTimesPhrase(collectAllowedSources(planner, lookups));
   const windowCategories = eligibleWindowCategoriesFor(planner, lookups);
   const windowNames = joinQuoted(windowCategories.map((c) => c.name));
@@ -615,7 +618,7 @@ function tooLargeBody(
   // A short parenthetical keeps the odd number from reading as a bug.
   const bufferNote =
     bufferMinutes > 0 && payload.maxCapacity > 0
-      ? ` (taking the ${formatMinutes(bufferMinutes)} buffer into account)`
+      ? ` (taking the ${formatDurationWithZero(bufferMinutes)} buffer into account)`
       : "";
 
   switch (payload.limitingAxis) {
@@ -697,21 +700,10 @@ function unschedulableBody(reason: SchedulingFailureReason): string {
 }
 
 function formatDateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  const date = new Date(iso);
+  return isValid(date) ? format(date, "MMM d") : "Invalid Date";
 }
-
-function formatMinutes(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h${m}m`;
-}
-
-const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function weekdayLabel(day: number): string {
-  return WEEKDAY_LABELS[day] ?? "?";
+  return WEEKDAY_SHORT_LABELS[day] ?? "?";
 }
