@@ -11,11 +11,6 @@ root. "(private)" means not exported.
 - `bucketEventsByDay`: groups events by local day, keeping input order.
 - Constant `CALENDAR_LONG_PRESS_DELAY_MS`.
 
-### dateUtils.ts
-- `startOfDay` / `endOfDay`: local midnight and 23:59:59.999.
-- `isInSmartView`: whether an item belongs to a library smart view (today,
-  this week, inbox, overdue, all goals, all plans, done in 7 days).
-
 ### timeFormatting.ts
 - `ageLabel`: compact age since a timestamp ("12s", "5m", "3h", "2d").
 - `formatDurationWithZero`: minutes to "45m" / "1h" / "1h 30m", and "0m" for
@@ -29,35 +24,10 @@ root. "(private)" means not exported.
 - `formatLastRun`: ISO to "just now" / "5m ago" / "3h ago" / "2d ago"; em
   dash for null.
 
-### taskHelpers.ts
-- `getPlannerAndCalendarForCompletedTask`: toggles a task's completion
-  window from its calendar tile and drops the tile from the calendar array.
-- `currentlyInEvent` (private): whether now falls inside an event.
-
-### plannerStatus.ts
-- `isUnprocessed`: top-level, not completed, not yet triaged.
-- `isItemOverdue`: deadline before today and not completed.
-- `getLeafDurationTotals`: total and completed leaf duration under an item,
-  as `{ total, completed }`; a childless item counts as its own leaf.
-- `getGoalDurationProgress`: completed over total leaf duration for a goal,
-  0..1; null for non-goals; falls back to the goal's own completion when the
-  total is zero.
-- `getRolledUpRemainingDuration`: sum of uncompleted leaf durations; null
-  when childless.
-- `getGoalLeafCounts`: done and total leaf counts, the goal itself excluded.
-- `getNextScheduledForGoal`: earliest upcoming planner event belonging to a
-  goal's subtree.
-- `descendantLeaves` (private): the bottom layer under an item without the
-  item itself.
-
 ### categoryUtils.ts
-- `compareCategoryNames`: natural-order name sort with createdAt tiebreak.
 - `buildIndentedCategoryList`: flat list in tree order, siblings by name, with depth and
   box-drawing connector prefixes; a category whose parent is missing is
   listed at top level.
-- `buildCategoryTree`: nested category tree; a category whose parent is
-  missing is left out.
-- `getCategoryAndDescendants`: a category's id plus all descendant ids.
 
 ### colorUtils.ts
 - `perceivedBrightness` (private): hex to YIQ brightness 0-255.
@@ -67,24 +37,6 @@ root. "(private)" means not exported.
 ### matchScore.ts
 - `matchScore`: search ranking of a needle in a haystack. Used by the search
   palette, the queue add-member modal and the dependency picker.
-
-### plannerBulkActions.ts
-- `collectTreeIds` (private): all ids under several roots (multi-root
-  wrapper over shared `getTaskTreeIds`).
-- `deleteSubtrees`: removes several subtrees.
-- `assignCategoryToSubtrees`: sets the category on roots, clears it on
-  descendants, fixes location inheritance.
-- `setColorOnSubtrees`: sets a color across subtrees.
-- `setPriorityOnRoots`: sets priority on roots.
-
-### recurringInstances.ts
-- `leavesOf` (private): a goal's bottom-layer leaves, or the task itself.
-- `buildRecurringInstances`: a recurring item's periods with completion
-  status, upcoming first then history.
-- `isLeafLoggedForPeriod`: the completion row for a leaf and period, or null.
-- `manualCompletionWindow`: start and end to record for a completion logged
-  from item detail.
-- Constants `INSTANCE_HORIZON_DAYS`, `INSTANCE_MAX_ROWS`.
 
 ### renderEngineMessage.ts
 - `buildEngineMessageLookups`: id maps for planners, locations, queues,
@@ -103,10 +55,12 @@ root. "(private)" means not exported.
 - `collectAllowedSources` (private): own and inherited allowed-times rows,
   leaf first.
 - `allowedTimesPhrase` (private): prose naming those rows.
-- `effectiveCategoryFor` (private): category by parent chain, then by queue.
+- `effectiveCategoryFor` (private): the category row for shared
+  `getEffectiveCategoryId` with the queue lookup.
 - `eligibleWindowCategoriesFor` (private): window-bearing categories an item
   may use.
-- `largestWindowCategoryName` (private): category owning the longest window.
+- `largestWindowCategoryName` (private): category owning the longest window,
+  measured with shared `rangeMinutes`.
 - `capitalize` (private): uppercases the first letter.
 - `tooLargeBody`, `impossibleConstraintsBody`, `unschedulableBody` (private):
   message body prose.
@@ -133,31 +87,10 @@ root. "(private)" means not exported.
 - `tileExtendedProps` (private): per-kind props bag for tiles.
 - `tileEventFromCalendarEvent`: CalendarEvent to the tile prop shape.
 
-### external-calendar/
-- `deriveExternalBusyEvents`: imported events that block scheduling, as
-  engine busy blocks.
-- `parseLocationExceptions` / `serializeLocationExceptions`: JSON to and from
-  a uid-to-location map.
-- `setLocationException` / `clearLocationException`: add or remove one
-  override.
-- `resolveExternalEventLocation`: the override if present, else the source
-  default.
-- `hasLocationException`: whether a uid has an override.
-
 ### locations/
-- `serializeLocation` / `serializeTravelTime`: rows to the Redux shapes.
-- `getEffectiveTravelTime`: custom minutes if set, else Google's, for a
-  period.
-- `hasCustomOverride`: whether any custom minutes are set.
-- `isTimeVarying`: whether a transport mode varies by time of day.
-- `index.ts`: barrel for the folder. Constants `TIME_VARYING_MODES`,
-  `MAX_LOCATIONS`.
+- `travelRefreshPolicy.ts`: constant `MAX_LOCATIONS`.
 
 ### Single-purpose files
-- `windowOccurrences.ts` `upcomingWindowOccurrences`: the next N dates of a
-  weekly window, skipping excepted ones.
-- `deriveOccurrenceCompletions.ts` `deriveOccurrenceCompletions`: completion
-  rows to the engine input shape.
 - `engineTones.ts` `worstUnresolved`: the most severe fail or warn tone in a
   list. `TONE_SEVERITY` is private.
 - `badgeTone.ts` `plannerTypeBadgeTone`: planner type to badge tone.
@@ -167,9 +100,6 @@ root. "(private)" means not exported.
   `asString` (private): coercions.
 - `joinList.ts` `joinWithAnd`: "a", "a and b", "a, b and c". `joinQuoted`:
   the same with each name in double quotes.
-- `groupByParent.ts` `groupByParent`: rows grouped into sibling lists keyed
-  by parent id (null for top-level), optionally sorted. Generic over the row
-  type.
 - `analytics.ts` `captureEvent`: sends an analytics event.
 - `assert/assert.ts` `assert`: throws if the condition is falsy.
 - `draft/assistantEngine/anthropicClient.ts` `createBrowserAnthropicClient`:
@@ -248,6 +178,9 @@ root. "(private)" means not exported.
 - `getSubtasksById`: the direct children of an item.
 - `getTreeBottomLayer`: the leaves under an item, depth-first with siblings
   in `sortOrder`; a childless item is its own bottom layer.
+- `getDescendantLeaves`: the same leaves without the item itself, so a
+  childless item has none. Used by the goal rollups, habit stats and the
+  recurring-instance list.
 - `getTaskTreeIds`: every id in an item's subtree, the item included.
 - `getGoalTree`: every row in an item's subtree, depth-first with siblings
   in `sortOrder`.
@@ -255,6 +188,83 @@ root. "(private)" means not exported.
 - `getRootParentId`: the id of an item's top-level ancestor.
 - `getEffectiveCategoryId`: an item's category by parent chain, then by
   queue.
+
+### domain/plannerStatus.ts (moved from web)
+- `isUnprocessed`: top-level, not completed, not yet triaged.
+- `isItemOverdue`: deadline before today and not completed.
+- `isInSmartView`: whether an item belongs to a library smart view (today,
+  this week, inbox, overdue, all goals, all plans, done in 7 days); the
+  overdue view is `isItemOverdue`.
+- `getLeafDurationTotals`: total and completed leaf duration under an item,
+  as `{ total, completed }`; a childless item counts as its own leaf.
+- `getGoalDurationProgress`: completed over total leaf duration for a goal,
+  0..1; null for non-goals; falls back to the goal's own completion when the
+  total is zero.
+- `getRolledUpRemainingDuration`: sum of uncompleted leaf durations; null
+  when childless.
+- `getGoalLeafCounts`: done and total leaf counts, the goal itself excluded.
+- `getNextScheduledForGoal`: earliest upcoming planner event belonging to a
+  goal's subtree.
+
+### domain/plannerBulkActions.ts (moved from web)
+- `collectTreeIds` (private): all ids under several roots (multi-root
+  wrapper over `getTaskTreeIds`).
+- `deleteSubtrees`: removes several subtrees.
+- `assignCategoryToSubtrees`: sets the category on roots, clears it on
+  descendants, fixes location inheritance.
+- `setColorOnSubtrees`: sets a color across subtrees.
+- `setPriorityOnRoots`: sets priority on roots.
+
+### domain/recurringInstances.ts (moved from web)
+- `leavesOf` (private): a goal's descendant leaves, or the task itself.
+- `buildRecurringInstances`: a recurring item's periods with completion
+  status, upcoming first then history.
+- `isLeafLoggedForPeriod`: the completion row for a leaf and period, or null.
+- `manualCompletionWindow`: start and end to record for a completion logged
+  from item detail.
+- Constants `INSTANCE_HORIZON_DAYS`, `INSTANCE_MAX_ROWS`.
+
+### domain/categoryTree.ts and domain/groupByParent.ts (moved from web)
+- `compareCategoryNames`: natural-order name sort with createdAt tiebreak.
+- `buildCategoryTree`: nested category tree; a category whose parent is
+  missing is left out.
+- `getCategoryAndDescendants`: a category's id plus all descendant ids.
+- `groupByParent`: rows grouped into sibling lists keyed by parent id (null
+  for top-level), optionally sorted. Generic over the row type.
+
+### domain/travelTime.ts (moved from web)
+- `getEffectiveTravelTime`: custom minutes if set, else Google's, for a
+  period. `deriveTravelTimeMatrix` uses it.
+- `hasCustomOverride`: whether any custom minutes are set.
+- `isTimeVarying`: whether a transport mode varies by time of day.
+
+### domain/external-calendar/ (location exceptions and busy blocks moved from web)
+- `parseModeExceptions` / `serializeModeExceptions` /
+  `toggleModeException`: JSON to and from the list of flipped event uids.
+- `externalEventIsBusy`: the busy rule over an already-parsed exception set.
+  `isExternalEventBusy`: the same for one event, parsing the source.
+- `parseLocationExceptions` / `serializeLocationExceptions`: JSON to and
+  from a uid-to-location map.
+- `setLocationException` / `clearLocationException`: add or remove one
+  override.
+- `locationFromExceptions`: the override if present, else the default, over
+  an already-parsed map. `resolveExternalEventLocation`: the same for one
+  event, parsing the source.
+- `hasLocationException`: whether a uid has an override.
+- `deriveExternalBusyEvents`: imported events that block scheduling, as
+  engine busy blocks.
+
+### domain/goal-handlers/completeFromTile.ts (moved from web)
+- `getPlannerAndCalendarForCompletedTask`: toggles a task's completion
+  window from its calendar tile and drops the tile from the calendar array.
+
+### state/slices/occurrenceCompletionsSlice.ts
+- `deriveOccurrenceCompletions`: completion rows to the engine input shape
+  (moved from web).
+
+### calendar-core/windowOccurrences.ts (moved from web)
+- `upcomingWindowOccurrences`: the next N dates of a weekly window, skipping
+  excepted ones.
 
 ### domain/plannerCompletion.ts
 - `plannerIsCompleted`: whether an item is completed; never true for plans
@@ -291,7 +301,6 @@ root. "(private)" means not exported.
 - `isTimeInRange`, `doRangesOverlap`: range checks.
 - `getDayKey`: Date to a "YYYY-MM-DD" key.
 - `toISO` / `fromISO`, `floorToSeconds`, `now`: conversions.
-- `getMinuteDifference` (module function): whole minutes between two dates.
 - `hhmmToMinutes` (module function): "HH:MM" to minutes since midnight.
 
 ### engine/constants.ts
