@@ -44,7 +44,7 @@ import { DependencyGatePopover, type GateEntry } from "./DependencyGatePopover";
 import {
   getGoalLeafCounts,
   getLeafDurationTotals,
-} from "@/utils/plannerStatus";
+} from "@circadium/shared/domain/plannerStatus";
 import { joinWithAnd } from "@/utils/joinList";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
 import type { PlannerType } from "@/types/prisma";

@@ -1,7 +1,7 @@
 import { ChevronRight, ChevronDown } from "lucide-react";
 import { listRow } from "@/lib/theme";
-import type { CategoryNode } from "@/utils/categoryUtils";
-import type { SmartView } from "@/utils/dateUtils";
+import type { CategoryNode } from "@circadium/shared/domain/categoryTree";
+import type { SmartView } from "@circadium/shared/domain/plannerStatus";
 import {
   railRow,
   railRowActive,

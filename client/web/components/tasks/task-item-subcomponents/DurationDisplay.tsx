@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { getLeafDurationTotals } from "@/utils/plannerStatus";
+import { getLeafDurationTotals } from "@circadium/shared/domain/plannerStatus";
 
 import { DurationDisplayProps } from "@/lib/taskItem";
 import {

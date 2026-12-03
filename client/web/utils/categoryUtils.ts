@@ -1,18 +1,6 @@
 import type { Category } from "@/types/prisma";
-import { groupByParent } from "@/utils/groupByParent";
-
-// Sibling order is alphabetical: categories carry no user-authored ordering
-// (the rail's drag is folder-like — nest/unnest only, no reordering), so name
-// is the one predictable sort. numeric keeps "Week 2" ahead of "Week 10";
-// createdAt breaks name ties deterministically.
-export function compareCategoryNames(a: Category, b: Category): number {
-  const byName = a.name.localeCompare(b.name, undefined, {
-    sensitivity: "base",
-    numeric: true,
-  });
-  if (byName !== 0) return byName;
-  return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-}
+import { compareCategoryNames } from "@circadium/shared/domain/categoryTree";
+import { groupByParent } from "@circadium/shared/domain/groupByParent";
 
 export type IndentedCategory = Category & {
   depth: number;
@@ -69,42 +57,5 @@ export function buildIndentedCategoryList(
 
   for (const root of roots) visit(root, 0);
 
-  return result;
-}
-
-// Build a deep category tree from a flat list
-export type CategoryNode = Category & { children: CategoryNode[] };
-
-export function buildCategoryTree(categories: Category[]): CategoryNode[] {
-  const byParent = groupByParent(categories, compareCategoryNames);
-
-  const buildNode = (cat: Category): CategoryNode => {
-    const children = (byParent.get(cat.id) || []).map(buildNode);
-    return { ...cat, children };
-  };
-
-  const roots = (byParent.get(null) || []).map(buildNode);
-  return roots;
-}
-
-/**
- * Get all descendant category IDs for a given category (including the category itself)
- */
-export function getCategoryAndDescendants(
-  categoryId: string,
-  categories: Category[]
-): string[] {
-  const result: string[] = [categoryId];
-  const byParent = groupByParent(categories, compareCategoryNames);
-
-  const visit = (id: string) => {
-    const children = byParent.get(id) || [];
-    for (const child of children) {
-      result.push(child.id);
-      visit(child.id);
-    }
-  };
-
-  visit(categoryId);
   return result;
 }

@@ -7,7 +7,7 @@ import {
   Inbox,
   Target,
 } from "lucide-react";
-import type { SmartView } from "@/utils/dateUtils";
+import type { SmartView } from "@circadium/shared/domain/plannerStatus";
 
 export const SMART_VIEWS: Array<{
   key: SmartView;

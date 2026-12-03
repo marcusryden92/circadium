@@ -1,11 +1,8 @@
-import type { OccurrenceCompletion, Planner } from "@/types/prisma";
-import { enumerateRecurrencePeriods } from "@circadium/shared/domain/recurringPeriods";
-import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
-import { getTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
-import {
-  SCHEDULING_CONFIG,
-  TIME_CONSTANTS,
-} from "@circadium/shared/engine/constants";
+import type { OccurrenceCompletion, Planner } from "../contracts";
+import { enumerateRecurrencePeriods } from "./recurringPeriods";
+import { plannerHasFlexibleRecurrence } from "./planRecurrence";
+import { getDescendantLeaves } from "./goalPageHandlers";
+import { SCHEDULING_CONFIG, TIME_CONSTANTS } from "../engine/constants";
 
 // Item-detail completion surface for flexibly recurring tasks/goals: the same
 // period model the engine and habit stats use, resolved against the occurrence
@@ -13,7 +10,7 @@ import {
 // instance is done when every structural bottom-layer leaf is logged for that
 // period. Kept out of the /habits stats module because this is a plain
 // per-item view (no bucket/tracker context) and both surfaces must agree on
-// what "done" means — they share enumerateRecurrencePeriods + getTreeBottomLayer.
+// what "done" means — they share enumerateRecurrencePeriods + getDescendantLeaves.
 
 // How far ahead the list looks, matching the engine's recurrence horizon so it
 // surfaces exactly the upcoming occurrences the calendar already shows (parity)
@@ -47,8 +44,12 @@ export interface RecurringInstance {
   totalLeaves: number;
 }
 
+// A goal with no subtasks has no leaves: the engine never schedules it, so no
+// period of it can be completed.
 function leavesOf(item: Planner, planners: Planner[]): Planner[] {
-  if (item.plannerType === "goal") return getTreeBottomLayer(planners, item.id);
+  if (item.plannerType === "goal") {
+    return getDescendantLeaves(planners, item.id);
+  }
   return [item];
 }
 

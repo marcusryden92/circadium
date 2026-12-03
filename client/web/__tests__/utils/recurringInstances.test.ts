@@ -2,7 +2,7 @@ import type { OccurrenceCompletion, Planner } from "@/types/prisma";
 import {
   buildRecurringInstances,
   manualCompletionWindow,
-} from "@/utils/recurringInstances";
+} from "@circadium/shared/domain/recurringInstances";
 
 // Fixed "now" so the createdAt-anchored daily grid is deterministic: an item
 // created Jan 1 has periods Jan 1..Jan 5 (current) at this instant.

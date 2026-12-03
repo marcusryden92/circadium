@@ -7,8 +7,7 @@ import type {
 } from "@/types/prisma";
 import { EventType } from "@/types/prisma";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
-import { endOfDay, startOfDay } from "@/utils/dateUtils";
-import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   isRecurrenceOccurrenceId,
@@ -47,8 +46,8 @@ export function buildTodayAgenda(args: {
     queueCategoryByRootId,
   } = args;
 
-  const dayStart = startOfDay(now);
-  const dayEnd = endOfDay(now);
+  const dayStart = dateTimeService.startOfDay(now);
+  const dayEnd = dateTimeService.endOfDay(now);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const locationById = new Map(locations.map((l) => [l.id, l]));
   // The engine emits planner-type SimpleEvents with `event.id === planner.id`

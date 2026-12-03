@@ -1,11 +1,12 @@
-import type { Planner, SimpleEvent } from "@/types/prisma";
-import { EventType } from "@/types/prisma";
-import { startOfDay } from "@/utils/dateUtils";
+import { EventType, type Planner, type SimpleEvent } from "../contracts";
+import { dateTimeService } from "../engine/utils/dateTimeService";
+import { TIME_CONSTANTS } from "../engine/constants";
 import {
+  getDescendantLeaves,
   getTaskTreeIds,
   getTreeBottomLayer,
-} from "@circadium/shared/domain/goalPageHandlers";
-import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
+} from "./goalPageHandlers";
+import { plannerCompletedEnd } from "./plannerCompletion";
 
 /**
  * Items needing triage in the capture queue: top-level, not completed, not
@@ -21,15 +22,55 @@ export function isUnprocessed(item: Planner): boolean {
 export function isItemOverdue(item: Planner, now: Date): boolean {
   if (!item.deadline) return false;
   if (plannerCompletedEnd(item)) return false;
-  return new Date(item.deadline) < startOfDay(now);
+  return new Date(item.deadline) < dateTimeService.startOfDay(now);
 }
 
-// The shared tree index treats a childless item as its own bottom layer.
-// The rollups that describe descendants only drop that row.
-function descendantLeaves(item: Planner, allItems: Planner[]): Planner[] {
-  return getTreeBottomLayer(allItems, item.id).filter(
-    (leaf) => leaf.id !== item.id,
-  );
+export type SmartView =
+  | "today"
+  | "this-week"
+  | "inbox"
+  | "overdue"
+  | "all-goals"
+  | "all-plans"
+  | "done-7d";
+
+// Whether an item belongs to one of the library's smart views.
+export function isInSmartView(
+  item: Planner,
+  view: SmartView,
+  now: Date,
+): boolean {
+  const today = dateTimeService.startOfDay(now);
+  const todayEnd = dateTimeService.endOfDay(now);
+  const completedEnd = plannerCompletedEnd(item);
+  switch (view) {
+    case "today": {
+      if (!item.deadline) return false;
+      const dl = new Date(item.deadline);
+      return dl >= today && dl <= todayEnd && !completedEnd;
+    }
+    case "this-week": {
+      if (!item.deadline) return false;
+      const weekEnd = dateTimeService.endOfDay(
+        new Date(today.getTime() + 6 * TIME_CONSTANTS.MS_PER_DAY),
+      );
+      const dl = new Date(item.deadline);
+      return dl >= today && dl <= weekEnd && !completedEnd;
+    }
+    case "inbox":
+      return !item.categoryId && !completedEnd;
+    case "overdue":
+      return isItemOverdue(item, now);
+    case "all-goals":
+      return item.plannerType === "goal";
+    case "all-plans":
+      return item.plannerType === "plan";
+    case "done-7d": {
+      if (!completedEnd) return false;
+      const cutoff = new Date(today.getTime() - 7 * TIME_CONSTANTS.MS_PER_DAY);
+      return new Date(completedEnd) >= cutoff;
+    }
+  }
 }
 
 /**
@@ -79,7 +120,7 @@ export function getRolledUpRemainingDuration(
   item: Planner,
   allItems: Planner[],
 ): number | null {
-  if (descendantLeaves(item, allItems).length === 0) return null;
+  if (getDescendantLeaves(allItems, item.id).length === 0) return null;
 
   const { total, completed } = getLeafDurationTotals(item.id, allItems);
   return total - completed;
@@ -96,7 +137,7 @@ export function getGoalLeafCounts(
   goal: Planner,
   allItems: Planner[],
 ): { done: number; total: number } {
-  const leaves = descendantLeaves(goal, allItems);
+  const leaves = getDescendantLeaves(allItems, goal.id);
   const done = leaves.filter((leaf) => plannerCompletedEnd(leaf)).length;
   return { done, total: leaves.length };
 }

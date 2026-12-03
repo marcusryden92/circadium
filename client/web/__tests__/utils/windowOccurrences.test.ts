@@ -1,4 +1,4 @@
-import { upcomingWindowOccurrences } from "@/utils/windowOccurrences";
+import { upcomingWindowOccurrences } from "@circadium/shared/calendar-core/windowOccurrences";
 import { occurrenceKey } from "@circadium/shared/domain/planRecurrence";
 
 // JS getDay(): 0=Sun ... 6=Sat.

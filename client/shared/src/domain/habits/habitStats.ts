@@ -16,6 +16,7 @@ import {
 } from "../planRecurrence";
 import { enumerateRecurrencePeriods } from "../recurringPeriods";
 import { plannerCompletedEnd } from "../plannerCompletion";
+import { getDescendantLeaves } from "../goalPageHandlers";
 import type { WeekDayIntegers } from "../../contracts";
 
 // Tracker statistics: a habit derives its history from the completion signals
@@ -96,25 +97,7 @@ function dayKeyOf(date: Date): string {
 }
 
 function goalLeafIds(planners: Planner[], rootId: string): string[] {
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of planners) {
-    if (!p.parentId) continue;
-    const list = childrenByParent.get(p.parentId);
-    if (list) list.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
-  const leaves: string[] = [];
-  const seen = new Set<string>();
-  const stack = [...(childrenByParent.get(rootId) ?? [])];
-  while (stack.length) {
-    const node = stack.pop()!;
-    if (seen.has(node.id)) continue;
-    seen.add(node.id);
-    const children = childrenByParent.get(node.id);
-    if (children && children.length) stack.push(...children);
-    else leaves.push(node.id);
-  }
-  return leaves;
+  return getDescendantLeaves(planners, rootId).map((leaf) => leaf.id);
 }
 
 // Completion instants (ISO end of the logged/completed window) contributed by

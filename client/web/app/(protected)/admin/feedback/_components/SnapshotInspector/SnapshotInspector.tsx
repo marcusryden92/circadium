@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
-import { groupByParent } from "@/utils/groupByParent";
+import { groupByParent } from "@circadium/shared/domain/groupByParent";
 import {
   inspector,
   section,

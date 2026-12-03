@@ -1,6 +1,6 @@
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { EventType, PlannerType } from "@/types/prisma";
-import { startOfDay } from "@/utils/dateUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 import type { UncompletedItem } from "./types";
@@ -18,7 +18,7 @@ export function buildUncompletedItems(args: {
 }): UncompletedItem[] {
   const { now, planners, categories, calendar, queueCategoryByRootId } = args;
   const nowMs = now.getTime();
-  const dayStart = startOfDay(now);
+  const dayStart = dateTimeService.startOfDay(now);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const plannerById = new Map(planners.map((p) => [p.id, p]));
 
@@ -43,7 +43,7 @@ export function buildUncompletedItems(args: {
     const daysAgo = Math.max(
       0,
       Math.floor(
-        (dayStart.getTime() - startOfDay(end).getTime()) /
+        (dayStart.getTime() - dateTimeService.startOfDay(end).getTime()) /
           TIME_CONSTANTS.MS_PER_DAY,
       ),
     );

@@ -1,5 +1,5 @@
 import type { Category, Planner } from "@/types/prisma";
-import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
+import { buildCategoryTree, type CategoryNode } from "@circadium/shared/domain/categoryTree";
 import { categoryColor } from "@/lib/theme";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { getSortedTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";

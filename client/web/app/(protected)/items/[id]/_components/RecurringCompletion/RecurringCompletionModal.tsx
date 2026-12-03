@@ -21,7 +21,7 @@ import {
   INSTANCE_HORIZON_DAYS,
   INSTANCE_MAX_ROWS,
   type RecurringInstance,
-} from "@/utils/recurringInstances";
+} from "@circadium/shared/domain/recurringInstances";
 import { useOccurrenceCompletion } from "./useOccurrenceCompletion";
 import { formatPeriodLabel } from "./periodLabel";
 import {

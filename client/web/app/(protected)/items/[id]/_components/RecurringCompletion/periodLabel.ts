@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import type { RecurringInstance } from "@/utils/recurringInstances";
+import type { RecurringInstance } from "@circadium/shared/domain/recurringInstances";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 
 // "Mon, Jan 5" for single-day (daily) periods, "Jan 5 – Jan 11" for multi-day

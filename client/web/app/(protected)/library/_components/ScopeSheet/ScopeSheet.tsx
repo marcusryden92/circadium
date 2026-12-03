@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, Layers } from "lucide-react";
 import { BottomSheet } from "@/components/ui";
-import type { CategoryNode } from "@/utils/categoryUtils";
-import type { SmartView } from "@/utils/dateUtils";
+import type { CategoryNode } from "@circadium/shared/domain/categoryTree";
+import type { SmartView } from "@circadium/shared/domain/plannerStatus";
 import { SMART_VIEWS } from "../../_lib/smartViews";
 import type { Selection } from "../CategoryTreeNode";
 import {

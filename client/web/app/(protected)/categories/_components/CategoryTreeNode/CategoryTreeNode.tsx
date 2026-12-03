@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, GripVertical, Plus } from "lucide-react";
-import type { CategoryNode } from "@/utils/categoryUtils";
+import type { CategoryNode } from "@circadium/shared/domain/categoryTree";
 import {
   railRow,
   railRowActive,

@@ -424,6 +424,16 @@ export function getTreeBottomLayer(planner: Planner[], id: string): Planner[] {
   return bottomLayerOf(getTreeIndex(planner), id).slice();
 }
 
+// The bottom layer strictly under an item: a childless item has none. Use
+// this where the leaves are the things that get scheduled or logged under a
+// parent (the engine skips a childless recurring goal), and getTreeBottomLayer
+// where a childless item should stand for itself.
+export function getDescendantLeaves(planner: Planner[], id: string): Planner[] {
+  return bottomLayerOf(getTreeIndex(planner), id).filter(
+    (leaf) => leaf.id !== id,
+  );
+}
+
 // GET ALL IDs IN THE TREE
 export function getTaskTreeIds(planner: Planner[], id: string): string[] {
   const index = getTreeIndex(planner);

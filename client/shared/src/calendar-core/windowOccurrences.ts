@@ -1,6 +1,6 @@
-import { occurrenceKey } from "@circadium/shared/domain/planRecurrence";
-import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
-import { startOfDay } from "./dateUtils";
+import { startOfDay } from "date-fns";
+import { occurrenceKey } from "../domain/planRecurrence";
+import { dateTimeService } from "./dateTimeService";
 
 // Upcoming rule occurrences of a weekly category window: local dates matching
 // `day` at `startTime`, walking forward from `from`. Occurrences whose key is

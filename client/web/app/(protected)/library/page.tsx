@@ -44,13 +44,14 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   buildCategoryTree,
   getCategoryAndDescendants,
-} from "@/utils/categoryUtils";
-import { isInSmartView, type SmartView } from "@/utils/dateUtils";
+} from "@circadium/shared/domain/categoryTree";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   getGoalDurationProgress,
   getRolledUpRemainingDuration,
-} from "@/utils/plannerStatus";
+  isInSmartView,
+  type SmartView,
+} from "@circadium/shared/domain/plannerStatus";
 import type { Category } from "@/types/prisma";
 import { SMART_VIEWS } from "./_lib/smartViews";
 import {
@@ -66,7 +67,7 @@ import {
   deleteSubtrees,
   setColorOnSubtrees,
   setPriorityOnRoots,
-} from "@/utils/plannerBulkActions";
+} from "@circadium/shared/domain/plannerBulkActions";
 import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,

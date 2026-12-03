@@ -5,7 +5,7 @@ import {
   getGoalDurationProgress,
   getGoalLeafCounts,
   getNextScheduledForGoal,
-} from "@/utils/plannerStatus";
+} from "@circadium/shared/domain/plannerStatus";
 import type { DashboardGoal } from "./types";
 
 export function buildPriorityGoals(args: {

@@ -6,7 +6,7 @@ import {
   getTaskTreeIds,
 } from "@circadium/shared/domain/goalPageHandlers";
 import { toggleGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
-import { assignCategoryToSubtrees } from "@/utils/plannerBulkActions";
+import { assignCategoryToSubtrees } from "@circadium/shared/domain/plannerBulkActions";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { Planner, Category } from "@/types/prisma";
 

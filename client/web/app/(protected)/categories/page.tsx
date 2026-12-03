@@ -31,7 +31,7 @@ import {
   buildCategoryTree,
   compareCategoryNames,
   getCategoryAndDescendants,
-} from "@/utils/categoryUtils";
+} from "@circadium/shared/domain/categoryTree";
 import type { Category } from "@/types/prisma";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";

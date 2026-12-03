@@ -1,5 +1,5 @@
-import type { Planner } from "@/types/prisma";
-import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
+import type { Planner } from "../contracts";
+import { getTaskTreeIds } from "./goalPageHandlers";
 
 function collectTreeIds(
   planner: Planner[],

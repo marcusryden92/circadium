@@ -1,9 +1,9 @@
 import { format } from "date-fns";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
-import { startOfDay } from "./dateUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
+const { MS_PER_SECOND, MS_PER_MINUTE, SECONDS_PER_MINUTE, MINUTES_PER_HOUR } =
+  TIME_CONSTANTS;
 const HOURS_PER_DAY = 24;
 
 // Compact relative-age label: "12s", "5m", "3h", "2d". Capped at days.
@@ -13,7 +13,7 @@ export function ageLabel(createdAt: string | Date): string {
   const created =
     typeof createdAt === "string" ? new Date(createdAt) : createdAt;
   const ms = Date.now() - created.getTime();
-  const s = Math.max(0, Math.floor(ms / 1000));
+  const s = Math.max(0, Math.floor(ms / MS_PER_SECOND));
   if (s < SECONDS_PER_MINUTE) return `${s}s`;
   const m = Math.floor(s / SECONDS_PER_MINUTE);
   if (m < MINUTES_PER_HOUR) return `${m}m`;
@@ -56,7 +56,8 @@ export function relativeDayLabel(
   now: Date = new Date(),
 ): string | null {
   const diff = Math.round(
-    (startOfDay(date).getTime() - startOfDay(now).getTime()) /
+    (dateTimeService.startOfDay(date).getTime() -
+      dateTimeService.startOfDay(now).getTime()) /
       TIME_CONSTANTS.MS_PER_DAY,
   );
   if (diff === 0) return "Today";
@@ -88,10 +89,10 @@ export function greetingForHour(hour: number, name?: string | null): string {
 export function formatLastRun(iso: string | null): string {
   if (!iso) return "—";
   const deltaMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(deltaMs / 60_000);
+  const minutes = Math.floor(deltaMs / MS_PER_MINUTE);
   if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (minutes < MINUTES_PER_HOUR) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  if (hours < HOURS_PER_DAY) return `${hours}h ago`;
+  return `${Math.floor(hours / HOURS_PER_DAY)}d ago`;
 }
