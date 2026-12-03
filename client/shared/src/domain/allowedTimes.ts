@@ -1,5 +1,6 @@
 import type { Planner } from "../contracts";
 import { PlannerType } from "../contracts";
+import { hhmmToMinutes } from "../engine/utils/dateTimeService";
 
 // Allowed scheduling times: a task/goal row with non-null `allowedTimes` is
 // only dynamically placed on the given weekdays and/or inside the given
@@ -33,17 +34,12 @@ const MINUTES_PER_DAY = 24 * 60;
 const MINUTES_PER_WEEK = 7 * MINUTES_PER_DAY;
 const HHMM_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
 function rangeBoundsMinutes(
   range: AllowedTimeRange,
 ): { startMin: number; endMin: number } {
-  const startMin = toMinutes(range.startTime);
+  const startMin = hhmmToMinutes(range.startTime);
   let endMin =
-    range.endTime === "23:59" ? MINUTES_PER_DAY : toMinutes(range.endTime);
+    range.endTime === "23:59" ? MINUTES_PER_DAY : hhmmToMinutes(range.endTime);
   if (endMin <= startMin) endMin += MINUTES_PER_DAY;
   return { startMin, endMin };
 }
@@ -98,7 +94,7 @@ export function normalizeAllowedTimesSettings(
     const cleaned = parsed.ranges
       .filter(isValidRange)
       .map((r) => ({ startTime: r.startTime, endTime: r.endTime }))
-      .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
+      .sort((a, b) => hhmmToMinutes(a.startTime) - hhmmToMinutes(b.startTime));
     if (cleaned.length > 0) ranges = cleaned;
   }
 

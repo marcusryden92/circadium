@@ -2,7 +2,7 @@ import { SimpleEvent, Planner, PlannerType } from "@/types/prisma";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
-import { getPlannerAndCalendarForCompletedTask } from "@/utils/taskHelpers";
+import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
 import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { assert } from "./assert/assert";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";

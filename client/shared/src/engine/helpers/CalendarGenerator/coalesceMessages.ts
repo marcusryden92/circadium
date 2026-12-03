@@ -22,6 +22,7 @@ import {
 } from "../../../contracts";
 import { SchedulingFailure } from "../../models/SchedulingModels";
 import { SchedulingFailureReason } from "../../constants";
+import { dateTimeService } from "../../utils/dateTimeService";
 import { plannerIsCompleted as taskIsCompleted } from "../../../domain/plannerCompletion";
 import { plannerIdFromEventId } from "../../../domain/planRecurrence";
 import { resolveInheritedDeadline } from "../PrioritySorter/schedulingOrder";
@@ -499,7 +500,7 @@ function emitInsufficientTravelMessages(
 
     const start = new Date(te.start);
     const dayOfWeek = start.getDay();
-    const timeOfDay = formatTimeOfDay(start);
+    const timeOfDay = dateTimeService.formatTime(start);
 
     const id = insufficientTravelId({
       fromLocationId: te.fromLocationId,
@@ -595,12 +596,6 @@ function daysBetween(from: Date, to: Date): number {
   );
   const days = Math.round((toMidnight - fromMidnight) / (24 * 60 * 60 * 1000));
   return Math.max(1, days);
-}
-
-function formatTimeOfDay(date: Date): string {
-  const h = String(date.getHours()).padStart(2, "0");
-  const m = String(date.getMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
 }
 
 function numberFromContext(

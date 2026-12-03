@@ -139,9 +139,9 @@ export function useDashboardData(): DashboardData {
   );
 
   // Mirrors the past-window branch of getPlannerAndCalendarForCompletedTask
-  // in utils/taskHelpers.ts: stamps the originally-scheduled window (the
-  // uncompleted row is by definition past) and removes the calendar
-  // instance so the next regen leaves the slot free.
+  // (@circadium/shared/domain/goal-handlers/completeFromTile): stamps the
+  // originally-scheduled window (the uncompleted row is by definition past)
+  // and removes the calendar instance so the next regen leaves the slot free.
   const completeUncompleted = useCallback(
     (item: UncompletedItem) => {
       const startIso = item.scheduledStart.toISOString();
