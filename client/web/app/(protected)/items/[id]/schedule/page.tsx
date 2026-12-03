@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
-import { bucketEventsByDay, getDuration } from "@/utils/calendarUtils";
+import { bucketEventsByDay } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   plannerHasFlexibleRecurrence,
   plannerIdFromEventId,
@@ -100,7 +101,9 @@ export default function ItemSchedulePage() {
               {isGoalWithSubtasks ? e.title : item.title}
             </span>
             <span className={eventDuration}>
-              {formatDurationCompact(getDuration(e.start, e.end))}
+              {formatDurationCompact(
+                dateTimeService.getDuration(e.start, e.end),
+              )}
             </span>
           </div>
         ))}

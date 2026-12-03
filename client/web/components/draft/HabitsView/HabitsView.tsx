@@ -5,6 +5,7 @@ import {
   statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { statusLabel } from "@/components/draft/diffLabels";
 import type {
   DraftHabitBucketDiff,
   DraftHabitDiff,
@@ -38,7 +39,7 @@ function StatusBadgeFor({ status }: { status: DraftHabitDiff["status"] }) {
   if (status === "unchanged") return null;
   return (
     <span className={statusBadge[status]}>
-      {status === "added" ? "new" : status === "modified" ? "edit" : "gone"}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -88,7 +89,7 @@ function HabitEntry({
             <span className={metaCluster}>
               {item.status !== "unchanged" && (
                 <span className={statusBadge[item.status]}>
-                  {item.status === "added" ? "new" : "gone"}
+                  {statusLabel(item.status)}
                 </span>
               )}
             </span>

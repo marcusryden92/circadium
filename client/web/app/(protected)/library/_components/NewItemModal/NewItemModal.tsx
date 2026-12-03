@@ -17,7 +17,7 @@ import {
   useCalendarActions,
 } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { fallbackCalendarColor } from "@/utils/colorUtils";
+import { fallbackCalendarColor } from "@circadium/shared/domain/calendarColors";
 import { defaultReadyForType } from "@circadium/shared/domain/plannerReadiness";
 import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";

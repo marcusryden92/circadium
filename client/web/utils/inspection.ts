@@ -21,7 +21,8 @@ import type {
 } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { WeekDayType, TransportMode } from "@/types/prisma";
-import { weekdayToInt, normalizeWeekStartDay } from "@/utils/calendarUtils";
+import { weekdayToInt } from "@/utils/calendarUtils";
+import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
 
 // Snapshot impersonation (admin debugging). The target lives in
 // sessionStorage — per tab, cleared on exit — and is read ONCE per provider

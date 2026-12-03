@@ -13,6 +13,7 @@ import {
   statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -158,11 +159,7 @@ function CategoryHeader({
         )}
         {category.status !== "unchanged" && (
           <span className={statusBadge[category.status]}>
-            {category.status === "added"
-              ? "new"
-              : category.status === "modified"
-                ? "edit"
-                : "gone"}
+            {statusLabel(category.status)}
           </span>
         )}
       </span>
@@ -189,18 +186,12 @@ function WindowRow({ window }: { window: DiffWindow }) {
       <span className={metaCluster}>
         {window.status === "modified" && window.changedFields.length > 0 && (
           <span className={changedFieldsStyle}>
-            {window.changedFields
-              .map((f) => FIELD_LABELS[f] ?? f)
-              .join(", ")}
+            {formatChangedFields(window.changedFields, FIELD_LABELS)}
           </span>
         )}
         {window.status !== "unchanged" && (
           <span className={statusBadge[window.status]}>
-            {window.status === "added"
-              ? "new"
-              : window.status === "modified"
-                ? "edit"
-                : "gone"}
+            {statusLabel(window.status)}
           </span>
         )}
       </span>

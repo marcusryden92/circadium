@@ -172,8 +172,8 @@
   │   ├── draft/assistantEngine/        # anthropicClient.ts only: createBrowserAnthropicClient, the browser Anthropic client factory (the tool-use loop itself is in shared)
   │   ├── external-calendar/            # Imported-calendar web-side domain: deriveExternalBusyEvents (SimpleEvent-shaped busy blocks for the engine), locationExceptions (per-event location overrides); modeExceptions and isExternalEventBusy are in @circadium/shared/domain/external-calendar — fetching/parsing (ICS, Google, Microsoft Graph) lives on the Java API
   │   └── (loose helpers)               # analytics, badgeTone, calendarUtils, categoryUtils, colorUtils, dateUtils,
-  │                                     # engineTones, inspection, plannerStatus, recurringInstances, taskArrayUtils, taskHelpers,
-  │                                     # templateBuilderUtils, timeFormatting, windowOccurrences (upcoming category-window occurrences)
+  │                                     # engineTones, inspection, matchScore, plannerStatus, recurringInstances, taskArrayUtils, taskHelpers,
+  │                                     # timeFormatting, windowOccurrences (upcoming category-window occurrences)
   │
   ├── ../shared/src/                    # The @circadium/shared package (sibling of web/, shared with mobile). Import as @circadium/shared/<path under src>, never through a web-side wrapper
   │   ├── engine/                       # The scheduling engine — see deep-dive doc

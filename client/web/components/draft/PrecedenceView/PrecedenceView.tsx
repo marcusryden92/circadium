@@ -5,6 +5,7 @@ import {
   statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
 import type {
   DiffDependency,
   DiffPrecedenceState,
@@ -44,7 +45,7 @@ function StatusBadgeFor({ status }: { status: DiffQueue["status"] }) {
   if (status === "unchanged") return null;
   return (
     <span className={statusBadge[status]}>
-      {status === "added" ? "new" : status === "modified" ? "edit" : "gone"}
+      {statusLabel(status)}
     </span>
   );
 }
@@ -96,9 +97,10 @@ export function PrecedenceView({
             <span className={metaCluster}>
               {queue.changedFields.length > 0 && (
                 <span className={changedFieldsStyle}>
-                  {queue.changedFields
-                    .map((f) => CHANGED_FIELD_LABELS[f] ?? f)
-                    .join(", ")}
+                  {formatChangedFields(
+                    queue.changedFields,
+                    CHANGED_FIELD_LABELS,
+                  )}
                 </span>
               )}
               <StatusBadgeFor status={queue.status} />

@@ -30,10 +30,8 @@ import {
 } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
-import {
-  CALENDAR_LONG_PRESS_DELAY_MS,
-  getDuration,
-} from "@/utils/calendarUtils";
+import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   applyCompletedWindowEdit,
   applyEventResize,
@@ -458,7 +456,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
             decision.entityId,
             decision.occurrenceKey,
             span.start,
-            getDuration(span.start, span.end),
+            dateTimeService.getDuration(span.start, span.end),
           );
           return;
         }
@@ -470,7 +468,10 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
             templateTitle: decision.entityTitle,
             occurrenceKey: decision.occurrenceKey,
             newStart: span.start,
-            newDurationMinutes: getDuration(span.start, span.end),
+            newDurationMinutes: dateTimeService.getDuration(
+              span.start,
+              span.end,
+            ),
             revert: release,
           });
           return;

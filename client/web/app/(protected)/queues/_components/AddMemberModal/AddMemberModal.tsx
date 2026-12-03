@@ -15,6 +15,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { formatDurationCompact } from "@/utils/timeFormatting";
+import { matchScore } from "@/utils/matchScore";
 import { wouldCreateCycleAddingQueueMember } from "@circadium/shared/domain/precedence/findCycle";
 import {
   overlay,
@@ -29,18 +30,6 @@ import {
   itemDuration,
   emptyState,
 } from "./AddMemberModal.css";
-
-// SearchPalette's rank function, reused verbatim for consistent feel.
-function matchScore(haystack: string, needle: string): number {
-  const h = haystack.toLowerCase();
-  const n = needle.toLowerCase();
-  if (!n) return 0;
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  const idx = h.indexOf(n);
-  if (idx >= 0) return 60 - Math.min(idx, 40);
-  return 0;
-}
 
 type AddMemberModalProps = {
   open: boolean;

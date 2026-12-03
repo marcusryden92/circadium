@@ -10,7 +10,7 @@ import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
 } from "@circadium/shared/domain/planRecurrence";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import {
   overlay,
   modal,

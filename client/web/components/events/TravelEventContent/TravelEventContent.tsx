@@ -7,7 +7,7 @@ import { AlertTriangle, Car } from "lucide-react";
 // WALKING but the engine only emits a duration today.
 import { useLocations } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { formatTime } from "@/utils/calendarUtils";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
 import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import TravelEventPopover from "../TravelEventPopover";
@@ -158,11 +158,11 @@ const TravelEventContent: React.FC<TravelEventContentProps> = ({ event }) => {
         )}
         {showTime && (
           <span className={timeRow}>
-            <span>{formatTime(startTime)}</span>
+            <span>{timeFromDate(startTime)}</span>
             <span aria-hidden className={timeDash}>
               –
             </span>
-            <span>{formatTime(endTime)}</span>
+            <span>{timeFromDate(endTime)}</span>
           </span>
         )}
       </div>

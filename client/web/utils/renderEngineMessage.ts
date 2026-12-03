@@ -23,6 +23,7 @@ import type {
   EngineMessageTone,
 } from "@circadium/shared/engine/models/EngineMessage";
 import { SchedulingFailureReason } from "@circadium/shared/engine/constants";
+import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { buildCategoryEligibilityMap } from "@circadium/shared/engine/helpers/CalendarGenerator/buildCategoryEligibilityMap";
 import {
   type AllowedTimesSettings,
@@ -569,10 +570,8 @@ function largestWindowCategoryName(eligible: Category[]): string | null {
   let best: { name: string; minutes: number } | null = null;
   for (const category of eligible) {
     for (const window of category.timeSlots) {
-      const [sh, sm] = window.startTime.split(":").map(Number);
-      const [eh, em] = window.endTime.split(":").map(Number);
-      const startMin = sh * 60 + sm;
-      let endMin = eh * 60 + em;
+      const startMin = hhmmToMinutes(window.startTime);
+      let endMin = hhmmToMinutes(window.endTime);
       if (endMin <= startMin) endMin += 24 * 60;
       const minutes = endMin - startMin;
       if (!best || minutes > best.minutes) {

@@ -9,6 +9,7 @@ import {
   useResolvedCategoryColor,
 } from "@/components/ui";
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
+import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -180,7 +181,7 @@ function GoalSection({ goal, category, expanded, onToggle }: GoalSectionProps) {
         <span className={metaCluster}>
           {goal.status === "modified" && goal.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(goal.changedFields)}
+              {formatChangedFields(goal.changedFields, FIELD_LABELS)}
             </span>
           )}
           {goal.status !== "unchanged" && (
@@ -234,7 +235,7 @@ function TreeNode({
         <span className={metaCluster}>
           {node.status === "modified" && node.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(node.changedFields)}
+              {formatChangedFields(node.changedFields, FIELD_LABELS)}
             </span>
           )}
           {node.status !== "unchanged" && (
@@ -273,12 +274,6 @@ function TreeNode({
   );
 }
 
-function statusLabel(status: DiffNode["status"]): string {
-  if (status === "added") return "new";
-  if (status === "modified") return "edit";
-  return "gone";
-}
-
 // changedFields carries the draft contract's raw field names; the pane shows
 // plain words instead.
 const FIELD_LABELS: Record<string, string> = {
@@ -295,10 +290,6 @@ const FIELD_LABELS: Record<string, string> = {
   completed: "completed",
   linkedItemId: "linked item",
 };
-
-function formatChangedFields(fields: string[]): string {
-  return fields.map((f) => FIELD_LABELS[f] ?? f).join(", ");
-}
 
 function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;

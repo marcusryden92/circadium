@@ -11,12 +11,11 @@ import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 
 export type GraphSpan = { start: number; end: number };
 
 export const INDEPENDENT_LANE_KEY = "independent";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const ZOOM_MIN_PX_PER_DAY = 6;
 export const ZOOM_MAX_PX_PER_DAY = 960;
@@ -520,14 +519,15 @@ export function layoutGraph(
     maxEnd === Number.NEGATIVE_INFINITY ? null : maxEnd;
   if (minStart === Number.POSITIVE_INFINITY) {
     minStart = now;
-    maxEnd = now + 13 * DAY_MS;
+    maxEnd = now + 13 * TIME_CONSTANTS.MS_PER_DAY;
   }
   minStart = Math.min(minStart, now);
   maxEnd = Math.max(maxEnd, now);
-  const domainStart = minStart - DAY_MS;
-  const domainEnd = maxEnd + DAY_MS;
+  const domainStart = minStart - TIME_CONSTANTS.MS_PER_DAY;
+  const domainEnd = maxEnd + TIME_CONSTANTS.MS_PER_DAY;
 
-  const toX = (t: number) => ((t - domainStart) / DAY_MS) * pxPerDay;
+  const toX = (t: number) =>
+    ((t - domainStart) / TIME_CONSTANTS.MS_PER_DAY) * pxPerDay;
 
   const hasDock = lanes.some((lane) => lane.nodes.some((n) => !n.span));
   const dockX = hasDock ? toX(domainEnd) + M.dockGap : null;
@@ -709,7 +709,8 @@ export function buildGraphTicks(
   window?: { start: number; end: number },
 ): GraphTick[] {
   const { domainStart, domainEnd, pxPerDay } = layout;
-  const toX = (t: number) => ((t - domainStart) / DAY_MS) * pxPerDay;
+  const toX = (t: number) =>
+    ((t - domainStart) / TIME_CONSTANTS.MS_PER_DAY) * pxPerDay;
 
   const spacing: Record<GraphTickUnit, number> = {
     hour: pxPerDay / 24,
@@ -756,10 +757,17 @@ export function buildGraphTicks(
         (n) => n * spacing.hour >= TICK_LABEL_MIN_SPACING.hour,
       ) ?? null;
     const from = window
-      ? Math.max(domainStart, domainStart + (window.start / pxPerDay) * DAY_MS)
+      ? Math.max(
+          domainStart,
+          domainStart +
+            (window.start / pxPerDay) * TIME_CONSTANTS.MS_PER_DAY,
+        )
       : domainStart;
     const to = window
-      ? Math.min(domainEnd, domainStart + (window.end / pxPerDay) * DAY_MS)
+      ? Math.min(
+          domainEnd,
+          domainStart + (window.end / pxPerDay) * TIME_CONSTANTS.MS_PER_DAY,
+        )
       : domainEnd;
     let hourDay = startOfDay(new Date(from));
     for (

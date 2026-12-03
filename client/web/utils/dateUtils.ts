@@ -1,7 +1,6 @@
 import type { Planner } from "@/types/prisma";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
-
-const DAY_MS = 86400000;
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 
 export type SmartView =
   | "today"
@@ -40,7 +39,9 @@ export function isInSmartView(
     }
     case "this-week": {
       if (!item.deadline) return false;
-      const weekEnd = endOfDay(new Date(today.getTime() + 6 * DAY_MS));
+      const weekEnd = endOfDay(
+        new Date(today.getTime() + 6 * TIME_CONSTANTS.MS_PER_DAY),
+      );
       const dl = new Date(item.deadline);
       return dl >= today && dl <= weekEnd && !completedEnd;
     }
@@ -56,7 +57,7 @@ export function isInSmartView(
       return item.plannerType === "plan";
     case "done-7d": {
       if (!completedEnd) return false;
-      const cutoff = new Date(today.getTime() - 7 * DAY_MS);
+      const cutoff = new Date(today.getTime() - 7 * TIME_CONSTANTS.MS_PER_DAY);
       return new Date(completedEnd) >= cutoff;
     }
   }

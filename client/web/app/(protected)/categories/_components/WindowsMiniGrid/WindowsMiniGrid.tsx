@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import {
   wrap,
   scrollArea,

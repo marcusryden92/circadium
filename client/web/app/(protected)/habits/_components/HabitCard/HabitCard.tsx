@@ -13,7 +13,7 @@ import {
   categoryColor as resolveCategoryColor,
 } from "@/components/ui";
 import { progressTrack } from "@/lib/theme";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { AppDispatch } from "@circadium/shared/state/store";
 import type {

@@ -1,7 +1,9 @@
 import { Planner } from "@/types/prisma";
 import { SimpleEvent } from "@/types/prisma";
-import { getMinuteDifference } from "@circadium/shared/engine/utils/dateTimeService";
-import { floorMinutes } from "./calendarUtils";
+import {
+  dateTimeService,
+  getMinuteDifference,
+} from "@circadium/shared/engine/utils/dateTimeService";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { assert } from "./assert/assert";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
@@ -32,7 +34,7 @@ export function getPlannerAndCalendarForCompletedTask(
   const manuallyUpdatedTaskArray = planner.map((task) => {
     if (task.id === event.id) {
       // If completed is defined, set to null
-      if (taskIsCompleted(task)) {
+      if (plannerIsCompleted(task)) {
         return { ...task, completedStartTime: null, completedEndTime: null };
       }
 
@@ -57,7 +59,10 @@ export function getPlannerAndCalendarForCompletedTask(
           completedStartTime: startTime.toISOString(),
           completedEndTime: endTime.toISOString(),
         };
-      } else if (floorMinutes(currentTime) < floorMinutes(start)) {
+      } else if (
+        dateTimeService.floorToSeconds(currentTime) <
+        dateTimeService.floorToSeconds(start)
+      ) {
         const duration =
           task.duration || getMinuteDifference(new Date(start), new Date(end));
 
@@ -102,8 +107,4 @@ export function currentlyInEvent(event: SimpleEvent | TileEvent) {
   }
 
   return false;
-}
-
-export function taskIsCompleted(task: Planner) {
-  return plannerIsCompleted(task);
 }

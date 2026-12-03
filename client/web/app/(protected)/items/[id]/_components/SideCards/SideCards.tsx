@@ -37,6 +37,7 @@ import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/e
 import { wouldCreateCycleAddingNodeDependency } from "@circadium/shared/domain/precedence/findCycle";
 import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { PlannerDependency } from "@/types/prisma";
 import { useItem } from "../ItemContext";
 import {
@@ -106,11 +107,7 @@ export function NextOnCalendarCard() {
             </div>
             <div className={nextCardSub}>
               {next.title} ·{" "}
-              {Math.round(
-                (new Date(next.end).getTime() -
-                  new Date(next.start).getTime()) /
-                  60000,
-              )}
+              {dateTimeService.getDuration(next.start, next.end)}
               m
             </div>
           </>

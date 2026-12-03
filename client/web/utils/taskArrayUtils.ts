@@ -1,7 +1,6 @@
 import { Planner } from "@/types/prisma";
 import { getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
-import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 export function getTaskById(
   planner: Planner[],
@@ -9,21 +8,6 @@ export function getTaskById(
 ): Planner | undefined {
   return planner.find((task) => task.id === id); // Find and return the task with the matching id
 }
-
-export const handleDeleteTaskById = (
-  updatePlannerArray: (
-    planner: Planner[] | ((prev: Planner[]) => Planner[]),
-    label: string,
-    options?: { engineMode?: "inline" | "worker" },
-  ) => void,
-  taskId: string,
-  title?: string | null,
-) => {
-  updatePlannerArray(
-    (prevTasks) => prevTasks.filter((task) => task.id !== taskId), // Filter out the task with the matching id
-    historyMessages.item.delete(title),
-  );
-};
 
 export function totalSubtaskDuration(id: string, planner: Planner[]): number {
   // console.log(`Calculating duration for task ID: ${id}`);

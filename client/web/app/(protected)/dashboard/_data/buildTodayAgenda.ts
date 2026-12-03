@@ -8,6 +8,7 @@ import type {
 import { EventType } from "@/types/prisma";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { endOfDay, startOfDay } from "@/utils/dateUtils";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   isRecurrenceOccurrenceId,
@@ -67,7 +68,7 @@ export function buildTodayAgenda(args: {
     const end = new Date(event.end);
     const durationMinutes = Math.max(
       0,
-      Math.round((end.getTime() - start.getTime()) / 60000),
+      dateTimeService.getDuration(start, end),
     );
 
     // Walk the planner parent chain so subtasks/sub-goals inherit their
@@ -153,10 +154,8 @@ export function buildTodayAgenda(args: {
   const todayWeekday = now.getDay();
   for (const template of templates) {
     if (template.startDay !== todayWeekday) continue;
-    const [hours, minutes] = template.startTime.split(":").map(Number);
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) continue;
-    const start = new Date(now);
-    start.setHours(hours, minutes, 0, 0);
+    const start = dateTimeService.setTimeOnDate(now, template.startTime);
+    if (Number.isNaN(start.getTime())) continue;
     const end = new Date(start.getTime() + template.duration * 60000);
 
     items.push({

@@ -10,30 +10,19 @@ import {
   resolveTouchDropTarget,
   TouchDropTarget,
 } from "@/components/draggable/touchDropResolution";
+import {
+  AUTO_SCROLL_EDGE_PX,
+  getScrollParent,
+  speedForDistance,
+} from "@/components/draggable/autoScroll";
 
 const DRAG_THRESHOLD_PX = 8;
-const AUTO_SCROLL_EDGE_PX = 48;
-const AUTO_SCROLL_MAX_STEP_PX = 14;
 
 interface UseTouchDragReorderProps {
   taskId: string;
   taskTitle: string;
   parentId: string | null;
   onDragStart: () => void;
-}
-
-function getScrollParent(el: HTMLElement | null): HTMLElement | null {
-  let node = el?.parentElement ?? null;
-  while (node) {
-    const { overflowY } = window.getComputedStyle(node);
-    if (
-      (overflowY === "auto" || overflowY === "scroll") &&
-      node.scrollHeight > node.clientHeight
-    )
-      return node;
-    node = node.parentElement;
-  }
-  return document.scrollingElement as HTMLElement | null;
 }
 
 // Touch counterpart to the mouse drag in TaskItem/DraggableItem/TaskDivider.
@@ -263,11 +252,4 @@ export function useTouchDragReorder({
   }, []);
 
   return { onGripPointerDown, consumeDragClick };
-}
-
-function speedForDistance(distance: number): number {
-  const clamped = Math.min(Math.max(distance, 0), AUTO_SCROLL_EDGE_PX);
-  return Math.ceil(
-    (1 - clamped / AUTO_SCROLL_EDGE_PX) * AUTO_SCROLL_MAX_STEP_PX,
-  );
 }

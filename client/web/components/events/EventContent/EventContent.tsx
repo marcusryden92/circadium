@@ -7,7 +7,7 @@ import { useCalendarActions } from "@/context/CalendarProvider";
 import { usePlanner, useCalendarEvents } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { ConfirmModal } from "@/components/ui";
-import { floorMinutes } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import EventPopover from "../EventPopover";
 import EventWrapper from "../EventWrapper";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
@@ -147,7 +147,8 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
   const displayPostponeButton =
     !isCompleted &&
     !isPlanTile &&
-    floorMinutes(currentTime) > floorMinutes(startTime);
+    dateTimeService.floorToSeconds(currentTime) >
+      dateTimeService.floorToSeconds(startTime);
   // A moved one-off always means "just this one", so it skips the scope prompt
   // and goes straight to the plain delete confirm.
   const isMovedOneOff =

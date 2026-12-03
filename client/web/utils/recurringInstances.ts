@@ -2,7 +2,10 @@ import type { OccurrenceCompletion, Planner } from "@/types/prisma";
 import { enumerateRecurrencePeriods } from "@circadium/shared/domain/recurringPeriods";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { getTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
-import { SCHEDULING_CONFIG } from "@circadium/shared/engine/constants";
+import {
+  SCHEDULING_CONFIG,
+  TIME_CONSTANTS,
+} from "@circadium/shared/engine/constants";
 
 // Item-detail completion surface for flexibly recurring tasks/goals: the same
 // period model the engine and habit stats use, resolved against the occurrence
@@ -15,7 +18,6 @@ import { SCHEDULING_CONFIG } from "@circadium/shared/engine/constants";
 // How far ahead the list looks, matching the engine's recurrence horizon so it
 // surfaces exactly the upcoming occurrences the calendar already shows (parity)
 // — completing one ahead is valid here, clamped to now like the calendar tile.
-const DAY_MS = 86_400_000;
 export const INSTANCE_HORIZON_DAYS = SCHEDULING_CONFIG.RECURRENCE_HORIZON_DAYS;
 // Row cap shared by both completion surfaces (Schedule-tab list + goal modal)
 // so a click on one always resolves to a period the other also shows.
@@ -77,7 +79,9 @@ export function buildRecurringInstances(args: {
   }
 
   const until =
-    horizonDays > 0 ? new Date(now.getTime() + horizonDays * DAY_MS) : now;
+    horizonDays > 0
+      ? new Date(now.getTime() + horizonDays * TIME_CONSTANTS.MS_PER_DAY)
+      : now;
   const periods = enumerateRecurrencePeriods({ item, until });
 
   const instances: RecurringInstance[] = periods.map((period) => {

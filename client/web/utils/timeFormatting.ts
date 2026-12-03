@@ -1,4 +1,6 @@
 import { format } from "date-fns";
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
+import { startOfDay } from "./dateUtils";
 
 const SECONDS_PER_MINUTE = 60;
 const MINUTES_PER_HOUR = 60;
@@ -49,12 +51,9 @@ export function relativeDayLabel(
   date: Date,
   now: Date = new Date(),
 ): string | null {
-  const dayStart = new Date(date);
-  dayStart.setHours(0, 0, 0, 0);
-  const todayStart = new Date(now);
-  todayStart.setHours(0, 0, 0, 0);
   const diff = Math.round(
-    (dayStart.getTime() - todayStart.getTime()) / 86400000,
+    (startOfDay(date).getTime() - startOfDay(now).getTime()) /
+      TIME_CONSTANTS.MS_PER_DAY,
   );
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";

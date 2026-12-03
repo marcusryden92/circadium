@@ -6,6 +6,7 @@ import {
   type SimpleEvent,
 } from "@/types/prisma";
 import { parseModeExceptions } from "@circadium/shared/domain/external-calendar/modeExceptions";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { parseLocationExceptions } from "./locationExceptions";
 
 // Resolves which imported events actually block the engine: a BUSY source's
@@ -50,10 +51,7 @@ export function deriveExternalBusyEvents(
       title: event.title,
       start: event.start,
       end: event.end,
-      duration: Math.round(
-        (new Date(event.end).getTime() - new Date(event.start).getTime()) /
-          60000,
-      ),
+      duration: dateTimeService.getDuration(event.start, event.end),
       userId: event.userId,
       rrule: null,
       backgroundColor: "",

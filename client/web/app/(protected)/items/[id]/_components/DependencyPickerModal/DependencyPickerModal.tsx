@@ -12,6 +12,7 @@ import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { matchScore } from "@/utils/matchScore";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
@@ -37,18 +38,6 @@ import {
   itemReason,
   emptyState,
 } from "./DependencyPickerModal.css";
-
-// SearchPalette's rank function, reused for consistent feel.
-function matchScore(haystack: string, needle: string): number {
-  const h = haystack.toLowerCase();
-  const n = needle.toLowerCase();
-  if (!n) return 0;
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  const idx = h.indexOf(n);
-  if (idx >= 0) return 60 - Math.min(idx, 40);
-  return 0;
-}
 
 type CandidateRow = {
   planner: Planner;

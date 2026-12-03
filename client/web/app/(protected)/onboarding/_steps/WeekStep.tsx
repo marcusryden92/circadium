@@ -4,7 +4,7 @@ import { MapPin } from "lucide-react";
 import { Button, Switch, Combobox, TimePicker } from "@/components/ui";
 import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import { StepFrame } from "../_components/StepFrame";
 import {
   ALL_WEEK_DAYS,

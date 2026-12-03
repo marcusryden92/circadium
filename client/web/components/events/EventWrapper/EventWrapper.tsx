@@ -3,7 +3,7 @@ import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { Lock, Pin } from "lucide-react";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { formatTime } from "@/utils/calendarUtils";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { plannerHasAllowedTimes } from "@circadium/shared/domain/allowedTimes";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
@@ -193,11 +193,11 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
                 <title>Scheduling is time-constrained</title>
               </Lock>
             )}
-            <span>{formatTime(startTime)}</span>
+            <span>{timeFromDate(startTime)}</span>
             <span aria-hidden className={timeDash}>
               –
             </span>
-            <span>{formatTime(endTime)}</span>
+            <span>{timeFromDate(endTime)}</span>
           </span>
         )}
       </div>

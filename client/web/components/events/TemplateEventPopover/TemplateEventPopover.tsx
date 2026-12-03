@@ -15,7 +15,7 @@ import { applyTemplateOccurrenceRestore } from "@circadium/shared/calendar-core/
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
-import { timeOnDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { vars } from "@/lib/theme";
 import { CalendarPopover } from "../CalendarPopover";
@@ -141,7 +141,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
 
   const durationMinutes = Math.max(
     0,
-    Math.round((endTime.getTime() - startTime.getTime()) / 60000),
+    dateTimeService.getDuration(startTime, endTime),
   );
   const durationLabel = (() => {
     if (durationMinutes < 60) return `${durationMinutes}m`;
@@ -222,7 +222,10 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                   onChange: (next) => {
                     // The end stays fixed — a form start edit is the top-edge
                     // resize. An end at or before it wraps to the next morning.
-                    const newStart = timeOnDate(startTime, next);
+                    const newStart = dateTimeService.setTimeOnDate(
+                      startTime,
+                      next,
+                    );
                     if (newStart.getTime() === startTime.getTime()) return;
                     const newEnd =
                       endTime <= newStart
@@ -235,7 +238,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                   value: format(endTime, "HH:mm"),
                   onChange: (next) => {
                     // End at or before start wraps to the next morning.
-                    let newEnd = timeOnDate(startTime, next);
+                    let newEnd = dateTimeService.setTimeOnDate(startTime, next);
                     if (newEnd <= startTime) {
                       newEnd = addDays(newEnd, 1);
                     }

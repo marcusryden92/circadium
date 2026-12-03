@@ -8,7 +8,8 @@ import {
   occurrenceKeyFromEventId,
   plannerIdFromEventId,
 } from "@circadium/shared/domain/planRecurrence";
-import { getTimeFromDate } from "../templateBuilderUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 
 import { v4 as uuidv4 } from "uuid";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
@@ -47,7 +48,7 @@ export const handleTemplateEventCopy = (
       key !== null &&
       hasMovedException(source?.recurrenceExceptions ?? null, key);
     return moved
-      ? Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60))
+      ? dateTimeService.getDuration(startDate, endDate)
       : wallDuration(startDate, endDate);
   };
 
@@ -57,7 +58,7 @@ export const handleTemplateEventCopy = (
     title: event.title,
     id: uuidv4(),
     startDay: dayOfWeek(startDate),
-    startTime: getTimeFromDate(startDate),
+    startTime: timeFromDate(startDate),
     color: event.backgroundColor,
     locationId: (event.extendedProps?.locationId as string | null) ?? null,
     recurrenceExceptions: null,

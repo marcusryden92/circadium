@@ -5,7 +5,9 @@ import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth } from "date-fns";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { TimePicker } from "../TimePicker";
 import {
   wrap,
@@ -37,11 +39,6 @@ const WEEKDAY_LABELS_BY_INT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const GRID_CELLS = 42;
 const DEFAULT_TIME = "12:00";
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const toDatePart = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const toTimePart = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 // Values use the native input shapes ("YYYY-MM-DD" / "YYYY-MM-DDTHH:mm"),
 // parsed as LOCAL time — new Date("YYYY-MM-DD") would read as UTC midnight
@@ -101,7 +98,8 @@ export function DateTimePicker({
   const isDateOnly = mode === "date";
 
   const emit = (day: Date, time: string) => {
-    onChange(isDateOnly ? toDatePart(day) : `${toDatePart(day)}T${time}`);
+    const datePart = dateTimeService.getDayKey(day);
+    onChange(isDateOnly ? datePart : `${datePart}T${time}`);
   };
 
   const onOpenChange = (next: boolean) => {
@@ -111,13 +109,13 @@ export function DateTimePicker({
   };
 
   const pickDay = (day: Date) => {
-    emit(day, selected ? toTimePart(selected) : DEFAULT_TIME);
+    emit(day, selected ? timeFromDate(selected) : DEFAULT_TIME);
     if (isDateOnly) setOpen(false);
   };
 
   const pickNow = () => {
     const now = new Date();
-    emit(now, toTimePart(now));
+    emit(now, timeFromDate(now));
     setViewMonth(startOfMonth(now));
     if (isDateOnly) setOpen(false);
   };
@@ -231,7 +229,7 @@ export function DateTimePicker({
             </button>
             {!isDateOnly && (
               <TimePicker
-                value={selected ? toTimePart(selected) : ""}
+                value={selected ? timeFromDate(selected) : ""}
                 onChange={onTimeChange}
                 ariaLabel="Time"
               />

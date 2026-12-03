@@ -40,7 +40,7 @@ import {
   useEngineMessages,
 } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { getWeekFirstDate, shiftDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import OwnCalendar from "./_components/own/OwnCalendar";
 import { worstUnresolved } from "@/utils/engineTones";
 
@@ -164,21 +164,26 @@ export default function CalendarPage() {
       const target = new Date(iso);
       if (Number.isNaN(target.getTime())) return;
       setInitialDate(
-        isMobile ? target : getWeekFirstDate(weekStartDay, target),
+        isMobile
+          ? target
+          : dateTimeService.getWeekFirstDate(target, weekStartDay),
       );
       setMobileConsoleOpen(false);
     },
     [weekStartDay, isMobile],
   );
   const [initialDate, setInitialDate] = useState<Date>(() =>
-    getWeekFirstDate(weekStartDay, new Date()),
+    dateTimeService.getWeekFirstDate(new Date(), weekStartDay),
   );
   useEffect(() => {
     // Crossing the breakpoint re-anchors the window: to today on mobile (the
     // week start can put today outside a 3-day window), back to the week
     // start of whatever was in view on desktop.
     if (isMobile) setInitialDate(new Date());
-    else setInitialDate((d) => getWeekFirstDate(weekStartDay, d));
+    else
+      setInitialDate((d) =>
+        dateTimeService.getWeekFirstDate(d, weekStartDay),
+      );
   }, [isMobile, weekStartDay]);
   const [consoleCollapsed, setConsoleCollapsed] = useState(false);
   // Mobile has no docked engine column — the cog opens the console as a
@@ -267,14 +272,18 @@ export default function CalendarPage() {
   const alertTone = worstUnresolved(renderedMessages);
 
   const windowDays = isMobile ? 3 : 7;
-  const finalDate = shiftDate(initialDate, windowDays - 1);
+  const finalDate = dateTimeService.shiftDays(initialDate, windowDays - 1);
   const range = `${format(initialDate, "MMM d")} – ${format(finalDate, "MMM d")}`;
 
-  const goPrev = () => setInitialDate((d) => shiftDate(d, -windowDays));
-  const goNext = () => setInitialDate((d) => shiftDate(d, windowDays));
+  const goPrev = () =>
+    setInitialDate((d) => dateTimeService.shiftDays(d, -windowDays));
+  const goNext = () =>
+    setInitialDate((d) => dateTimeService.shiftDays(d, windowDays));
   const goToday = () =>
     setInitialDate(
-      isMobile ? new Date() : getWeekFirstDate(weekStartDay, new Date()),
+      isMobile
+        ? new Date()
+        : dateTimeService.getWeekFirstDate(new Date(), weekStartDay),
     );
 
   return (

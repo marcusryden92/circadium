@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import type { Category, CategoryTimeWindow } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import type { WorkInput } from "./weekTemplates";
 
 // Work hours are modelled as time windows on a "Work" category nested under the
@@ -13,11 +14,6 @@ const WORK_NAME = "Work";
 const PROFESSIONAL_COLOR = "#3b82f6";
 const END_OF_DAY = "23:59";
 
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
 // One window per picked day, split at midnight for the rare overnight shift so
 // every row stays within a single day (WeekStructureModal can't render an
 // overnight window; the "23:59" end mirrors the assistant's sentinel). The
@@ -27,8 +23,8 @@ function buildWorkWindows(
   categoryId: string,
   userId: string,
 ): CategoryTimeWindow[] {
-  const startMin = toMinutes(work.start);
-  const endMin = toMinutes(work.end);
+  const startMin = hhmmToMinutes(work.start);
+  const endMin = hhmmToMinutes(work.end);
   const windows: CategoryTimeWindow[] = [];
   for (const day of work.days) {
     if (endMin > startMin) {

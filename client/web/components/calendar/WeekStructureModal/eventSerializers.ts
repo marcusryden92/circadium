@@ -1,6 +1,6 @@
 import { EventType, type Category, type EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { shiftDate, setTimeOnDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import {
   startDayAsInt,
   windowRangeToDates,
@@ -37,8 +37,8 @@ export function templateToEvent(
   active: boolean,
 ): WeekGridEvent {
   const offset = (startDayAsInt(tpl) - weekStartDay + 7) % 7;
-  const baseDate = shiftDate(weekStart, offset);
-  const start = setTimeOnDate(baseDate, tpl.startTime);
+  const baseDate = dateTimeService.shiftDays(weekStart, offset);
+  const start = dateTimeService.setTimeOnDate(baseDate, tpl.startTime);
   const end = new Date(start);
   end.setMinutes(end.getMinutes() + tpl.duration);
   const color = tpl.color || TEMPLATE_PALETTE[0];

@@ -1,32 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import {
+  AUTO_SCROLL_EDGE_PX,
+  getScrollParent,
+  speedForDistance,
+} from "@/components/draggable/autoScroll";
 import type { CategoryDropTarget } from "./CategoryTreeNode";
 
 const DRAG_THRESHOLD_PX = 8;
-const AUTO_SCROLL_EDGE_PX = 48;
-const AUTO_SCROLL_MAX_STEP_PX = 14;
-
-function getScrollParent(el: HTMLElement | null): HTMLElement | null {
-  let node = el?.parentElement ?? null;
-  while (node) {
-    const { overflowY } = window.getComputedStyle(node);
-    if (
-      (overflowY === "auto" || overflowY === "scroll") &&
-      node.scrollHeight > node.clientHeight
-    )
-      return node;
-    node = node.parentElement;
-  }
-  return document.scrollingElement as HTMLElement | null;
-}
-
-function speedForDistance(distance: number): number {
-  const clamped = Math.min(Math.max(distance, 0), AUTO_SCROLL_EDGE_PX);
-  return Math.ceil(
-    (1 - clamped / AUTO_SCROLL_EDGE_PX) * AUTO_SCROLL_MAX_STEP_PX,
-  );
-}
 
 // The rail's one drag system, grip-initiated for mouse and touch alike (same
 // shape as the subtasks list's useTouchDragReorder): the grip captures the

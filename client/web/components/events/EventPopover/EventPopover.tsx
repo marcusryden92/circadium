@@ -20,7 +20,8 @@ import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
-import { timeOnDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 import {
   plannerIdFromEventId,
   planIsRecurring,
@@ -230,7 +231,7 @@ const EventPopover: React.FC<EventPopoverProps> = ({
 
   const durationMinutes = Math.max(
     0,
-    Math.round((endTime.getTime() - startTime.getTime()) / 60000),
+    dateTimeService.getDuration(startTime, endTime),
   );
   const durationLabel = (() => {
     if (durationMinutes < 60) return `${durationMinutes}m`;
@@ -355,7 +356,10 @@ const EventPopover: React.FC<EventPopoverProps> = ({
                   value: format(startTime, "HH:mm"),
                   onChange: onEditStartTime
                     ? (next) => {
-                        const newStart = timeOnDate(startTime, next);
+                        const newStart = dateTimeService.setTimeOnDate(
+                          startTime,
+                          next,
+                        );
                         if (newStart.getTime() === startTime.getTime()) return;
                         onEditStartTime(newStart);
                       }
@@ -366,9 +370,14 @@ const EventPopover: React.FC<EventPopoverProps> = ({
                   onChange: onEditEndTime
                     ? (next) => {
                         // End at or before start wraps to the next morning.
-                        let newEnd = timeOnDate(startTime, next);
+                        let newEnd = dateTimeService.setTimeOnDate(
+                          startTime,
+                          next,
+                        );
                         if (newEnd <= startTime) {
-                          newEnd = new Date(newEnd.getTime() + 24 * 60 * 60 * 1000);
+                          newEnd = new Date(
+                            newEnd.getTime() + TIME_CONSTANTS.MS_PER_DAY,
+                          );
                         }
                         if (newEnd.getTime() === endTime.getTime()) return;
                         onEditEndTime(newEnd);

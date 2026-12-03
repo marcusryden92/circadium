@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import type { EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 
 export const ALL_WEEK_DAYS: WeekDayIntegers[] = [0, 1, 2, 3, 4, 5, 6];
 export const WEEKDAYS: WeekDayIntegers[] = [1, 2, 3, 4, 5];
@@ -94,11 +95,6 @@ type RawBlock = {
   duration: number;
 };
 
-function toMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
 // Expands a daily [start, end) range into one block per day.
 //
 // A within-day range (end after start) becomes a single same-day block. When
@@ -118,8 +114,8 @@ export function expandDailyRange(
   end: string,
   allowOvernight: boolean = true,
 ): RawBlock[] {
-  const startMin = toMinutes(start);
-  const endMin = toMinutes(end);
+  const startMin = hhmmToMinutes(start);
+  const endMin = hhmmToMinutes(end);
   const blocks: RawBlock[] = [];
 
   for (const day of days) {

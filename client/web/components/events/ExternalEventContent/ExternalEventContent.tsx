@@ -2,7 +2,7 @@ import React, { useRef, useState, useLayoutEffect } from "react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { CalendarClock } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { formatTime } from "@/utils/calendarUtils";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
 import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import { borderWidth } from "@/lib/theme/scales";
@@ -98,11 +98,11 @@ const ExternalEventContent: React.FC<ExternalEventContentProps> = ({
         )}
         {showTime && (
           <span className={timeRow}>
-            <span>{formatTime(startTime)}</span>
+            <span>{timeFromDate(startTime)}</span>
             <span aria-hidden className={timeDash}>
               –
             </span>
-            <span>{formatTime(endTime)}</span>
+            <span>{timeFromDate(endTime)}</span>
           </span>
         )}
       </div>

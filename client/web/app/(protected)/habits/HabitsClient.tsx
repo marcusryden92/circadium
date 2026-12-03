@@ -18,7 +18,7 @@ import {
   categoryColor as resolveCategoryColor,
 } from "@/components/ui";
 import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
-import { normalizeWeekStartDay } from "@/utils/calendarUtils";
+import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
 import type { Habit, HabitBucket } from "@/types/prisma";
 import { HabitCard } from "./_components/HabitCard/HabitCard";
 import { NewHabitModal } from "./_components/NewHabitModal/NewHabitModal";

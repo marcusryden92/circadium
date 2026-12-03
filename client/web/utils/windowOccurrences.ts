@@ -1,4 +1,6 @@
 import { occurrenceKey } from "@circadium/shared/domain/planRecurrence";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
+import { startOfDay } from "./dateUtils";
 
 // Upcoming rule occurrences of a weekly category window: local dates matching
 // `day` at `startTime`, walking forward from `from`. Occurrences whose key is
@@ -10,19 +12,15 @@ export function upcomingWindowOccurrences(
   count: number,
   excludeKeys?: ReadonlySet<string>,
 ): Date[] {
-  const [hours, minutes] = window.startTime.split(":").map(Number);
-  if (isNaN(hours) || isNaN(minutes)) return [];
-
-  const cursor = new Date(from);
-  cursor.setHours(0, 0, 0, 0);
+  const cursor = startOfDay(from);
   const daysUntil = (window.day - cursor.getDay() + 7) % 7;
   cursor.setDate(cursor.getDate() + daysUntil);
 
   const occurrences: Date[] = [];
   const maxSteps = count + (excludeKeys?.size ?? 0) + 2;
   for (let step = 0; occurrences.length < count && step < maxSteps; step++) {
-    const start = new Date(cursor);
-    start.setHours(hours, minutes, 0, 0);
+    const start = dateTimeService.setTimeOnDate(cursor, window.startTime);
+    if (Number.isNaN(start.getTime())) return [];
     if (start >= from && !excludeKeys?.has(occurrenceKey(start))) {
       occurrences.push(start);
     }

@@ -2,9 +2,8 @@ import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { EventType, PlannerType } from "@/types/prisma";
 import { startOfDay } from "@/utils/dateUtils";
 import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 import type { UncompletedItem } from "./types";
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // Scheduled calendar events whose end is in the past AND whose underlying
 // planner isn't marked complete. Distinct from "overdue" (deadline-based) —
@@ -43,7 +42,10 @@ export function buildUncompletedItems(args: {
     const start = new Date(event.start);
     const daysAgo = Math.max(
       0,
-      Math.floor((dayStart.getTime() - startOfDay(end).getTime()) / MS_PER_DAY),
+      Math.floor(
+        (dayStart.getTime() - startOfDay(end).getTime()) /
+          TIME_CONSTANTS.MS_PER_DAY,
+      ),
     );
 
     const effectiveCategoryId = getEffectiveCategoryId(

@@ -9,7 +9,7 @@ import {
   useCalendarUserId,
   useCalendarActions,
 } from "@/context/CalendarProvider";
-import { getDuration } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   applyTemplateOccurrenceDelete,
   applyTemplateOccurrenceResize,
@@ -140,7 +140,10 @@ export function TileContent({
           const stub = templateEditStub(event.id, event.start, event.end);
           const decision = decideEdit(stub, "resize", getEditContext(), event.start);
           if (decision.action === "reject") return;
-          const newDurationMinutes = getDuration(newStart, newEnd);
+          const newDurationMinutes = dateTimeService.getDuration(
+            newStart,
+            newEnd,
+          );
           if (decision.action === "apply" && decision.scope === "single") {
             applyTemplateOccurrenceResize(
               updateTemplateArray,

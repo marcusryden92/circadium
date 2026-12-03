@@ -2,7 +2,8 @@
 
 import { FieldStack, TimePicker } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
-import { orderedWeekDays, intToWeekday } from "@/utils/calendarUtils";
+import { intToWeekday } from "@/utils/calendarUtils";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   AllowedTimeRange,

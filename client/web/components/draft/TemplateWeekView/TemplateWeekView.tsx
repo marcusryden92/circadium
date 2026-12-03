@@ -6,10 +6,15 @@ import {
   type DiffTemplate,
 } from "@circadium/shared/draft/diffDraftTemplates";
 import {
+  addMinutesToHHMM,
+  timeToMinutes,
+} from "@circadium/shared/calendar-core/timeWindow";
+import {
   row,
   statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -112,7 +117,7 @@ function TemplateRow({
         {template.status === "modified" &&
           template.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(template.changedFields)}
+              {formatChangedFields(template.changedFields, FIELD_LABELS)}
             </span>
           )}
         {template.status !== "unchanged" && (
@@ -132,18 +137,11 @@ function endOf(template: DiffTemplate): {
   end: string;
   crossesMidnight: boolean;
 } {
-  const [h, m] = template.startTime.split(":").map(Number);
-  const total = h * 60 + m + template.duration;
-  const end = total % (24 * 60);
-  const hh = String(Math.floor(end / 60)).padStart(2, "0");
-  const mm = String(end % 60).padStart(2, "0");
-  return { end: `${hh}:${mm}`, crossesMidnight: total >= 24 * 60 };
-}
-
-function statusLabel(status: DiffTemplate["status"]): string {
-  if (status === "added") return "new";
-  if (status === "modified") return "edit";
-  return "gone";
+  const total = timeToMinutes(template.startTime) + template.duration;
+  return {
+    end: addMinutesToHHMM(template.startTime, template.duration),
+    crossesMidnight: total >= 24 * 60,
+  };
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -153,10 +151,6 @@ const FIELD_LABELS: Record<string, string> = {
   locationId: "location",
   exceptions: "one-off occurrences",
 };
-
-function formatChangedFields(fields: string[]): string {
-  return fields.map((f) => FIELD_LABELS[f] ?? f).join(", ");
-}
 
 function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;

@@ -2,7 +2,7 @@
 
 import { format } from "date-fns";
 import { Clock } from "lucide-react";
-import { formatTime } from "@/utils/calendarUtils";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { whenRow, whenIcon } from "./PopoverWhen.css";
 
 interface PopoverWhenProps {
@@ -25,7 +25,7 @@ export function PopoverWhen({
     <div className={whenRow}>
       <Clock size={13} strokeWidth={2} aria-hidden className={whenIcon} />
       <span>
-        {datePart} · {formatTime(start)} – {formatTime(end)}
+        {datePart} · {timeFromDate(start)} – {timeFromDate(end)}
         {suffix ? ` · ${suffix}` : ""}
       </span>
     </div>
