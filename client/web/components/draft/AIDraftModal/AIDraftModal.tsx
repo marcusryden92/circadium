@@ -5,9 +5,9 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown } from "lucide-react";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { v4 as uuidv4 } from "uuid";
-import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   Button,
   Grain,
@@ -676,7 +676,7 @@ export function AIDraftModal({
             .map((w) => w.id),
         ),
         // Local date, not server UTC — deadlines are user-local decisions.
-        today: format(new Date(), "yyyy-MM-dd"),
+        today: dateTimeService.getDayKey(new Date()),
         intent,
         signal: controller.signal,
         onText: (delta) => {

@@ -24,12 +24,14 @@ import type {
   EngineMessageTone,
 } from "@circadium/shared/engine/models/EngineMessage";
 import { SchedulingFailureReason } from "@circadium/shared/engine/constants";
-import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { buildCategoryEligibilityMap } from "@circadium/shared/engine/helpers/CalendarGenerator/buildCategoryEligibilityMap";
 import {
   type AllowedTimesSettings,
   parseAllowedTimes,
+  rangeMinutes,
 } from "@circadium/shared/domain/allowedTimes";
+import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
+import { buildQueueCategoryByRootId } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { joinQuoted } from "@/utils/joinList";
@@ -527,33 +529,16 @@ function allowedTimesPhrase(sources: AllowedSource[]): string | null {
     .join(" and ");
 }
 
-// Mirrors the engine's category resolution: own parent-chain value first,
-// then the queue-lent category for categoryless root members
-// (applyQueueCategoryInheritance).
 function effectiveCategoryFor(
   planner: Planner,
   lookups: EngineMessageLookups,
 ): Category | null {
-  const seen = new Set<string>();
-  let current: Planner | undefined = planner;
-  let root: Planner = planner;
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    root = current;
-    if (current.categoryId) {
-      return lookups.categoryById.get(current.categoryId) ?? null;
-    }
-    current = current.parentId
-      ? lookups.plannerById.get(current.parentId)
-      : undefined;
-  }
-  for (const queue of lookups.queueById.values()) {
-    if (!queue.categoryId) continue;
-    if (queue.members?.some((m) => m.plannerId === root.id)) {
-      return lookups.categoryById.get(queue.categoryId) ?? null;
-    }
-  }
-  return null;
+  const categoryId = getEffectiveCategoryId(
+    [...lookups.plannerById.values()],
+    planner.id,
+    buildQueueCategoryByRootId([...lookups.queueById.values()]),
+  );
+  return categoryId ? (lookups.categoryById.get(categoryId) ?? null) : null;
 }
 
 // Window-bearing categories whose windows the planner may occupy — the
@@ -577,10 +562,7 @@ function largestWindowCategoryName(eligible: Category[]): string | null {
   let best: { name: string; minutes: number } | null = null;
   for (const category of eligible) {
     for (const window of category.timeSlots) {
-      const startMin = hhmmToMinutes(window.startTime);
-      let endMin = hhmmToMinutes(window.endTime);
-      if (endMin <= startMin) endMin += 24 * 60;
-      const minutes = endMin - startMin;
+      const minutes = rangeMinutes(window);
       if (!best || minutes > best.minutes) {
         best = { name: category.name, minutes };
       }

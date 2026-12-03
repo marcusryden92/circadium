@@ -202,6 +202,22 @@ describe("buildRecurringInstances", () => {
     expect(full.completedAt?.toISOString()).toBe("2026-01-03T10:00:00.000Z");
   });
 
+  // The engine never schedules a recurring goal with no subtasks, and habit
+  // stats give it no leaves; a row logged on the goal id must not complete it.
+  it("gives a goal with no subtasks no leaves", () => {
+    const goal = makePlanner("g", { plannerType: "goal" });
+
+    const instances = buildRecurringInstances({
+      item: goal,
+      planners: [goal],
+      completions: [comp("g", K(3), "2026-01-03T09:00:00.000Z")],
+      now: NOW,
+    });
+    const period = instances.find((i) => i.key === K(3))!;
+    expect(period.totalLeaves).toBe(0);
+    expect(period.status).toBe("missed");
+  });
+
   it("returns nothing for a non-recurring item", () => {
     const task = makePlanner("t", { recurrence: null });
     expect(

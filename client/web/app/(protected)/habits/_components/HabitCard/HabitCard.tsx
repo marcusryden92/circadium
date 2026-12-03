@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { progressTrack } from "@/lib/theme";
 import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { AppDispatch } from "@circadium/shared/state/store";
 import type {
@@ -98,7 +99,7 @@ export function HabitCard({
       .filter((p): p is Planner => !!p);
   }, [habitItems, planners, habit.id]);
 
-  const todayKey = format(new Date(), "yyyy-MM-dd");
+  const todayKey = dateTimeService.getDayKey(new Date());
   const weekDays = orderedWeekDays(weekStartDay);
   const weeks = useMemo(
     () => habitGridWeeks(stats.days, weekStartDay),
