@@ -15,7 +15,7 @@ const TEMPLATE_BORDER_DARKEN = 0.3;
 // YIQ luminance — perceived brightness from 0 to 255. Used to pick text color
 // contrast against a colored background, and to choose lighten vs. darken
 // when computing a derived stroke.
-export function perceivedBrightness(hex: string | undefined | null): number {
+function perceivedBrightness(hex: string | undefined | null): number {
   if (!hex) return 0;
   let s = hex.trim();
   if (s.startsWith("#")) s = s.slice(1);

@@ -2,10 +2,9 @@
 
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
-import { statusLabel } from "@/components/draft/diffLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
 import type {
   DraftHabitBucketDiff,
   DraftHabitDiff,
@@ -35,15 +34,6 @@ interface HabitsViewProps {
   titleById: ReadonlyMap<string, string>;
 }
 
-function StatusBadgeFor({ status }: { status: DraftHabitDiff["status"] }) {
-  if (status === "unchanged") return null;
-  return (
-    <span className={statusBadge[status]}>
-      {statusLabel(status)}
-    </span>
-  );
-}
-
 function HabitEntry({
   entry,
   titleById,
@@ -67,7 +57,7 @@ function HabitEntry({
               {entry.changedFields.join(", ")}
             </span>
           )}
-          <StatusBadgeFor status={entry.status} />
+          <DiffStatusBadge status={entry.status} />
         </span>
       </div>
       {entry.items.length === 0 ? (
@@ -87,11 +77,7 @@ function HabitEntry({
             </span>
             <span className={rowSpacer} />
             <span className={metaCluster}>
-              {item.status !== "unchanged" && (
-                <span className={statusBadge[item.status]}>
-                  {statusLabel(item.status)}
-                </span>
-              )}
+              <DiffStatusBadge status={item.status} />
             </span>
           </div>
         ))
@@ -119,7 +105,7 @@ function BucketHeading({ entry }: { entry: DraftHabitBucketDiff }) {
             {entry.changedFields.join(", ")}
           </span>
         )}
-        <StatusBadgeFor status={entry.status} />
+        <DiffStatusBadge status={entry.status} />
       </span>
     </div>
   );

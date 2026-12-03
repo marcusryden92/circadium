@@ -93,7 +93,7 @@ export function getPlannerAndCalendarForCompletedTask(
   return { manuallyUpdatedTaskArray, manuallyUpdatedCalendar };
 }
 
-export function currentlyInEvent(event: SimpleEvent | TileEvent) {
+function currentlyInEvent(event: SimpleEvent | TileEvent) {
   assert(event.start, "event.start missing from currentlyInEvent");
   assert(event.end, "event.end missing from currentlyInEvent");
 

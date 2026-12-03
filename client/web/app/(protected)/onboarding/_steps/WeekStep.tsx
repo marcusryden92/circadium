@@ -4,7 +4,10 @@ import { MapPin } from "lucide-react";
 import { Button, Switch, Combobox, TimePicker } from "@/components/ui";
 import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import {
+  orderedWeekDays,
+  WEEKDAY_LETTER_LABELS,
+} from "@circadium/shared/domain/weekdays";
 import { StepFrame } from "../_components/StepFrame";
 import {
   ALL_WEEK_DAYS,
@@ -27,10 +30,6 @@ import {
 } from "../onboarding.css";
 
 export type { WeekUIState } from "../_lib/weekTemplates";
-
-// Indexed by day integer (0=Sunday .. 6=Saturday); button order follows the
-// user's week-start preference.
-const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 type WeekStepProps = {
   stepIndex: number;
@@ -57,7 +56,7 @@ export function WeekStep({
   const weekStartDay = useWeekStartDay();
   const dayButtons = orderedWeekDays(weekStartDay).map((day) => ({
     day,
-    label: DAY_LETTERS[day],
+    label: WEEKDAY_LETTER_LABELS[day],
   }));
   const patch = (next: Partial<WeekUIState>) => onChange({ ...value, ...next });
 

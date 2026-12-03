@@ -30,7 +30,6 @@ import {
   getEffectiveCategoryId,
   getSubtasksById,
   getTaskTreeIds,
-  getTreeBottomLayer,
 } from "@circadium/shared/domain/goalPageHandlers";
 import {
   dependencyReadyBlockers,
@@ -39,9 +38,14 @@ import {
 import { setGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import type { Planner } from "@/types/prisma";
 import { DependencyGatePopover, type GateEntry } from "./DependencyGatePopover";
-import { getLeafDurationTotals } from "@/utils/plannerStatus";
+import {
+  getGoalLeafCounts,
+  getLeafDurationTotals,
+} from "@/utils/plannerStatus";
+import { joinWithAnd } from "@/utils/joinList";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
 import type { PlannerType } from "@/types/prisma";
 
@@ -127,7 +131,7 @@ export default function ItemDetailLayout({
     }
     return {
       totalDuration: item.duration,
-      completedDuration: item.completedEndTime ? item.duration : 0,
+      completedDuration: plannerCompletedEnd(item) ? item.duration : 0,
     };
   }, [item, planner]);
 
@@ -181,15 +185,13 @@ export default function ItemDetailLayout({
 
   // "Subtasks" in the item detail view refers to actionable (leaf) descendants —
   // intermediate branches aren't work you check off, so they don't count.
-  const leafSubtasks = useMemo(() => {
-    if (!item || item.plannerType !== "goal" || subtasks.length === 0)
-      return [];
-    return getTreeBottomLayer(planner, item.id);
-  }, [item, planner, subtasks.length]);
-  const totalSubtasks = leafSubtasks.length;
-  const completedSubtasks = leafSubtasks.filter(
-    (s) => s.completedEndTime,
-  ).length;
+  const { done: completedSubtasks, total: totalSubtasks } = useMemo(
+    () =>
+      item && item.plannerType === "goal"
+        ? getGoalLeafCounts(item, planner)
+        : { done: 0, total: 0 },
+    [item, planner],
+  );
   const pct =
     totalDuration > 0
       ? Math.round((completedDuration / totalDuration) * 100)
@@ -322,11 +324,12 @@ export default function ItemDetailLayout({
   // Block un-readying when the item already has completed work — either the
   // root itself or anything in its subtree.
   const hasCompletedActivity = (() => {
-    if (item.completedEndTime) return true;
+    if (plannerCompletedEnd(item)) return true;
     if (isGoal) {
       const treeIds = new Set(getTaskTreeIds(planner, item.id));
       return planner.some(
-        (p) => treeIds.has(p.id) && p.id !== item.id && !!p.completedEndTime,
+        (p) =>
+          treeIds.has(p.id) && p.id !== item.id && !!plannerCompletedEnd(p),
       );
     }
     return false;
@@ -339,11 +342,7 @@ export default function ItemDetailLayout({
     ) {
       const parts: string[] = [];
       if (!canMarkReady) {
-        parts.push(
-          readyBlockers.length === 1
-            ? `Needs ${readyBlockers[0]}.`
-            : `Needs ${readyBlockers.slice(0, -1).join(", ")} and ${readyBlockers[readyBlockers.length - 1]}.`,
-        );
+        parts.push(`Needs ${joinWithAnd(readyBlockers)}.`);
       }
       for (const entry of dependencyBlockerEntries) {
         parts.push(
@@ -386,7 +385,7 @@ export default function ItemDetailLayout({
     const ownBlockers = dependencyReadyBlockers(goal.id, dependencies, planner);
     if (missing.length > 0 || ownBlockers.length > 0) {
       const parts: string[] = [];
-      if (missing.length > 0) parts.push(`needs ${missing.join(" and ")}`);
+      if (missing.length > 0) parts.push(`needs ${joinWithAnd(missing)}`);
       if (ownBlockers.length > 0) {
         parts.push(
           `awaiting ${ownBlockers.map((b) => `"${b.endpoint.title || "Untitled"}"`).join(", ")}`,
@@ -406,9 +405,10 @@ export default function ItemDetailLayout({
   const applyUnreadyShortcut = (goal: Planner): string | null => {
     const treeIds = new Set(getTaskTreeIds(planner, goal.id));
     const hasCompleted =
-      !!goal.completedEndTime ||
+      !!plannerCompletedEnd(goal) ||
       planner.some(
-        (p) => treeIds.has(p.id) && p.id !== goal.id && !!p.completedEndTime,
+        (p) =>
+          treeIds.has(p.id) && p.id !== goal.id && !!plannerCompletedEnd(p),
       );
     if (hasCompleted) {
       return `"${goal.title || "Untitled"}" has completed work — cannot un-ready.`;

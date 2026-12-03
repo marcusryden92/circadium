@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { format } from "date-fns";
 import { Download, Eraser, Eye, Trash2 } from "lucide-react";
 import { Button, ConfirmModal, Loader, PageHeader } from "@/components/ui";
 import { useSession } from "@/lib/session/SessionProvider";
@@ -40,13 +41,7 @@ import {
 const formatDateTime = (iso: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return format(date, "MMM d, yyyy, HH:mm");
 };
 
 export default function AdminFeedbackPage() {

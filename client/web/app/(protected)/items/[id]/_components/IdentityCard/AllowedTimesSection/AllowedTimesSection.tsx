@@ -6,6 +6,7 @@ import { WEEKDAY_NAMES } from "@circadium/shared/engine/constants";
 import {
   WEEKDAY_SHORT_LABELS,
   orderedWeekDays,
+  WEEKDAY_LETTER_LABELS,
 } from "@circadium/shared/domain/weekdays";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
@@ -28,7 +29,6 @@ import {
   addButton,
 } from "./AllowedTimesSection.css";
 
-const DAY_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 const DEFAULT_RANGE: AllowedTimeRange = { startTime: "09:00", endTime: "17:00" };
 
@@ -142,7 +142,7 @@ export function AllowedTimesSection() {
                     aria-label={WEEKDAY_NAMES[day]}
                     onClick={() => toggleDay(day)}
                   >
-                    {DAY_LETTERS[day]}
+                    {WEEKDAY_LETTER_LABELS[day]}
                   </button>
                 );
               })}

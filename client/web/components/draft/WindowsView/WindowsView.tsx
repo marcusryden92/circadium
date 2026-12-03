@@ -11,10 +11,10 @@ import {
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
-import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -74,8 +74,14 @@ export function WindowsView({ diffed }: WindowsViewProps) {
   );
 }
 
-// Non-flag field changes rendered as the friendly changed-fields text; the
-// flags get their own chips with a changed highlight instead.
+// The flags get their own chips with a changed highlight, so they stay out
+// of the changed-fields text.
+const CATEGORY_FLAG_FIELDS: ReadonlySet<string> = new Set([
+  "useTimeWindows",
+  "isStrict",
+  "confineToOwnWindows",
+]);
+
 const CATEGORY_FIELD_LABELS: Record<string, string> = {
   name: "renamed",
   color: "color",
@@ -92,9 +98,9 @@ function CategoryHeader({
 }) {
   const color = useResolvedCategoryColor(category);
   const deleted = category.status === "deleted";
-  const changedNonFlagFields = category.changedFields
-    .map((f) => CATEGORY_FIELD_LABELS[f])
-    .filter((label): label is string => label !== undefined);
+  const changedNonFlagFields = category.changedFields.filter(
+    (f) => !CATEGORY_FLAG_FIELDS.has(f),
+  );
   const showParent =
     parentName !== null &&
     (category.status === "added" ||
@@ -145,14 +151,10 @@ function CategoryHeader({
       <span className={metaCluster}>
         {changedNonFlagFields.length > 0 && (
           <span className={changedFieldsStyle}>
-            {changedNonFlagFields.join(", ")}
+            {formatChangedFields(changedNonFlagFields, CATEGORY_FIELD_LABELS)}
           </span>
         )}
-        {category.status !== "unchanged" && (
-          <span className={statusBadge[category.status]}>
-            {statusLabel(category.status)}
-          </span>
-        )}
+        <DiffStatusBadge status={category.status} />
       </span>
     </div>
   );
@@ -180,11 +182,7 @@ function WindowRow({ window }: { window: DiffWindow }) {
             {formatChangedFields(window.changedFields, FIELD_LABELS)}
           </span>
         )}
-        {window.status !== "unchanged" && (
-          <span className={statusBadge[window.status]}>
-            {statusLabel(window.status)}
-          </span>
-        )}
+        <DiffStatusBadge status={window.status} />
       </span>
     </div>
   );

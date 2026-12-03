@@ -6,7 +6,6 @@ import { usePlanner } from "@/hooks/useCalendarData";
 import TaskItem from "./TaskItem";
 import TaskDivider from "@/components/draggable/TaskDivider";
 import { TaskListProps } from "@/lib/taskItem";
-import { getTaskById } from "@/utils/taskArrayUtils";
 import { getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
 import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
 import { Planner } from "@/types/prisma";
@@ -27,8 +26,7 @@ const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
       return;
     }
 
-    const thisTask = getTaskById(planner, id);
-    if (!thisTask) {
+    if (!planner.some((task) => task.id === id)) {
       setLoading(false);
       return;
     }

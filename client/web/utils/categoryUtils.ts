@@ -1,4 +1,5 @@
 import type { Category } from "@/types/prisma";
+import { groupByParent } from "@/utils/groupByParent";
 
 // Sibling order is alphabetical: categories carry no user-authored ordering
 // (the rail's drag is folder-like — nest/unnest only, no reordering), so name
@@ -11,21 +12,6 @@ export function compareCategoryNames(a: Category, b: Category): number {
   });
   if (byName !== 0) return byName;
   return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-}
-
-// Sibling groups keyed by parentId (null for top-level), each in display order.
-function groupByParent(categories: Category[]): Map<string | null, Category[]> {
-  const byParent = new Map<string | null, Category[]>();
-  for (const c of categories) {
-    const key = c.parentId ?? null;
-    const group = byParent.get(key);
-    if (group) group.push(c);
-    else byParent.set(key, [c]);
-  }
-  for (const group of byParent.values()) {
-    group.sort(compareCategoryNames);
-  }
-  return byParent;
 }
 
 export type IndentedCategory = Category & {
@@ -43,7 +29,7 @@ export function buildIndentedCategoryList(
   categories: Category[]
 ): IndentedCategory[] {
   const result: IndentedCategory[] = [];
-  const byParent = groupByParent(categories);
+  const byParent = groupByParent(categories, compareCategoryNames);
 
   const visit = (cat: Category, depth: number) => {
     // Determine sibling info for this node within its parent group
@@ -90,7 +76,7 @@ export function buildIndentedCategoryList(
 export type CategoryNode = Category & { children: CategoryNode[] };
 
 export function buildCategoryTree(categories: Category[]): CategoryNode[] {
-  const byParent = groupByParent(categories);
+  const byParent = groupByParent(categories, compareCategoryNames);
 
   const buildNode = (cat: Category): CategoryNode => {
     const children = (byParent.get(cat.id) || []).map(buildNode);
@@ -109,7 +95,7 @@ export function getCategoryAndDescendants(
   categories: Category[]
 ): string[] {
   const result: string[] = [categoryId];
-  const byParent = groupByParent(categories);
+  const byParent = groupByParent(categories, compareCategoryNames);
 
   const visit = (id: string) => {
     const children = byParent.get(id) || [];

@@ -2,14 +2,13 @@
 
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
-import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import type {
   DiffDependency,
   DiffPrecedenceState,
-  DiffQueue,
 } from "@circadium/shared/draft/diffDraftPrecedence";
 import {
   wrap,
@@ -40,15 +39,6 @@ const CHANGED_FIELD_LABELS: Record<string, string> = {
   category: "category",
   members: "members",
 };
-
-function StatusBadgeFor({ status }: { status: DiffQueue["status"] }) {
-  if (status === "unchanged") return null;
-  return (
-    <span className={statusBadge[status]}>
-      {statusLabel(status)}
-    </span>
-  );
-}
 
 export function PrecedenceView({
   diffed,
@@ -103,7 +93,7 @@ export function PrecedenceView({
                   )}
                 </span>
               )}
-              <StatusBadgeFor status={queue.status} />
+              <DiffStatusBadge status={queue.status} />
             </span>
           </div>
           {queue.members.map((member, i) => (
@@ -122,7 +112,7 @@ export function PrecedenceView({
               </span>
               <span className={rowSpacer} />
               <span className={metaCluster}>
-                <StatusBadgeFor status={member.status} />
+                <DiffStatusBadge status={member.status} />
               </span>
             </div>
           ))}
@@ -156,7 +146,7 @@ export function PrecedenceView({
               </span>
               <span className={rowSpacer} />
               <span className={metaCluster}>
-                <StatusBadgeFor status={d.status} />
+                <DiffStatusBadge status={d.status} />
               </span>
             </div>
           ))}

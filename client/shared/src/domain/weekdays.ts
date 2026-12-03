@@ -22,6 +22,17 @@ export const WEEKDAY_LONG_LABELS: readonly string[] = [
   "Saturday",
 ];
 
+// Single-letter weekday labels for day toggles, same indexing.
+export const WEEKDAY_LETTER_LABELS: readonly string[] = [
+  "S",
+  "M",
+  "T",
+  "W",
+  "T",
+  "F",
+  "S",
+];
+
 // Clamp an arbitrary number into a valid weekday (0=Sunday .. 6=Saturday),
 // defaulting to Monday for anything out of range or non-integral.
 export const normalizeWeekStartDay = (value: number): WeekDayIntegers =>

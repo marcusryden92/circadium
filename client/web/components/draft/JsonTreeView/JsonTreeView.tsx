@@ -10,7 +10,8 @@ import {
   useResolvedCategoryColor,
 } from "@/components/ui";
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
-import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   wrap,
@@ -18,7 +19,6 @@ import {
   nodeBlock,
   row,
   title as titleStyle,
-  statusBadge,
   metaCluster,
   duration as durationStyle,
   deadline as deadlineStyle,
@@ -186,11 +186,7 @@ function GoalSection({ goal, category, expanded, onToggle }: GoalSectionProps) {
               {formatChangedFields(goal.changedFields, FIELD_LABELS)}
             </span>
           )}
-          {goal.status !== "unchanged" && (
-            <span className={statusBadge[goal.status]}>
-              {statusLabel(goal.status)}
-            </span>
-          )}
+          <DiffStatusBadge status={goal.status} />
           {category && (
             <CategoryBadge color={categoryColor}>{category.name}</CategoryBadge>
           )}
@@ -240,11 +236,7 @@ function TreeNode({
               {formatChangedFields(node.changedFields, FIELD_LABELS)}
             </span>
           )}
-          {node.status !== "unchanged" && (
-            <span className={statusBadge[node.status]}>
-              {statusLabel(node.status)}
-            </span>
-          )}
+          <DiffStatusBadge status={node.status} />
           <span className={durationStyle}>
             {formatDurationWithZero(node.duration)}
           </span>
@@ -302,10 +294,5 @@ function formatDeadline(iso: string): string {
 function formatStarts(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return format(d, "MMM d, HH:mm");
 }

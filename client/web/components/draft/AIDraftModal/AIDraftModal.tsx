@@ -30,6 +30,7 @@ import {
 import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
+import { joinWithAnd } from "@/utils/joinList";
 import { JsonForestView } from "@/components/draft/JsonTreeView";
 import { TemplateWeekView } from "@/components/draft/TemplateWeekView";
 import { ChatPane } from "@/components/draft/ChatPane";
@@ -157,8 +158,7 @@ function formatDirtyDomains(
     habits ? "habits" : null,
     settings ? "scheduling settings" : null,
   ].filter((p): p is string => p !== null);
-  if (parts.length <= 1) return parts[0] ?? "plan";
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return joinWithAnd(parts) || "plan";
 }
 
 interface AIDraftModalProps {

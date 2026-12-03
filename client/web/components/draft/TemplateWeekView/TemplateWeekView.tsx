@@ -13,10 +13,10 @@ import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
-import { formatChangedFields, statusLabel } from "@/components/draft/diffLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -112,11 +112,7 @@ function TemplateRow({
               {formatChangedFields(template.changedFields, FIELD_LABELS)}
             </span>
           )}
-        {template.status !== "unchanged" && (
-          <span className={statusBadge[template.status]}>
-            {statusLabel(template.status)}
-          </span>
-        )}
+        <DiffStatusBadge status={template.status} />
         <span className={metaText}>{locationName}</span>
         <span className={metaSep}>·</span>
         <span className={metaText}>

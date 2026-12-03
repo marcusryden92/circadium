@@ -32,6 +32,7 @@ import {
 } from "@circadium/shared/domain/allowedTimes";
 import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { joinQuoted } from "@/utils/joinList";
 
 export type RenderedEngineMessage = {
   id: string;
@@ -188,7 +189,10 @@ export function renderEngineMessage(
         tag: "LATE",
         tone,
         title,
-        body: [`Scheduled ${scheduledLabel}.`, `Deadline was ${dueLabel}.`],
+        body: [
+          ...(scheduledLabel ? [`Scheduled ${scheduledLabel}.`] : []),
+          ...(dueLabel ? [`Deadline was ${dueLabel}.`] : []),
+        ],
         goToDate: payload.scheduledStart,
       };
     }
@@ -585,12 +589,6 @@ function largestWindowCategoryName(eligible: Category[]): string | null {
   return best?.name ?? null;
 }
 
-function joinQuoted(names: string[]): string {
-  const quoted = names.map((n) => `"${n}"`);
-  if (quoted.length <= 1) return quoted[0] ?? "";
-  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
-}
-
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -699,9 +697,10 @@ function unschedulableBody(reason: SchedulingFailureReason): string {
   }
 }
 
-function formatDateLabel(iso: string): string {
+// Null for a date that does not parse, so the caller leaves the sentence out.
+function formatDateLabel(iso: string): string | null {
   const date = new Date(iso);
-  return isValid(date) ? format(date, "MMM d") : "Invalid Date";
+  return isValid(date) ? format(date, "MMM d") : null;
 }
 
 function weekdayLabel(day: number): string {

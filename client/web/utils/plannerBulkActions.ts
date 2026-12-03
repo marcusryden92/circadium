@@ -1,7 +1,7 @@
 import type { Planner } from "@/types/prisma";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
 
-export function collectTreeIds(
+function collectTreeIds(
   planner: Planner[],
   rootIds: string[],
 ): Set<string> {

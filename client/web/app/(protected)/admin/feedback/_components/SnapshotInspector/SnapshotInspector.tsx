@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { groupByParent } from "@/utils/groupByParent";
 import {
   inspector,
   section,
@@ -201,19 +202,14 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
     [locations],
   );
 
-  const childrenByParent = useMemo(() => {
-    const map = new Map<string, SnapshotPlanner[]>();
-    for (const planner of planners) {
-      if (!planner.parentId) continue;
-      const list = map.get(planner.parentId) ?? [];
-      list.push(planner);
-      map.set(planner.parentId, list);
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    }
-    return map;
-  }, [planners]);
+  const childrenByParent = useMemo(
+    () =>
+      groupByParent(
+        planners,
+        (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
+      ),
+    [planners],
+  );
 
   const roots = useMemo(
     () =>
@@ -227,16 +223,10 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
     [planners],
   );
 
-  const categoryChildren = useMemo(() => {
-    const map = new Map<string | null, SnapshotCategory[]>();
-    for (const category of categories) {
-      const key = category.parentId ?? null;
-      const list = map.get(key) ?? [];
-      list.push(category);
-      map.set(key, list);
-    }
-    return map;
-  }, [categories]);
+  const categoryChildren = useMemo(
+    () => groupByParent(categories),
+    [categories],
+  );
 
   const templatesByDay = useMemo(() => {
     const map = new Map<string, SnapshotTemplate[]>();

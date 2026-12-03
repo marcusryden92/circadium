@@ -2,7 +2,7 @@ export type EngineTone = "fail" | "warn" | "info" | "done";
 
 // Severity rank: higher = more urgent. Used to fold a list of engine messages
 // into the single "worst" tone for header pills.
-export const TONE_SEVERITY: Record<EngineTone, number> = {
+const TONE_SEVERITY: Record<EngineTone, number> = {
   fail: 3,
   warn: 2,
   info: 1,

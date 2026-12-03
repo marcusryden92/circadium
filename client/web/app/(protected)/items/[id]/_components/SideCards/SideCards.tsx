@@ -39,6 +39,7 @@ import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { PlannerDependency } from "@/types/prisma";
+import { joinQuoted } from "@/utils/joinList";
 import { useItem } from "../ItemContext";
 import {
   card,
@@ -426,9 +427,6 @@ export function ConnectionsCard() {
   );
 }
 
-const joinTitles = (titles: string[]): string =>
-  titles.map((t) => `"${t}"`).join(", ");
-
 // Demote entry point: nest this top-level item as a subtask of another goal.
 // A rare structural action, so it rests as a single quiet row — picking the
 // target and confirming happen in one modal, whose body enumerates everything
@@ -540,26 +538,26 @@ export function NestIntoGoalCard() {
                 )}
                 {manifest.dependsOnTitles.length > 0 && (
                   <div>
-                    It keeps waiting for {joinTitles(manifest.dependsOnTitles)}
+                    It keeps waiting for {joinQuoted(manifest.dependsOnTitles)}
                     .
                   </div>
                 )}
                 {manifest.requiredByTitles.length > 0 && (
                   <div>
-                    {joinTitles(manifest.requiredByTitles)} still wait
+                    {joinQuoted(manifest.requiredByTitles)} still wait
                     {manifest.requiredByTitles.length === 1 ? "s" : ""} for it,
                     now as part of the new goal.
                   </div>
                 )}
                 {manifest.inboundHostTitles.length > 0 && (
                   <div>
-                    Links into it from {joinTitles(manifest.inboundHostTitles)}{" "}
+                    Links into it from {joinQuoted(manifest.inboundHostTitles)}{" "}
                     are removed.
                   </div>
                 )}
                 {manifest.outboundTargetTitles.length > 0 && (
                   <div>
-                    Its links to {joinTitles(manifest.outboundTargetTitles)}{" "}
+                    Its links to {joinQuoted(manifest.outboundTargetTitles)}{" "}
                     stay, but now run in the new goal&apos;s order.
                   </div>
                 )}

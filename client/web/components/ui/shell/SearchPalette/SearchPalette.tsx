@@ -78,7 +78,7 @@ function plannerSub(p: Planner): string {
     return `${type} · ${formatDurationWithZero(p.duration)}`;
   if (p.plannerType === "plan" && p.starts) {
     const d = new Date(p.starts);
-    return `${type} · ${isValid(d) ? format(d, "MMM d") : "Invalid Date"}`;
+    if (isValid(d)) return `${type} · ${format(d, "MMM d")}`;
   }
   return type;
 }
