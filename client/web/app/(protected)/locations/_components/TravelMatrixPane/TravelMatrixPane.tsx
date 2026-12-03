@@ -7,7 +7,7 @@ import type {
   SerializedLocation,
   SerializedTravelTime,
 } from "@circadium/shared/state/slices/schedulingSettingsSlice";
-import { hasCustomOverride, isTimeVarying } from "@/utils/locations";
+import { hasCustomOverride, isTimeVarying } from "@circadium/shared/domain/travelTime";
 import { TravelMatrix } from "../TravelMatrix";
 import {
   paneCard,

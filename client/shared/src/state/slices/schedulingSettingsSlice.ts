@@ -6,6 +6,10 @@ import {
   DEFAULT_LOCATION_GROUPING_SCORES,
   DEFAULT_LOCATION_GROUPING_PENALTIES,
 } from "../../engine/strategies/defaultStrategy";
+import {
+  getEffectiveTravelTime,
+  hasCustomOverride,
+} from "../../domain/travelTime";
 
 // Serializable format for Redux storage
 export type SerializedTravelTimeEntry = {
@@ -125,20 +129,14 @@ export function deriveTravelTimeMatrix(
     .filter((tt) => tt.transportMode === mode)
     // An unroutable pair is absent from the matrix (the engine's missing-pair
     // fallback applies) unless the user supplied their own values.
-    .filter(
-      (tt) =>
-        !tt.unroutable ||
-        tt.customRushHourMinutes !== null ||
-        tt.customRegularMinutes !== null ||
-        tt.customNightMinutes !== null,
-    )
+    .filter((tt) => !tt.unroutable || hasCustomOverride(tt))
     .map((tt) => ({
       key: `${tt.fromLocationId}->${tt.toLocationId}`,
       fromLocationId: tt.fromLocationId,
       toLocationId: tt.toLocationId,
-      rushHourMinutes: tt.customRushHourMinutes ?? tt.googleRushHourMinutes,
-      regularMinutes: tt.customRegularMinutes ?? tt.googleRegularMinutes,
-      nightMinutes: tt.customNightMinutes ?? tt.googleNightMinutes,
+      rushHourMinutes: getEffectiveTravelTime(tt, "rush"),
+      regularMinutes: getEffectiveTravelTime(tt, "regular"),
+      nightMinutes: getEffectiveTravelTime(tt, "night"),
     }));
 }
 

@@ -8,7 +8,7 @@ import { useCalendarActions } from "@/context/CalendarProvider";
 import { useLocations } from "@/hooks/useCalendarData";
 import * as locationActions from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import { hasCustomOverride } from "@/utils/locations";
+import { hasCustomOverride } from "@circadium/shared/domain/travelTime";
 import type { RootState } from "@circadium/shared/state/store";
 import {
   upsertLocation,

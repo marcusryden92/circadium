@@ -8,7 +8,7 @@ import {
   getEffectiveTravelTime,
   hasCustomOverride,
   isTimeVarying,
-} from "@/utils/locations";
+} from "@circadium/shared/domain/travelTime";
 import {
   matrixWrap,
   matrixTable,

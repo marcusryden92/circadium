@@ -1,13 +1,22 @@
-import type { TransportMode } from "@/types/prisma";
-import type { TravelTime } from "@/types/prisma";
-import type { SerializedTravelTime } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import type { TransportMode, TravelTime } from "../contracts";
 
-type AnyTravelTime = TravelTime | SerializedTravelTime;
+// The minute columns of a travel-time row. Structural so both the stored
+// TravelTime row and the store's serialized row satisfy it.
+type TravelMinutes = Pick<
+  TravelTime,
+  | "googleRushHourMinutes"
+  | "googleRegularMinutes"
+  | "googleNightMinutes"
+  | "customRushHourMinutes"
+  | "customRegularMinutes"
+  | "customNightMinutes"
+>;
 
 export type TravelPeriod = "rush" | "regular" | "night";
 
+// The user's own minutes win over Google's for that period.
 export function getEffectiveTravelTime(
-  travelTime: AnyTravelTime,
+  travelTime: TravelMinutes,
   period: TravelPeriod,
 ): number {
   switch (period) {
@@ -22,7 +31,7 @@ export function getEffectiveTravelTime(
   }
 }
 
-export function hasCustomOverride(travelTime: AnyTravelTime): boolean {
+export function hasCustomOverride(travelTime: TravelMinutes): boolean {
   return (
     travelTime.customRushHourMinutes !== null ||
     travelTime.customRegularMinutes !== null ||
@@ -30,7 +39,7 @@ export function hasCustomOverride(travelTime: AnyTravelTime): boolean {
   );
 }
 
-export const TIME_VARYING_MODES = new Set<TransportMode>([
+const TIME_VARYING_MODES = new Set<TransportMode>([
   "DRIVING",
   "TRANSIT",
 ]);

@@ -6,7 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Button, Input } from "@/components/ui";
 import type { TransportMode } from "@/types/prisma";
 import type { SerializedTravelTime } from "@circadium/shared/state/slices/schedulingSettingsSlice";
-import { isTimeVarying } from "@/utils/locations";
+import { isTimeVarying } from "@circadium/shared/domain/travelTime";
 import {
   overlay,
   modal,
