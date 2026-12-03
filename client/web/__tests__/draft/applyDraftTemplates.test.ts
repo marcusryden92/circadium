@@ -1,5 +1,5 @@
-import { applyDraftTemplates } from "@/utils/draft/applyDraftTemplates";
-import { templatesToDraft } from "@/utils/draft/draftTemplates";
+import { applyDraftTemplates } from "@circadium/shared/draft/applyDraftTemplates";
+import { templatesToDraft } from "@circadium/shared/draft/draftTemplates";
 import type { EventTemplate } from "@/types/prisma";
 
 const USER = "user-1";

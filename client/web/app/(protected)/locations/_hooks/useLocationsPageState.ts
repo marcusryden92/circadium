@@ -9,7 +9,7 @@ import { useLocations } from "@/hooks/useCalendarData";
 import * as locationActions from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import { hasCustomOverride } from "@/utils/locations";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import {
   upsertLocation,
   removeLocation,
@@ -18,7 +18,7 @@ import {
   removeTravelTimesByLocationId,
   setDefaultTransportMode,
   type SerializedLocation,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { TransportMode } from "@/types/prisma";
 import type { EditLocationDraft } from "../_components/EditLocationModal";
 import { SUCCESS_MESSAGE_MS } from "../_constants";

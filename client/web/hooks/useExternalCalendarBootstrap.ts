@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   hydrateExternalCalendar,
   applyExternalRefresh,
   upsertExternalSource,
-} from "@/redux/slices/externalCalendarSlice";
+} from "@circadium/shared/state/slices/externalCalendarSlice";
 import {
   fetchExternalCalendarData,
   refreshExternalCalendarSource,

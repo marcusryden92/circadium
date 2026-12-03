@@ -20,8 +20,8 @@ import {
 import {
   upsertHabitBucket,
   removeHabitBucket,
-} from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+} from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { HabitBucket } from "@/types/prisma";
 import {
   overlay,

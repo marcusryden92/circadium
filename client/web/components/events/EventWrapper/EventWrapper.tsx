@@ -4,12 +4,12 @@ import { Lock, Pin } from "lucide-react";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
-import { plannerIdFromEventId } from "@/utils/planRecurrence";
-import { plannerHasAllowedTimes } from "@/utils/allowedTimes";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
+import { plannerHasAllowedTimes } from "@circadium/shared/domain/allowedTimes";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
 import { colorMixAlpha } from "@/lib/theme";
 import { computeTemplateBorder } from "@/utils/colorUtils";
-import { getEventTier } from "@/utils/eventTier";
+import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import {
   TRESPASS_BORDER_COLOR,
   TRESPASS_BORDER_WIDTH,

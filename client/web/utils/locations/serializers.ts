@@ -2,7 +2,7 @@ import type { Location, TravelTime } from "@/types/prisma";
 import type {
   SerializedLocation,
   SerializedTravelTime,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 
 export function serializeLocation(loc: Location): SerializedLocation {
   return {

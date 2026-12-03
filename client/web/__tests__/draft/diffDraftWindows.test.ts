@@ -2,12 +2,12 @@ import {
   countWindowChanges,
   diffDraftWindows,
   groupWindowsByCategory,
-} from "@/utils/draft/diffDraftWindows";
+} from "@circadium/shared/draft/diffDraftWindows";
 import type {
   DraftCategoryRecord,
   DraftTimeWindow,
   DraftWindowsState,
-} from "@/utils/draft/draftWindows";
+} from "@circadium/shared/draft/draftWindows";
 
 function window(overrides: Partial<DraftTimeWindow> = {}): DraftTimeWindow {
   return {

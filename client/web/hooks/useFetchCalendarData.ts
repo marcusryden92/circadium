@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
-import { AppDispatch } from "@/redux/store";
-import { markCalendarLoaded } from "@/redux/slices/calendarSourceSlice";
+import { AppDispatch } from "@circadium/shared/state/store";
+import { markCalendarLoaded } from "@circadium/shared/state/slices/calendarSourceSlice";
 import {
   hydrateSchedulingPreferences,
   hydrateSyncSnapshot,

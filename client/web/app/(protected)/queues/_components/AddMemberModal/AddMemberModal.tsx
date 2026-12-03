@@ -12,10 +12,10 @@ import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { isValidPrecedenceEndpoint } from "@/utils/precedence/endpoints";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { formatDurationCompact } from "@/utils/timeFormatting";
-import { wouldCreateCycleAddingQueueMember } from "@/utils/precedence/findCycle";
+import { wouldCreateCycleAddingQueueMember } from "@circadium/shared/domain/precedence/findCycle";
 import {
   overlay,
   dialog,

@@ -7,10 +7,10 @@ import type {
   SimpleEvent,
 } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { plannerIdFromEventId } from "@/utils/planRecurrence";
-import { isCompletedSegmentEventId } from "@/utils/taskSplitting";
-import { sortQueueMembers } from "@/utils/queue-handlers/mutateQueueMembers";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
+import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
+import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 
 export type GraphSpan = { start: number; end: number };
 

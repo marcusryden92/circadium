@@ -9,7 +9,7 @@ import { useLocations } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
-import { getEventTier } from "@/utils/eventTier";
+import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import TravelEventPopover from "../TravelEventPopover";
 import {
   tile,

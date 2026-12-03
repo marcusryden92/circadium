@@ -17,7 +17,7 @@ import {
   useTravelEvents,
   useLocations,
 } from "@/hooks/useCalendarData";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import {
   formatLongDate,
   greetingForHour,

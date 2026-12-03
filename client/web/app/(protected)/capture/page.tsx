@@ -39,11 +39,11 @@ import {
 import { listRow } from "@/lib/theme";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { deleteGoal } from "@/utils/goalPageHandlers";
-import { demoteRootIntoGoal } from "@/utils/goal-handlers/demoteRootIntoGoal";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
+import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
+import { demoteRootIntoGoal } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import { isUnprocessed } from "@/utils/plannerStatus";
-import { historyMessages } from "@/utils/historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { ageLabel } from "@/utils/timeFormatting";
 import type { Planner, Category } from "@/types/prisma";
 import { CategoryPicker } from "./_components/CategoryPicker";

@@ -25,7 +25,7 @@ import {
   useCategories,
   useLocations,
 } from "@/hooks/useCalendarData";
-import { getRootParentId } from "@/utils/goalPageHandlers";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Planner, Category, Location } from "@/types/prisma";
 import { Input, Kbd } from "@/components/ui";

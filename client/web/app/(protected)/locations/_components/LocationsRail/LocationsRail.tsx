@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { MapPin, Plus } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useCategories } from "@/hooks/useCalendarData";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { MAX_LOCATIONS } from "../../_constants";
 import {
   rail,

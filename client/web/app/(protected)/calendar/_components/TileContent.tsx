@@ -13,7 +13,7 @@ import { getDuration } from "@/utils/calendarUtils";
 import {
   applyTemplateOccurrenceDelete,
   applyTemplateOccurrenceResize,
-} from "@/utils/calendarEventHandlers";
+} from "@circadium/shared/calendar-core/eventHandlers";
 import {
   handleTemplateEventCopy,
   handleTemplateEventEdit,

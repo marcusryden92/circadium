@@ -20,10 +20,10 @@ import {
 import {
   getEffectiveCategoryId,
   getRootParentId,
-} from "@/utils/goalPageHandlers";
-import { wouldCreateCycleAddingDependency } from "@/utils/precedence/findCycle";
-import { describeCycle } from "@/utils/precedence/describeCycle";
-import type { PrecedenceEdge } from "@/utils/precedence/types";
+} from "@circadium/shared/domain/goalPageHandlers";
+import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
+import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import type { PrecedenceEdge } from "@circadium/shared/domain/precedence/types";
 import { formatDurationCompact } from "@/utils/timeFormatting";
 import {
   useCanvasGestures,

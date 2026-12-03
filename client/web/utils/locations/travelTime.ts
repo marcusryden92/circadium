@@ -1,6 +1,6 @@
 import type { TransportMode } from "@/types/prisma";
 import type { TravelTime } from "@/types/prisma";
-import type { SerializedTravelTime } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedTravelTime } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 
 type AnyTravelTime = TravelTime | SerializedTravelTime;
 

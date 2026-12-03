@@ -13,7 +13,7 @@ import {
 import { NAV_ITEMS } from "@/components/ui/shell/nav";
 import { space, vars, interactiveTransition } from "@/lib/theme";
 import { useSelector } from "react-redux";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import { useFlashValue } from "@/hooks/useFlashAnimation";
 import {
   useCalendarActions,
@@ -31,14 +31,14 @@ import {
   getSubtasksById,
   getTaskTreeIds,
   getTreeBottomLayer,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import {
   dependencyReadyBlockers,
   readyDependents,
-} from "@/utils/precedence/readinessBlockers";
-import { setGoalIsReady } from "@/utils/goal-handlers/toggleGoalIsReady";
-import { historyMessages } from "@/utils/historyMessages";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/precedence/readinessBlockers";
+import { setGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import type { Planner } from "@/types/prisma";
 import { DependencyGatePopover, type GateEntry } from "./DependencyGatePopover";
 import {

@@ -11,7 +11,7 @@ import {
 } from "react";
 import { AiMode } from "@/types/prisma";
 import { updateAiMode, updateAiModel } from "@/lib/api/profile";
-import { resolveAiModel, type AiModelId } from "@/lib/aiModels";
+import { resolveAiModel, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
 import {
   clearAiKey,
   getAiKeyHint,

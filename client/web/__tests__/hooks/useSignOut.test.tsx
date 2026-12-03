@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { useSignOut } from "@/hooks/useSignOut";
 import { ApiError } from "@/lib/api/client";
 import { signOut } from "@/lib/session/signOut";
-import { pushToast } from "@/redux/slices/toastSlice";
+import { pushToast } from "@circadium/shared/state/slices/toastSlice";
 
 jest.mock("react-redux", () => ({ useDispatch: jest.fn() }));
 jest.mock("../../lib/session/signOut", () => ({ signOut: jest.fn() }));

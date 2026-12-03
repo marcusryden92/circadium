@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
-import { moveToEdge, moveToMiddle } from "@/utils/goal-handlers/moveItem";
+import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
 import {
   resolveTouchDropTarget,
   TouchDropTarget,

@@ -183,7 +183,7 @@ export const URGENCY_CONFIG = {
 } as const;
 
 // NOTE: Strategy weights and scoring configs have been moved to:
-// utils/calendar-generation/strategies/defaultStrategy.ts
+// engine/strategies/defaultStrategy.ts
 // This allows for future user customization of strategy parameters.
 
 /**

@@ -16,7 +16,7 @@ import DragBox from "@/components/draggable/DragBox";
 import { ReorderRefusalBanner } from "@/components/draggable/ReorderRefusalBanner";
 import { TouchDropTarget } from "@/components/draggable/touchDropResolution";
 import { useQueues, useDependencies } from "@/hooks/useCalendarData";
-import type { MovePrecedenceGuard } from "@/utils/goal-handlers/moveItem";
+import type { MovePrecedenceGuard } from "@circadium/shared/domain/goal-handlers/moveItem";
 
 type ClickedItem = {
   taskId: string;

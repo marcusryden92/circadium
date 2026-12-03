@@ -11,7 +11,7 @@ import {
   splitCompletedMinutes,
   splitMaxIsUnlimited,
   type TaskSplittingSettings,
-} from "@/utils/taskSplitting";
+} from "@circadium/shared/domain/taskSplitting";
 import { useItem } from "../../ItemContext";
 import { RuleRow } from "../RuleRow";
 

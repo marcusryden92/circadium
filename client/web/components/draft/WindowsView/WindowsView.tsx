@@ -7,7 +7,7 @@ import {
   type DiffCategoryRecord,
   type DiffWindow,
   type DiffWindowsState,
-} from "@/utils/draft/diffDraftWindows";
+} from "@circadium/shared/draft/diffDraftWindows";
 import {
   row,
   statusBadge,

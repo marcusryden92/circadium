@@ -7,10 +7,10 @@ import {
   setBufferTimeMinutes as setBufferTimeMinutesAction,
   setLocationGroupingPenalties,
   setStrategyWeights,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { DEFAULT_LOCATION_GROUPING_PENALTIES } from "@circadium/shared/engine/strategies/defaultStrategy";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   engineControls,
   engineControlsTitle,

@@ -2,11 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   undoCalendarState,
   redoCalendarState,
-} from "@/redux/thunks/calendarThunks";
+} from "@circadium/shared/state/thunks/calendarThunks";
 
 // The global keyboard shortcut for undo/redo over the source arrays. The
 // buttons (UndoRedoControls) dispatch the same thunks off the store.

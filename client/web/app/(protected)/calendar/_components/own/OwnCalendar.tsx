@@ -42,7 +42,7 @@ import {
   applyTemplateOccurrenceMove,
   applyTemplateOccurrenceResize,
   createPlanFromSelection,
-} from "@/utils/calendarEventHandlers";
+} from "@circadium/shared/calendar-core/eventHandlers";
 import {
   tileEventFromCalendarEvent,
   type TileEvent,

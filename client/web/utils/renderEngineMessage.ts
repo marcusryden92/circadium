@@ -17,7 +17,7 @@ import type {
   EngineMessage,
   Queue,
 } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type {
   EngineMessagePayload,
   EngineMessageTone,
@@ -27,7 +27,7 @@ import { buildCategoryEligibilityMap } from "@circadium/shared/engine/helpers/Ca
 import {
   type AllowedTimesSettings,
   parseAllowedTimes,
-} from "./allowedTimes";
+} from "@circadium/shared/domain/allowedTimes";
 
 export type RenderedEngineMessage = {
   id: string;

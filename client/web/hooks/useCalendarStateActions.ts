@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { AppDispatch } from "@/redux/store";
+import { AppDispatch } from "@circadium/shared/state/store";
 
 import {
   Planner,
@@ -11,7 +11,7 @@ import {
   Queue,
   PlannerDependency,
 } from "@/types/prisma";
-import { updateAllCalendarStates } from "@/redux/thunks/calendarThunks";
+import { updateAllCalendarStates } from "@circadium/shared/state/thunks/calendarThunks";
 
 export type CalendarUpdateOptions = {
   engineMode?: "inline" | "worker";
@@ -26,7 +26,7 @@ export type CalendarUpdateOptions = {
 // The label parameter is deliberately REQUIRED on the domain setters: every
 // edit surface names its own change ("the code tells us at the UX location"),
 // and the compiler finds any new call site that forgets. Labels surface as
-// `Undid/Redid "<label>"` toasts — build them from utils/historyMessages.
+// `Undid/Redid "<label>"` toasts — build them from @circadium/shared/domain/historyMessages.
 export default function useCalendarStateActions(dispatch: AppDispatch) {
   const updatePlannerArray = useCallback(
     (

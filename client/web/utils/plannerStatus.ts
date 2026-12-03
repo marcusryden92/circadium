@@ -1,7 +1,7 @@
 import type { Planner, SimpleEvent } from "@/types/prisma";
 import { EventType } from "@/types/prisma";
 import { startOfDay } from "@/utils/dateUtils";
-import { plannerCompletedEnd } from "@/utils/plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 
 /**
  * Items needing triage in the capture queue: top-level, not completed, not

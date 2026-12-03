@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import { Save } from "lucide-react";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
 import { circle } from "./SaveIndicator.css";
 

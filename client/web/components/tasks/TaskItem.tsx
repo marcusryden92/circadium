@@ -16,12 +16,12 @@ import TaskListWrapper from "./task-item-subcomponents/TaskListWrapper";
 import TaskHeader from "./task-item-subcomponents/TaskHeader";
 import DraggableItem from "@/components/draggable/DraggableItem";
 
-import { getRootParentId, getSubtasksById } from "@/utils/goalPageHandlers";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
-import { toggleSubtaskCompletion } from "@/utils/goal-handlers/subtaskCompletion";
-import { historyMessages } from "@/utils/historyMessages";
-import { moveToEdge, moveToMiddle } from "@/utils/goal-handlers/moveItem";
-import { sortSiblings } from "@/utils/goal-handlers/sortOrderKeys";
+import { getRootParentId, getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { toggleSubtaskCompletion } from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
+import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import useClickOutside from "@/hooks/useClickOutside";

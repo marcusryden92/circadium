@@ -4,10 +4,10 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Caption, Input, TypeBadge } from "@/components/ui";
-import { parsePlanRecurrence } from "@/utils/planRecurrence";
+import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { addHabitItem } from "@/lib/api/habits";
-import { upsertHabitItem } from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+import { upsertHabitItem } from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { Habit, HabitItem, Planner } from "@/types/prisma";
 import {
   overlay,

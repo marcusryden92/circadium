@@ -22,8 +22,8 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
-import type { RootState } from "@/redux/store";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
+import type { RootState } from "@circadium/shared/state/store";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import {
   buildMindmapTree,
   layoutMindmap,

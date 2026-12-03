@@ -15,7 +15,7 @@ import {
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { getWeekFirstDate } from "@/utils/calendarUtils";
 import { REFERENCE_WEEK_DATE } from "../constants";
-import { windowRangeOverlaps, type WorkingWindow } from "../timeWindow";
+import { windowRangeOverlaps, type WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import type { WeekGridEvent } from "../eventSerializers";
 
 // The reference week: seven abstract weekdays drawn on the dates of one fixed

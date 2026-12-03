@@ -9,7 +9,7 @@ import React, {
 } from "react";
 
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 
 import type { Queue } from "@/types/prisma";
 import { useFetchCalendarData } from "@/hooks/useFetchCalendarData";
@@ -37,11 +37,11 @@ import { useOccurrenceCompletionBootstrap } from "@/hooks/useOccurrenceCompletio
 import {
   buildInheritedLocationMap,
   InheritedLocationInfo,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import {
   buildQueueCategoryByRootId,
   buildQueueByPlannerId,
-} from "@/utils/queue-handlers/queueLookups";
+} from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { readInspectionTarget } from "@/utils/inspection";
 import { useInspectionData } from "@/hooks/useInspectionData";
 import { InspectionBanner } from "@/components/ui/InspectionBanner";

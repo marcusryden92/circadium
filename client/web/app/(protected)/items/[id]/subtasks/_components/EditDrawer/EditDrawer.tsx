@@ -28,10 +28,10 @@ import {
   type ComboboxOption,
 } from "@/components/ui";
 import { formatMinutesToHours } from "@/utils/taskArrayUtils";
-import { canLinkAsDetour } from "@/utils/precedence/detourLinks";
-import { isValidPrecedenceEndpoint } from "@/utils/precedence/endpoints";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
+import { canLinkAsDetour } from "@circadium/shared/domain/precedence/detourLinks";
+import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   SplittingFields,
   DEFAULT_SPLITTING_SETTINGS,
@@ -42,7 +42,7 @@ import {
   setSplitCompletedMinutes,
   splitCompletedMinutes,
   type TaskSplittingSettings,
-} from "@/utils/taskSplitting";
+} from "@circadium/shared/domain/taskSplitting";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   usePlanner,
@@ -54,15 +54,15 @@ import {
 } from "@/hooks/useCalendarData";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
-import { deleteGoal, duplicateSubtree } from "@/utils/goalPageHandlers";
-import { getEffectiveCategoryId } from "@/utils/goalPageHandlers";
-import { promoteSubtree } from "@/utils/goal-handlers/promoteSubtree";
+import { deleteGoal, duplicateSubtree } from "@circadium/shared/domain/goalPageHandlers";
+import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
+import { promoteSubtree } from "@circadium/shared/domain/goal-handlers/promoteSubtree";
 import { NEW_SUBTASK_TITLE } from "@/components/tasks/task-item-subcomponents/TaskHeader";
 import {
   setSubtaskCompletedAt,
   toggleSubtaskCompletion,
-} from "@/utils/goal-handlers/subtaskCompletion";
-import { getRootParentId, getSubtasksById } from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
+import { getRootParentId, getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
 import { Check } from "lucide-react";
 import {
   Combobox,
@@ -70,8 +70,8 @@ import {
   DateTimePicker,
   DurationField,
 } from "@/components/ui";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
-import { historyMessages } from "@/utils/historyMessages";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { SHAKE_DURATION_MS } from "../../../_constants";
 
 import {

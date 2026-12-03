@@ -40,7 +40,7 @@ import * as gridStyles from "@/components/calendar/timeGrid/timeGrid.css";
 
 import { EventTile } from "../EventTile";
 import type { WeekGridEvent } from "../eventSerializers";
-import type { WorkingWindow } from "../timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import {
   WEEK_GRID_SCROLL_MINUTES,
   WEEK_GRID_SNAP_MINUTES,

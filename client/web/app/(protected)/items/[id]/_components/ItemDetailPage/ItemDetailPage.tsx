@@ -9,16 +9,16 @@ import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   toggleSubtaskCompletion,
   setSubtaskCompletedAt,
-} from "@/utils/goal-handlers/subtaskCompletion";
+} from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
 import {
   taskIsSplittable,
   splitCompletedMinutes,
   setSplitCompletedMinutes,
-} from "@/utils/taskSplitting";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { historyMessages } from "@/utils/historyMessages";
+} from "@circadium/shared/domain/taskSplitting";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { DateTimePicker, DurationField } from "@/components/ui";
 import { vars } from "@/lib/theme";
 import { useItem } from "../ItemContext";

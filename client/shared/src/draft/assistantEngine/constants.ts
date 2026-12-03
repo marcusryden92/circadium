@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { DEFAULT_AI_MODEL } from "../../draft/assistantEngine/aiModels";
 
 // Fallback when a turn doesn't carry an explicit model (the caller passes the
-// user's chosen model; this is the floor). Lineup lives in lib/aiModels.ts.
+// user's chosen model; this is the floor). Lineup lives in aiModels.ts.
 export const MODEL: string = DEFAULT_AI_MODEL;
 export const MAX_TOKENS = 16000;
 

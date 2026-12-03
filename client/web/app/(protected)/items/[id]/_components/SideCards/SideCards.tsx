@@ -29,14 +29,14 @@ import {
 import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,
-} from "@/utils/goal-handlers/demoteRootIntoGoal";
+} from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
 import { DependencyPickerModal } from "../DependencyPickerModal";
-import { plannerIdFromEventId } from "@/utils/planRecurrence";
-import { getRootParentId } from "@/utils/goalPageHandlers";
-import { isValidDependencyEndpoint } from "@/utils/precedence/endpoints";
-import { wouldCreateCycleAddingNodeDependency } from "@/utils/precedence/findCycle";
-import { describeCycle } from "@/utils/precedence/describeCycle";
-import { historyMessages } from "@/utils/historyMessages";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
+import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
+import { wouldCreateCycleAddingNodeDependency } from "@circadium/shared/domain/precedence/findCycle";
+import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { PlannerDependency } from "@/types/prisma";
 import { useItem } from "../ItemContext";
 import {

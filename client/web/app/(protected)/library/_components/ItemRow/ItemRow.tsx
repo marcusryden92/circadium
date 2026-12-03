@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Caption, CategoryDot, TypeBadge, vars } from "@/components/ui";
 import { iconBtn, popover as popoverRecipe } from "@/lib/theme";
 import { isItemOverdue } from "@/utils/plannerStatus";
-import { plannerCompletedEnd } from "@/utils/plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import { formatDurationCompact } from "@/utils/timeFormatting";
 import { plannerTypeBadgeTone } from "@/utils/badgeTone";
 import type { Planner, Category } from "@/types/prisma";

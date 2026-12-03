@@ -9,7 +9,7 @@ import { WindowExceptionEditor } from "@/components/events/WindowExceptionEditor
 import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { orderedWeekDays } from "@/utils/calendarUtils";
 import {
   overlay,

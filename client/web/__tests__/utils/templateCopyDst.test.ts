@@ -3,7 +3,7 @@ import {
   occurrenceEventId,
   occurrenceKey,
   serializeRecurrenceExceptions,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import type { EventTemplate } from "@/types/prisma";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 

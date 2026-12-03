@@ -1,13 +1,13 @@
 import { EventTemplate } from "@/types/prisma";
 import { WeekDayIntegers } from "@/types/calendarTypes";
-import { historyMessages } from "../historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 import { wallDuration } from "@circadium/shared/calendar-core/layout";
 import {
   hasMovedException,
   occurrenceKeyFromEventId,
   plannerIdFromEventId,
-} from "../planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { getTimeFromDate } from "../templateBuilderUtils";
 
 import { v4 as uuidv4 } from "uuid";

@@ -1,8 +1,8 @@
-import { applyDraftWindows } from "@/utils/draft/applyDraftWindows";
+import { applyDraftWindows } from "@circadium/shared/draft/applyDraftWindows";
 import {
   categoriesToDraftWindows,
   type DraftWindowsState,
-} from "@/utils/draft/draftWindows";
+} from "@circadium/shared/draft/draftWindows";
 import type { Category, CategoryTimeWindow } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 

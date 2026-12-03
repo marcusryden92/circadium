@@ -1,4 +1,4 @@
-import { occurrenceKey } from "@/utils/planRecurrence";
+import { occurrenceKey } from "@circadium/shared/domain/planRecurrence";
 
 // Upcoming rule occurrences of a weekly category window: local dates matching
 // `day` at `startTime`, walking forward from `from`. Occurrences whose key is

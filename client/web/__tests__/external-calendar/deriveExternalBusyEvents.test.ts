@@ -1,12 +1,10 @@
-import {
-  deriveExternalBusyEvents,
-  isExternalEventBusy,
-} from "@/utils/external-calendar/deriveExternalBusyEvents";
+import { deriveExternalBusyEvents } from "@/utils/external-calendar/deriveExternalBusyEvents";
+import { isExternalEventBusy } from "@circadium/shared/domain/external-calendar/externalBusy";
 import {
   parseModeExceptions,
   serializeModeExceptions,
   toggleModeException,
-} from "@/utils/external-calendar/modeExceptions";
+} from "@circadium/shared/domain/external-calendar/modeExceptions";
 import {
   parseLocationExceptions,
   serializeLocationExceptions,

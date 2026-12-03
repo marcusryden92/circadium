@@ -5,7 +5,7 @@ import {
   type ExternalEvent,
   type SimpleEvent,
 } from "@/types/prisma";
-import { parseModeExceptions } from "./modeExceptions";
+import { parseModeExceptions } from "@circadium/shared/domain/external-calendar/modeExceptions";
 import { parseLocationExceptions } from "./locationExceptions";
 
 // Resolves which imported events actually block the engine: a BUSY source's
@@ -74,5 +74,3 @@ export function deriveExternalBusyEvents(
   }
   return busy;
 }
-
-export { isExternalEventBusy } from "@circadium/shared/domain/external-calendar/externalBusy";

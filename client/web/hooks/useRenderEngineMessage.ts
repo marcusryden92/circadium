@@ -14,8 +14,8 @@ import {
   plannerIdFromPayload,
   plannerSubjectIdsFromPayload,
 } from "@/utils/renderEngineMessage";
-import { getRootParentId, getTaskTreeIds } from "@/utils/goalPageHandlers";
-import { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import { getRootParentId, getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
+import { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 
 export default function useRenderEngineMessages(
   planner: Planner[],

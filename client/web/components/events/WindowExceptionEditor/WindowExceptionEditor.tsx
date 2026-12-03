@@ -15,7 +15,7 @@ import {
   upsertDeletedException,
   upsertMovedException,
   PlanOccurrenceException,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { upcomingWindowOccurrences } from "@/utils/windowOccurrences";
 import {
   container,

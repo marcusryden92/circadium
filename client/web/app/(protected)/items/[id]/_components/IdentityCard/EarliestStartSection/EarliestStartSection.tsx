@@ -3,7 +3,7 @@
 import { space } from "@/lib/theme";
 import { DateTimePicker, FieldStack } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
-import { formatDatetimeLocal } from "@/utils/datetime";
+import { formatDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import { useItem } from "../../ItemContext";
 
 export function EarliestStartSection() {

@@ -18,9 +18,9 @@ import {
 } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { fallbackCalendarColor } from "@/utils/colorUtils";
-import { defaultReadyForType } from "@/utils/plannerReadiness";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
-import { historyMessages } from "@/utils/historyMessages";
+import { defaultReadyForType } from "@circadium/shared/domain/plannerReadiness";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import type { Planner } from "@/types/prisma";
 import {

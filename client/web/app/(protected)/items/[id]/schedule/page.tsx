@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
-import { getTaskTreeIds } from "@/utils/goalPageHandlers";
+import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
 import { bucketEventsByDay, getDuration } from "@/utils/calendarUtils";
 import {
   plannerHasFlexibleRecurrence,
   plannerIdFromEventId,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { formatDurationCompact, relativeDayLabel } from "@/utils/timeFormatting";
 import { Button } from "@/components/ui";
 import { useItem } from "../_components/ItemContext";

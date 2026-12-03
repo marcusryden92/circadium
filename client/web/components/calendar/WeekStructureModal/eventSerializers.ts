@@ -10,7 +10,7 @@ import type {
   TemplateCalendarEvent,
 } from "@circadium/shared/calendar-core/model";
 import { TEMPLATE_PALETTE, UNASSIGNED_COLOR } from "./constants";
-import type { WorkingWindow } from "./timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 
 export { startDayAsInt, windowRangeToDates };
 

@@ -1,15 +1,15 @@
 import type { Planner } from "@/types/prisma";
-import { plannerForestToJson } from "@/utils/draft/plannerForestToJson";
+import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson";
 import {
   foldDraftProposals,
   mergeDraftForest,
-} from "@/utils/draft/mergeDraftForest";
-import { normalizeDraftForest } from "@/utils/draft/normalizeDraftForest";
+} from "@circadium/shared/draft/mergeDraftForest";
+import { normalizeDraftForest } from "@circadium/shared/draft/normalizeDraftForest";
 import {
   draftForestsEqual,
   diffDraftForest,
-} from "@/utils/draft/diffDraftForest";
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
+} from "@circadium/shared/draft/diffDraftForest";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 
 const USER_ID = "test-user";
 const TS = "2026-01-01T00:00:00.000Z";

@@ -2,15 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
-import type { AppDispatch } from "@/redux/store";
-import { markCalendarLoaded } from "@/redux/slices/calendarSourceSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
+import { markCalendarLoaded } from "@circadium/shared/state/slices/calendarSourceSlice";
 import {
   hydrateSchedulingPreferences,
   hydrateSyncSnapshot,
 } from "@circadium/shared/state/hydrateSnapshot";
-import { hydrateExternalCalendar } from "@/redux/slices/externalCalendarSlice";
-import { hydrateOccurrenceCompletions } from "@/redux/slices/occurrenceCompletionsSlice";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
+import { hydrateExternalCalendar } from "@circadium/shared/state/slices/externalCalendarSlice";
+import { hydrateOccurrenceCompletions } from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
+import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { getFeedbackReportSnapshot } from "@/lib/api/adminFeedback";
 import {
   exitInspection,

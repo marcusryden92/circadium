@@ -3,13 +3,13 @@ import {
   deleteDraftTemplates,
   updateDraftTemplates,
   updateDraftTemplateExceptions,
-} from "@/utils/draft/draftTemplateOps";
+} from "@circadium/shared/draft/draftTemplateOps";
 import {
   draftTemplatesEqual,
   normalizeDraftTemplates,
   templatesToDraft,
   type DraftTemplate,
-} from "@/utils/draft/draftTemplates";
+} from "@circadium/shared/draft/draftTemplates";
 import type { EventTemplate } from "@/types/prisma";
 
 const LOCATION_GYM = "loc-gym";

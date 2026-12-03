@@ -1,7 +1,7 @@
 "use client";
 
 import { useSelector } from "react-redux";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 
 // One hook per field, so a component subscribes only to what it reads: a
 // regen that replaces the engine output does not re-render a component that

@@ -9,7 +9,7 @@ import {
   AllowedTimesSettings,
   parseAllowedTimes,
   serializeAllowedTimes,
-} from "@/utils/allowedTimes";
+} from "@circadium/shared/domain/allowedTimes";
 import { useItem } from "../../ItemContext";
 import { RuleRow } from "../RuleRow";
 import {

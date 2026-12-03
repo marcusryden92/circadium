@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Button, Caption, Combobox, Input } from "@/components/ui";
 import { createHabit } from "@/lib/api/habits";
-import { upsertHabit } from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+import { upsertHabit } from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { HabitBucket } from "@/types/prisma";
 import {
   overlay,

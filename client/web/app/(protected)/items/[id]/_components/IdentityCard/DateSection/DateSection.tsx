@@ -3,8 +3,8 @@
 import { space } from "@/lib/theme";
 import { DateTimePicker, FieldStack } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
-import { formatDatetimeLocal } from "@/utils/datetime";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
+import { formatDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { useItem } from "../../ItemContext";
 
 export function DateSection() {

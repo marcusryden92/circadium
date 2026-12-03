@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { format } from "date-fns";
 import { CalendarPlus, RefreshCw, Trash2 } from "lucide-react";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   applyExternalRefresh,
   upsertExternalSource,
   removeExternalSource,
-} from "@/redux/slices/externalCalendarSlice";
+} from "@circadium/shared/state/slices/externalCalendarSlice";
 import {
   addExternalCalendarSource,
   refreshExternalCalendarSource,

@@ -9,7 +9,7 @@ import type {
   DiffDependency,
   DiffPrecedenceState,
   DiffQueue,
-} from "@/utils/draft/diffDraftPrecedence";
+} from "@circadium/shared/draft/diffDraftPrecedence";
 import {
   wrap,
   empty,

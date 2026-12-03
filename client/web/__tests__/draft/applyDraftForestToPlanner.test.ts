@@ -1,7 +1,7 @@
 import type { Planner } from "@/types/prisma";
-import { applyDraftForestToPlanner } from "@/utils/draft/applyDraftForestToPlanner";
-import { plannerForestToJson } from "@/utils/draft/plannerForestToJson";
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
+import { applyDraftForestToPlanner } from "@circadium/shared/draft/applyDraftForestToPlanner";
+import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 
 const USER_ID = "test-user";
 const TS = "2026-01-01T00:00:00.000Z";

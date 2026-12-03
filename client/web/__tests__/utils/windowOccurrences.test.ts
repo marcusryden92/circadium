@@ -1,5 +1,5 @@
 import { upcomingWindowOccurrences } from "@/utils/windowOccurrences";
-import { occurrenceKey } from "@/utils/planRecurrence";
+import { occurrenceKey } from "@circadium/shared/domain/planRecurrence";
 
 // JS getDay(): 0=Sun ... 6=Sat.
 const TUESDAY = 2;

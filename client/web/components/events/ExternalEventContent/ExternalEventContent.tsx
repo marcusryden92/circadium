@@ -4,7 +4,7 @@ import { CalendarClock } from "lucide-react";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { formatTime } from "@/utils/calendarUtils";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
-import { getEventTier } from "@/utils/eventTier";
+import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import { borderWidth } from "@/lib/theme/scales";
 import { vars } from "@/lib/theme";
 import { colorMixAlpha } from "@/lib/theme/effects";

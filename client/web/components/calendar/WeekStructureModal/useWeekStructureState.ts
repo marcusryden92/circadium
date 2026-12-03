@@ -4,7 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useTemplate, useCategories } from "@/hooks/useCalendarData";
 import type { EventTemplate, CategoryTimeWindow } from "@/types/prisma";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   upsertTemplate,
   removeTemplate,
@@ -12,15 +12,15 @@ import {
   upsertTimeWindow,
   removeTimeWindow,
   recordHistory,
-} from "@/redux/slices/calendarSourceSlice";
+} from "@circadium/shared/state/slices/calendarSourceSlice";
 import {
   countWeekStructureChanges,
   categoriesGainingWindows,
   templateUnchanged,
   windowUnchanged,
 } from "@circadium/shared/calendar-core/weekStructure";
-import { historyMessages } from "@/utils/historyMessages";
-import type { WorkingWindow } from "./timeWindow";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 
 interface UseWeekStructureStateArgs {
   open: boolean;

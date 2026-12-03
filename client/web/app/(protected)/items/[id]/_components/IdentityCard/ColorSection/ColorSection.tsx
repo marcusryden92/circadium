@@ -2,7 +2,7 @@
 
 import { FieldStack } from "@/components/ui";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
-import { calendarColors } from "@/data/calendarColors";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { useItem } from "../../ItemContext";
 
 export function ColorSection() {

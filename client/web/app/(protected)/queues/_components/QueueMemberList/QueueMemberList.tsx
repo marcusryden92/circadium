@@ -9,9 +9,9 @@ import { TypeBadge, CategoryBadge } from "@/components/ui";
 import {
   plannerCompletedEnd,
   plannerIsCompleted,
-} from "@/utils/plannerCompletion";
+} from "@circadium/shared/domain/plannerCompletion";
 import { formatDurationCompact } from "@/utils/timeFormatting";
-import { sortQueueMembers } from "@/utils/queue-handlers/mutateQueueMembers";
+import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import {
   list,
   memberRow,

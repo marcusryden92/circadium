@@ -2,7 +2,7 @@
 
 import { ReactNode, useRef } from "react";
 import { Provider } from "react-redux";
-import { makeStore, type AppStore } from "@/redux/store";
+import { makeStore, type AppStore } from "@circadium/shared/state/store";
 import { deriveExternalBusyEvents } from "@/utils/external-calendar/deriveExternalBusyEvents";
 import { deriveOccurrenceCompletions } from "@/utils/deriveOccurrenceCompletions";
 // Side effect: injects the web worker factory into the shared engine client so

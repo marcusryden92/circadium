@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { TransportMode } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { LocationsRail } from "./_components/LocationsRail";
 import { TravelMatrixPane } from "./_components/TravelMatrixPane";
 import { TravelMatrixModal } from "./_components/TravelMatrixModal";

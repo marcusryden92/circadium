@@ -4,10 +4,10 @@ import {
   deleteGoal,
   getGoalTree,
   getTaskTreeIds,
-} from "@/utils/goalPageHandlers";
-import { toggleGoalIsReady } from "@/utils/goal-handlers/toggleGoalIsReady";
+} from "@circadium/shared/domain/goalPageHandlers";
+import { toggleGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
 import { assignCategoryToSubtrees } from "@/utils/plannerBulkActions";
-import { historyMessages } from "@/utils/historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { Planner, Category } from "@/types/prisma";
 
 type UpdatePlannerArrayFn = (

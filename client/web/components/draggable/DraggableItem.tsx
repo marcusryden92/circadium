@@ -2,7 +2,7 @@ import React, { useRef, useCallback } from "react";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { moveToMiddle } from "@/utils/goal-handlers/moveItem";
+import { moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
 import {
   draggable,
   draggableHover,

@@ -25,15 +25,15 @@ import {
   removeCategory,
   upsertTimeWindow,
   recordHistory,
-} from "@/redux/slices/calendarSourceSlice";
-import type { AppDispatch } from "@/redux/store";
+} from "@circadium/shared/state/slices/calendarSourceSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   buildCategoryTree,
   compareCategoryNames,
   getCategoryAndDescendants,
 } from "@/utils/categoryUtils";
 import type { Category } from "@/types/prisma";
-import { historyMessages } from "@/utils/historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
 import { CategoryEditor, SWATCH_PALETTE } from "./_components/CategoryEditor";
 import {

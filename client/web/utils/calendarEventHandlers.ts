@@ -3,9 +3,9 @@ import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
 import { getPlannerAndCalendarForCompletedTask } from "@/utils/taskHelpers";
-import { deleteGoal } from "@/utils/goalPageHandlers";
+import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { assert } from "./assert/assert";
-import { plannerIdFromEventId } from "./planRecurrence";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import {
   isChunkEventId,
   isCompletedSegmentEventId,
@@ -13,14 +13,13 @@ import {
   parseCompletedSegments,
   segmentStartFromEventId,
   serializeCompletedSegments,
-} from "./taskSplitting";
-import { historyMessages } from "./historyMessages";
+} from "@circadium/shared/domain/taskSplitting";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { UpdateAllFn } from "@circadium/shared/calendar-core/eventHandlers";
 
 // The pure state transforms (apply*, createPlanFromSelection,
 // resolveTemplateOccurrence) live in @circadium/shared/calendar-core; the
 // React-typed adapters below stay here beside the calendar surface.
-export * from "@circadium/shared/calendar-core/eventHandlers";
 
 export const handleEventCopy = (event: TileEvent, updateAll: UpdateAllFn) => {
   assert(event, "Event undefined in handleEventCopy");

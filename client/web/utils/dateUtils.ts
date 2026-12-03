@@ -1,5 +1,5 @@
 import type { Planner } from "@/types/prisma";
-import { plannerCompletedEnd } from "./plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 
 const DAY_MS = 86400000;
 

@@ -1,6 +1,6 @@
 import { Planner } from "@/types/prisma";
-import { getSubtasksById, getTaskTreeIds } from "@/utils/goalPageHandlers";
-import { sortSiblings } from "@/utils/goal-handlers/sortOrderKeys";
+import { getSubtasksById, getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
+import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
 
 export type TouchDropTarget = {
   taskId: string;

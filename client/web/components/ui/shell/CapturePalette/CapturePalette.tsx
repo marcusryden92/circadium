@@ -17,8 +17,8 @@ import {
 } from "@/context/CalendarProvider";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
-import { historyMessages } from "@/utils/historyMessages";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import type { Planner } from "@/types/prisma";
 import { BottomSheet } from "../../BottomSheet";

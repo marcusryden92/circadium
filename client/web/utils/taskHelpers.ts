@@ -4,7 +4,7 @@ import { getMinuteDifference } from "@circadium/shared/engine/utils/dateTimeServ
 import { floorMinutes } from "./calendarUtils";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { assert } from "./assert/assert";
-import { plannerIsCompleted } from "./plannerCompletion";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 
 export function getPlannerAndCalendarForCompletedTask(
   planner: Planner[],

@@ -4,9 +4,9 @@
 // events, tool_results fed back into the next turn, and the done callback —
 // without touching the network.
 
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
-import type { DraftForest } from "@/utils/draft/plannerForestToJson";
-import { runAssistantTurn } from "@/utils/draft/assistantEngine";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
+import type { DraftForest } from "@circadium/shared/draft/plannerForestToJson";
+import { runAssistantTurn } from "@circadium/shared/draft/assistantEngine";
 import { createBrowserAnthropicClient } from "@/utils/draft/assistantEngine/anthropicClient";
 
 // Relative specifier on purpose: @/ imports are rewritten by the SWC

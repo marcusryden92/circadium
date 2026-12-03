@@ -5,7 +5,7 @@ import { RotateCcw } from "lucide-react";
 import {
   occurrenceKeyToDate,
   type PlanOccurrenceException,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { row, time, arrow, skipped, restore } from "./RecurrenceExceptionList.css";
 
 const TIME_FORMAT = "EEE MMM d · HH:mm";

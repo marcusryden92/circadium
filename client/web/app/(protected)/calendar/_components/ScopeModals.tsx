@@ -12,7 +12,7 @@ import {
   applyTemplateOccurrenceDelete,
   applyTemplateOccurrenceResize,
   applyTemplateSeriesResize,
-} from "@/utils/calendarEventHandlers";
+} from "@circadium/shared/calendar-core/eventHandlers";
 import { handleTemplateEventDelete } from "@/utils/template-handlers/templateEventHandlers";
 
 export interface PendingOccurrenceMove {

@@ -7,7 +7,7 @@ import {
 import { plannerIsCompleted } from "../../../domain/plannerCompletion";
 
 // GATED graph builder — deliberately distinct from the validation builder
-// (collectValidationEdges in utils/precedence/validationEdges.ts). This one
+// (collectValidationEdges in domain/precedence/validationEdges.ts). This one
 // applies TRANSPARENCY: completed members/predecessors carry no bound, and an
 // unready-goal queue member is silently chained through (a pipe skips what
 // can't flow). Unready-goal DEPENDENCY predecessors are kept — they flow to

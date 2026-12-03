@@ -15,13 +15,15 @@ import {
   handleClickCompleteTask,
   handleClickDelete,
   handlePostponeTask,
+} from "@/utils/calendarEventHandlers";
+import {
   applyOccurrenceDelete,
   applySeriesDelete,
   applyOccurrenceMove,
   applySeriesMove,
   applyEventResize,
   applyEventStartEdit,
-} from "@/utils/calendarEventHandlers";
+} from "@circadium/shared/calendar-core/eventHandlers";
 import {
   occurrenceKey as makeOccurrenceKey,
   occurrenceKeyFromEventId,
@@ -29,15 +31,15 @@ import {
   planIsRecurring,
   hasMovedException,
   isRecurrenceOccurrenceId,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import {
   isChunkEventId,
   isCompletedSegmentEventId,
-} from "@/utils/taskSplitting";
+} from "@circadium/shared/domain/taskSplitting";
 import { RecurrenceScopeModal } from "../RecurrenceScopeModal";
 import { PlannerType } from "@/types/prisma";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   logOccurrenceCompletion,
   unlogOccurrenceCompletion,
@@ -45,7 +47,7 @@ import {
 import {
   upsertOccurrenceCompletion,
   removeOccurrenceCompletion,
-} from "@/redux/slices/occurrenceCompletionsSlice";
+} from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
 import { hoverActions, actionGroup, iconButton } from "./EventContent.css";
 
 interface EventContentProps {

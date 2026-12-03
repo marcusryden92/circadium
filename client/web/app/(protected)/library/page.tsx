@@ -46,7 +46,7 @@ import {
   getCategoryAndDescendants,
 } from "@/utils/categoryUtils";
 import { isInSmartView, type SmartView } from "@/utils/dateUtils";
-import { plannerCompletedEnd } from "@/utils/plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   getGoalDurationProgress,
   getRolledUpRemainingDuration,
@@ -70,8 +70,8 @@ import {
 import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,
-} from "@/utils/goal-handlers/demoteRootIntoGoal";
-import { historyMessages } from "@/utils/historyMessages";
+} from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { GoalPickerList } from "@/components/GoalPickerList";
 import {
   page,

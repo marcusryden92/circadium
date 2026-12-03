@@ -1,8 +1,8 @@
 import type { Category, Planner } from "@/types/prisma";
 import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
 import { categoryColor } from "@/lib/theme";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { getSortedTreeBottomLayer } from "@/utils/goalPageHandlers";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { getSortedTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
 
 export const MINDMAP_ROOT_ID = "mindmap:root";
 export const MINDMAP_UNCATEGORIZED_ID = "mindmap:uncategorized";

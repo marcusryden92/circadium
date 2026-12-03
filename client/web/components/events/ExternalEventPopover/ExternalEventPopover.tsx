@@ -5,18 +5,18 @@ import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { CalendarClock, RefreshCw, Settings } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   applyExternalRefresh,
   upsertExternalSource,
-} from "@/redux/slices/externalCalendarSlice";
+} from "@circadium/shared/state/slices/externalCalendarSlice";
 import {
   refreshExternalCalendarSource,
   toggleExternalEventBusyException,
   updateExternalCalendarSource,
   setExternalEventLocation,
 } from "@/lib/api/externalCalendars";
-import { toggleModeException } from "@/utils/external-calendar/modeExceptions";
+import { toggleModeException } from "@circadium/shared/domain/external-calendar/modeExceptions";
 import {
   setLocationException,
   clearLocationException,

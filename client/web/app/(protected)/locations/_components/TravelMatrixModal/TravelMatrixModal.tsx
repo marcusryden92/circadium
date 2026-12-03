@@ -13,7 +13,7 @@ import type { TransportMode } from "@/types/prisma";
 import type {
   SerializedLocation,
   SerializedTravelTime,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { TravelMatrixPane } from "../TravelMatrixPane";
 import { TRANSPORT_MODE_OPTIONS } from "../../_constants";
 import {

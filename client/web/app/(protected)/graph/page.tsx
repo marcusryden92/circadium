@@ -31,10 +31,10 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
-import { reorderQueueMember } from "@/utils/queue-handlers/mutateQueueMembers";
-import { wouldCreateCycleAddingDependency } from "@/utils/precedence/findCycle";
-import { describeCycle } from "@/utils/precedence/describeCycle";
-import { historyMessages } from "@/utils/historyMessages";
+import { reorderQueueMember } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
+import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
+import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import {
   buildRootSpans,
   buildRootOrderingSpans,

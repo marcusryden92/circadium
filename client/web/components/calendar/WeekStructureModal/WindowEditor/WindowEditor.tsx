@@ -7,10 +7,10 @@ import { WindowExceptionEditor } from "@/components/events/WindowExceptionEditor
 import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { buildIndentedCategoryList } from "@/utils/categoryUtils";
 import { UNASSIGNED_COLOR } from "../constants";
-import type { WorkingWindow } from "../timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import {
   selectedPanel,
   selectedHeaderRow,

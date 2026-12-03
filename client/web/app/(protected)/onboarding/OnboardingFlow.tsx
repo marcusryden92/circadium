@@ -38,7 +38,7 @@ import {
   clearProgress,
   type StoredProgress,
 } from "./_lib/onboardingProgress";
-import { historyMessages } from "@/utils/historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import {
   makeEmptyRow,

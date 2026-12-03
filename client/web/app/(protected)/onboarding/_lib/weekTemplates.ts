@@ -5,7 +5,7 @@ import type { WeekDayIntegers } from "@/types/calendarTypes";
 export const ALL_WEEK_DAYS: WeekDayIntegers[] = [0, 1, 2, 3, 4, 5, 6];
 export const WEEKDAYS: WeekDayIntegers[] = [1, 2, 3, 4, 5];
 
-// All drawn from the calendar palette (data/calendarColors).
+// All drawn from the calendar palette (@circadium/shared/domain/calendarColors).
 const SLEEP_COLOR = "#1D3557"; // navy — deep blue for night
 const EXERCISE_COLOR = "#2E7D32"; // forest green
 const MORNING_COLOR = "#FFB703"; // amber — sunrise

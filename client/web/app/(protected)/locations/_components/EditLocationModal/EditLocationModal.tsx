@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin, Trash2, AlertTriangle } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, FieldStack, Input } from "@/components/ui";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { useLocationModalState } from "../../_hooks/useLocationModalState";
 import { usePlaceSearch, type Prediction } from "../../_hooks/usePlaceSearch";
 import { usePredictionsList } from "../PredictionsList";

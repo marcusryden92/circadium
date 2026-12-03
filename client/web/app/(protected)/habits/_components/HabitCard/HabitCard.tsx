@@ -15,7 +15,7 @@ import {
 import { progressTrack } from "@/lib/theme";
 import { orderedWeekDays } from "@/utils/calendarUtils";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type {
   Habit,
   HabitBucket,
@@ -25,12 +25,12 @@ import type {
 import {
   habitGridWeeks,
   type HabitTrackerStats,
-} from "@/utils/habits/habitStats";
+} from "@circadium/shared/domain/habits/habitStats";
 import { deleteHabit, removeHabitItem } from "@/lib/api/habits";
 import {
   removeHabit as removeHabitFromStore,
   removeHabitItem as removeHabitItemFromStore,
-} from "@/redux/slices/habitsSlice";
+} from "@circadium/shared/state/slices/habitsSlice";
 import {
   card,
   head,

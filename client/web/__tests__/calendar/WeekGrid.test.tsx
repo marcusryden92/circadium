@@ -54,7 +54,7 @@ import {
   windowToEvent,
   type WeekGridEvent,
 } from "@/components/calendar/WeekStructureModal/eventSerializers";
-import type { WorkingWindow } from "@/components/calendar/WeekStructureModal/timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
 
 class TestPointerEvent extends MouseEvent {

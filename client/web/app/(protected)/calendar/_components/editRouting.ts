@@ -1,11 +1,11 @@
 import type { EditContext } from "@circadium/shared/calendar-core/edit";
-import { resolveTemplateOccurrence } from "@/utils/calendarEventHandlers";
+import { resolveTemplateOccurrence } from "@circadium/shared/calendar-core/eventHandlers";
 import {
   occurrenceKeyFromEventId,
   plannerIdFromEventId,
   planIsRecurring,
   hasMovedException,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { EventTemplate, Planner, PlannerType } from "@/types/prisma";
 
 // The recurrence lookups decideEdit needs, resolved against the live template

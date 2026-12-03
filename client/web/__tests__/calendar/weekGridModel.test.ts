@@ -18,7 +18,7 @@ import {
   windowToEvent,
   type WeekGridEvent,
 } from "@/components/calendar/WeekStructureModal/eventSerializers";
-import type { WorkingWindow } from "@/components/calendar/WeekStructureModal/timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import type { EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 

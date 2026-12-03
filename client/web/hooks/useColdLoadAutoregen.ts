@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 
 // Empty-state autoregen, fired exactly once per cold load. Snapshots
 // isCalendarLoaded at mount: if redux retained the loaded state from a

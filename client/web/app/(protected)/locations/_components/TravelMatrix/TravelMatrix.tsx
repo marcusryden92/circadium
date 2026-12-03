@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MapPin, RefreshCw } from "lucide-react";
 import type { TransportMode } from "@/types/prisma";
-import type { SerializedTravelTime } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedTravelTime } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import {
   getEffectiveTravelTime,
   hasCustomOverride,

@@ -19,21 +19,21 @@ import {
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
-import { historyMessages } from "@/utils/historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { timeOnDate } from "@/utils/calendarUtils";
 import {
   plannerIdFromEventId,
   planIsRecurring,
-} from "@/utils/planRecurrence";
-import { taskIsSplittable, splitCompletedMinutes } from "@/utils/taskSplitting";
-import { setSubtaskCompletedAt } from "@/utils/goal-handlers/subtaskCompletion";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
+} from "@circadium/shared/domain/planRecurrence";
+import { taskIsSplittable, splitCompletedMinutes } from "@circadium/shared/domain/taskSplitting";
+import { setSubtaskCompletedAt } from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import { PlannerType } from "@/types/prisma";
-import { calendarColors } from "@/data/calendarColors";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import {
   getCompleteTaskTreeIds,
   getRootParentId,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import {
   Button,
   CategoryBadge,

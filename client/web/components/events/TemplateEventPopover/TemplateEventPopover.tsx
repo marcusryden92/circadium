@@ -10,13 +10,13 @@ import { Button, CategoryBadge, FieldStack, TypeBadge } from "@/components/ui";
 import {
   occurrenceKeyFromEventId,
   hasMovedException,
-} from "@/utils/planRecurrence";
-import { applyTemplateOccurrenceRestore } from "@/utils/calendarEventHandlers";
-import { historyMessages } from "@/utils/historyMessages";
+} from "@circadium/shared/domain/planRecurrence";
+import { applyTemplateOccurrenceRestore } from "@circadium/shared/calendar-core/eventHandlers";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { timeOnDate } from "@/utils/calendarUtils";
-import { calendarColors } from "@/data/calendarColors";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { vars } from "@/lib/theme";
 import { CalendarPopover } from "../CalendarPopover";
 import {

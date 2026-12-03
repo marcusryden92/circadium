@@ -8,7 +8,7 @@ import {
   CategoryDot,
   useResolvedCategoryColor,
 } from "@/components/ui";
-import { diffSubtreeHasChanges, type DiffNode } from "@/utils/draft/diffDraftTree";
+import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
 import {
   wrap,
   empty,

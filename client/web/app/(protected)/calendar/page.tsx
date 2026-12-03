@@ -17,11 +17,11 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   dismissEngineMessage,
   undismissEngineMessage,
-} from "@/redux/slices/engineOutputSlice";
+} from "@circadium/shared/state/slices/engineOutputSlice";
 import {
   BottomSheet,
   Button,

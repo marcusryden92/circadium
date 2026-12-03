@@ -32,9 +32,9 @@ import {
   addQueueMember,
   removeQueueMember,
   reorderQueueMember,
-} from "@/utils/queue-handlers/mutateQueueMembers";
-import { describeCycle } from "@/utils/precedence/describeCycle";
-import { historyMessages } from "@/utils/historyMessages";
+} from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
+import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { QueueRail } from "./_components/QueueRail";
 import { QueueMemberList } from "./_components/QueueMemberList";
 import { AddMemberModal } from "./_components/AddMemberModal";

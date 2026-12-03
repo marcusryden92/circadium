@@ -15,7 +15,7 @@ import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
 import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
-import { PRIORITY_LEVELS } from "@/utils/plannerPriority";
+import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import type { Category } from "@/types/prisma";
 import {
   bar,

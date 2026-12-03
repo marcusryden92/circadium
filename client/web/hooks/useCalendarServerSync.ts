@@ -2,9 +2,9 @@
 
 import { useRef, useEffect, useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
-import { AppDispatch } from "@/redux/store";
-import { markSaved } from "@/redux/slices/syncStatusSlice";
-import { pushToast } from "@/redux/slices/toastSlice";
+import { AppDispatch } from "@circadium/shared/state/store";
+import { markSaved } from "@circadium/shared/state/slices/syncStatusSlice";
+import { pushToast } from "@circadium/shared/state/slices/toastSlice";
 import {
   createSyncLoop,
   emptySyncSnapshot,

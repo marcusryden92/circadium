@@ -7,7 +7,7 @@ import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { v4 as uuidv4 } from "uuid";
 import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   Button,
   Grain,
@@ -27,8 +27,8 @@ import {
   useDependencies,
   useIsCalendarLoaded,
 } from "@/hooks/useCalendarData";
-import { plannerForestToJson } from "@/utils/draft/plannerForestToJson";
-import { historyMessages } from "@/utils/historyMessages";
+import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import { JsonForestView } from "@/components/draft/JsonTreeView";
 import { TemplateWeekView } from "@/components/draft/TemplateWeekView";
@@ -39,65 +39,65 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import type { DraftConversationMessage } from "@/lib/api/draftConversations";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { useAiAccess } from "@/components/ui";
-import { AI_MODELS, type AiModelId } from "@/lib/aiModels";
+import { AI_MODELS, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
 import type {
   StreamChatMessage,
   StreamDraftFocus,
-} from "@/utils/draft/assistantEngine";
+} from "@circadium/shared/draft/assistantEngine";
 import {
   normalizeDraftForest,
   type DraftForestProposal,
-} from "@/utils/draft/normalizeDraftForest";
-import { foldDraftProposals } from "@/utils/draft/mergeDraftForest";
+} from "@circadium/shared/draft/normalizeDraftForest";
+import { foldDraftProposals } from "@circadium/shared/draft/mergeDraftForest";
 import {
   applyDraftForestToPlanner,
   clampReadinessAgainstDependencies,
-} from "@/utils/draft/applyDraftForestToPlanner";
-import { applyDraftTemplates } from "@/utils/draft/applyDraftTemplates";
-import { applyDraftWindows } from "@/utils/draft/applyDraftWindows";
-import { applyDraftPrecedence } from "@/utils/draft/applyDraftPrecedence";
-import { applyDraftDetours } from "@/utils/draft/applyDraftDetours";
+} from "@circadium/shared/draft/applyDraftForestToPlanner";
+import { applyDraftTemplates } from "@circadium/shared/draft/applyDraftTemplates";
+import { applyDraftWindows } from "@circadium/shared/draft/applyDraftWindows";
+import { applyDraftPrecedence } from "@circadium/shared/draft/applyDraftPrecedence";
+import { applyDraftDetours } from "@circadium/shared/draft/applyDraftDetours";
 import {
   replayDraftRelocations,
   revertFailedRelocations,
-} from "@/utils/draft/draftRelocations";
-import type { DraftSchedulingSettings } from "@/utils/draft/draftSettings";
+} from "@circadium/shared/draft/draftRelocations";
+import type { DraftSchedulingSettings } from "@circadium/shared/draft/draftSettings";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
   setBufferTimeMinutes,
   setDefaultTransportMode,
   setWeekStartDay,
-} from "@/redux/slices/schedulingSettingsSlice";
-import { templatesToDraft } from "@/utils/draft/draftTemplates";
-import { categoriesToDraftWindows } from "@/utils/draft/draftWindows";
-import { precedenceToDraft } from "@/utils/draft/draftPrecedence";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { templatesToDraft } from "@circadium/shared/draft/draftTemplates";
+import { categoriesToDraftWindows } from "@circadium/shared/draft/draftWindows";
+import { precedenceToDraft } from "@circadium/shared/draft/draftPrecedence";
 import {
   countTemplateChanges,
   diffDraftTemplates,
-} from "@/utils/draft/diffDraftTemplates";
+} from "@circadium/shared/draft/diffDraftTemplates";
 import {
   countWindowChanges,
   diffDraftWindows,
-} from "@/utils/draft/diffDraftWindows";
+} from "@circadium/shared/draft/diffDraftWindows";
 import {
   countPrecedenceChanges,
   diffDraftPrecedence,
-} from "@/utils/draft/diffDraftPrecedence";
-import { habitsToDraftState } from "@/utils/draft/draftHabits";
-import { parsePlanRecurrence } from "@/utils/planRecurrence";
+} from "@circadium/shared/draft/diffDraftPrecedence";
+import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
+import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   countHabitChanges,
   diffDraftHabits,
-} from "@/utils/draft/diffDraftHabits";
-import { buildHabitChangeSet } from "@/utils/draft/applyDraftHabits";
+} from "@circadium/shared/draft/diffDraftHabits";
+import { buildHabitChangeSet } from "@circadium/shared/draft/applyDraftHabits";
 import { applyHabitChanges } from "@/lib/api/habits";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
+import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { WindowsView } from "@/components/draft/WindowsView";
 import { PrecedenceView } from "@/components/draft/PrecedenceView";
 import { HabitsView } from "@/components/draft/HabitsView/HabitsView";
 import { AssistantGate } from "@/components/draft/AssistantGate";
-import { diffDraftForest } from "@/utils/draft/diffDraftForest";
-import { diffSubtreeHasChanges } from "@/utils/draft/diffDraftTree";
+import { diffDraftForest } from "@circadium/shared/draft/diffDraftForest";
+import { diffSubtreeHasChanges } from "@circadium/shared/draft/diffDraftTree";
 
 import {
   overlay,
@@ -632,7 +632,7 @@ export function AIDraftModal({
       // imports a client of its own).
       const [{ runAssistantTurn }, { createBrowserAnthropicClient }] =
         await Promise.all([
-          import("@/utils/draft/assistantEngine"),
+          import("@circadium/shared/draft/assistantEngine"),
           import("@/utils/draft/assistantEngine/anthropicClient"),
         ]);
       await runAssistantTurn({

@@ -12,15 +12,15 @@ import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { isValidDependencyEndpoint } from "@/utils/precedence/endpoints";
-import { getRootParentId } from "@/utils/goalPageHandlers";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import {
   collectValidationEdges,
   contractPrecedenceEdges,
   detourComponentMap,
   subtreeBoundaryLeaves,
-} from "@/utils/precedence/validationEdges";
+} from "@circadium/shared/domain/precedence/validationEdges";
 import {
   overlay,
   dialog,

@@ -12,7 +12,7 @@ import {
   useCalendarActions,
 } from "@/context/CalendarProvider";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { addSubtask } from "@/utils/goalPageHandlers";
+import { addSubtask } from "@circadium/shared/domain/goalPageHandlers";
 import { iconBtn as iconBtnRecipe } from "@/lib/theme";
 import {
   addRowRoot,

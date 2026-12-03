@@ -2,8 +2,8 @@ import {
   countTemplateChanges,
   diffDraftTemplates,
   groupTemplatesByDay,
-} from "@/utils/draft/diffDraftTemplates";
-import type { DraftTemplate } from "@/utils/draft/draftTemplates";
+} from "@circadium/shared/draft/diffDraftTemplates";
+import type { DraftTemplate } from "@circadium/shared/draft/draftTemplates";
 
 function template(overrides: Partial<DraftTemplate> = {}): DraftTemplate {
   return {

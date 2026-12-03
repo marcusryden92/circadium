@@ -7,8 +7,8 @@ import TaskItem from "./TaskItem";
 import TaskDivider from "@/components/draggable/TaskDivider";
 import { TaskListProps } from "@/lib/taskItem";
 import { getTaskById } from "@/utils/taskArrayUtils";
-import { getSubtasksById } from "@/utils/goalPageHandlers";
-import { sortSiblings } from "@/utils/goal-handlers/sortOrderKeys";
+import { getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
+import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
 import { Planner } from "@/types/prisma";
 import { sublist } from "./lumenTasks.css";
 

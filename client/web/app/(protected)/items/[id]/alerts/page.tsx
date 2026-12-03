@@ -1,6 +1,6 @@
 "use client";
 
-import { RootState, AppDispatch } from "@/redux/store";
+import { RootState, AppDispatch } from "@circadium/shared/state/store";
 import { useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -17,7 +17,7 @@ import { useItem } from "../_components/ItemContext";
 import {
   dismissEngineMessage,
   undismissEngineMessage,
-} from "@/redux/slices/engineOutputSlice";
+} from "@circadium/shared/state/slices/engineOutputSlice";
 import { formatLastRun } from "@/utils/timeFormatting";
 import {
   toneColor,

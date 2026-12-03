@@ -9,7 +9,7 @@ import type {
   DraftHabitBucketDiff,
   DraftHabitDiff,
   DraftHabitsDiff,
-} from "@/utils/draft/diffDraftHabits";
+} from "@circadium/shared/draft/diffDraftHabits";
 import {
   wrap,
   empty,

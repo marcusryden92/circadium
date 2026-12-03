@@ -4,12 +4,12 @@ import type {
   Queue,
   QueueMember,
 } from "@/types/prisma";
-import { applyDraftPrecedence } from "@/utils/draft/applyDraftPrecedence";
-import { clampReadinessAgainstDependencies } from "@/utils/draft/applyDraftForestToPlanner";
+import { applyDraftPrecedence } from "@circadium/shared/draft/applyDraftPrecedence";
+import { clampReadinessAgainstDependencies } from "@circadium/shared/draft/applyDraftForestToPlanner";
 import {
   precedenceToDraft,
   type DraftPrecedenceState,
-} from "@/utils/draft/draftPrecedence";
+} from "@circadium/shared/draft/draftPrecedence";
 
 const USER_ID = "test-user";
 const TS = "2026-01-01T00:00:00.000Z";

@@ -17,8 +17,8 @@ import {
   setDefaultTransportMode,
   setEnableTravelEvents,
   setWeekStartDay,
-} from "@/redux/slices/schedulingSettingsSlice";
-import type { AppDispatch, RootState } from "@/redux/store";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import type { TransportMode } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { useCalendarActions } from "@/context/CalendarProvider";

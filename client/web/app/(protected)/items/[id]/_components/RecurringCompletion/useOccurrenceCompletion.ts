@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import type { OccurrenceCompletion } from "@/types/prisma";
 import {
   logOccurrenceCompletion,
@@ -9,7 +9,7 @@ import {
 import {
   upsertOccurrenceCompletion,
   removeOccurrenceCompletion,
-} from "@/redux/slices/occurrenceCompletionsSlice";
+} from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
 
 // Log / unlog an occurrence completion from item detail. The occurrence log is
 // out-of-band (never bumps dataVersion), so we mirror the slice OPTIMISTICALLY

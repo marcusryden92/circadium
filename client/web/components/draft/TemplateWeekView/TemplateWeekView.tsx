@@ -4,7 +4,7 @@ import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   groupTemplatesByDay,
   type DiffTemplate,
-} from "@/utils/draft/diffDraftTemplates";
+} from "@circadium/shared/draft/diffDraftTemplates";
 import {
   row,
   statusBadge,

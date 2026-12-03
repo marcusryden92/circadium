@@ -1,7 +1,7 @@
 import type { OccurrenceCompletion, Planner } from "@/types/prisma";
-import { enumerateRecurrencePeriods } from "@/utils/recurringPeriods";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
-import { getTreeBottomLayer } from "@/utils/goalPageHandlers";
+import { enumerateRecurrencePeriods } from "@circadium/shared/domain/recurringPeriods";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { getTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
 import { SCHEDULING_CONFIG } from "@circadium/shared/engine/constants";
 
 // Item-detail completion surface for flexibly recurring tasks/goals: the same

@@ -10,7 +10,7 @@ import {
   useAiAccess,
 } from "@/components/ui";
 import { AiMode } from "@/types/prisma";
-import { AI_MODELS, type AiModelId } from "@/lib/aiModels";
+import { AI_MODELS, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
 import type { ServerActionStatus } from "@/hooks/useServerAction";
 import { StatusLine } from "../StatusLine";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";

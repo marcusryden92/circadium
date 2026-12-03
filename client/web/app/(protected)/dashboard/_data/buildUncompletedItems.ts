@@ -1,7 +1,7 @@
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { EventType, PlannerType } from "@/types/prisma";
 import { startOfDay } from "@/utils/dateUtils";
-import { getEffectiveCategoryId } from "@/utils/goalPageHandlers";
+import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
 import type { UncompletedItem } from "./types";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;

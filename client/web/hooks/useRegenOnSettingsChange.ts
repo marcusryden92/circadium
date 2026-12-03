@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 
 // Regenerate on engine-input settings that don't flow through the source
 // arrays (buffer, week start, travel rows, transport mode, travel toggle).

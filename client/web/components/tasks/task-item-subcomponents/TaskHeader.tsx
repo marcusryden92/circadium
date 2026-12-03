@@ -13,8 +13,8 @@ import {
   useCalendarActions,
 } from "@/context/CalendarProvider";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { addSubtask } from "@/utils/goalPageHandlers";
-import { parseTaskSplitting } from "@/utils/taskSplitting";
+import { addSubtask } from "@circadium/shared/domain/goalPageHandlers";
+import { parseTaskSplitting } from "@circadium/shared/domain/taskSplitting";
 import { iconBtn } from "@/lib/theme";
 import {
   headerRow,

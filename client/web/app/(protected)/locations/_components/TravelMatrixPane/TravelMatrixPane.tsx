@@ -6,7 +6,7 @@ import type { TransportMode } from "@/types/prisma";
 import type {
   SerializedLocation,
   SerializedTravelTime,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { hasCustomOverride, isTimeVarying } from "@/utils/locations";
 import { TravelMatrix } from "../TravelMatrix";
 import {

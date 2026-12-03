@@ -1,6 +1,6 @@
 import { generateCalendar } from "@circadium/shared/engine/calendarGeneration";
 import { deriveExternalBusyEvents } from "@/utils/external-calendar/deriveExternalBusyEvents";
-import { serializeModeExceptions } from "@/utils/external-calendar/modeExceptions";
+import { serializeModeExceptions } from "@circadium/shared/domain/external-calendar/modeExceptions";
 import {
   ExternalCalendarKind,
   ExternalCalendarMode,

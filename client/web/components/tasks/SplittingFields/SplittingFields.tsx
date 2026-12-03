@@ -8,7 +8,7 @@ import {
   SPLIT_MAX_UNLIMITED,
   splitMaxIsUnlimited,
   type TaskSplittingSettings,
-} from "@/utils/taskSplitting";
+} from "@circadium/shared/domain/taskSplitting";
 import {
   boxesCol,
   inputsGrid,

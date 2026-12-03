@@ -12,9 +12,9 @@ import {
   setDefaultTransportMode,
   setAllTravelTimes,
   type SerializedLocation,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { TransportMode } from "@/types/prisma";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import { TRANSPORT_MODE_OPTIONS } from "../../locations/_constants";
 import { StepFrame } from "../_components/StepFrame";
 import { LocationRows, type LocationRow } from "../_components/LocationRows";

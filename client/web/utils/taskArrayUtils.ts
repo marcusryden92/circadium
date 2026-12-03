@@ -1,7 +1,7 @@
 import { Planner } from "@/types/prisma";
-import { getSubtasksById } from "./goalPageHandlers";
-import { plannerCompletedEnd } from "./plannerCompletion";
-import { historyMessages } from "./historyMessages";
+import { getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 export function getTaskById(
   planner: Planner[],

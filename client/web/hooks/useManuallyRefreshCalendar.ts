@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback } from "react";
-import type { AppDispatch } from "@/redux/store";
-import { refreshCalendarState } from "@/redux/thunks/calendarThunks";
+import type { AppDispatch } from "@circadium/shared/state/store";
+import { refreshCalendarState } from "@circadium/shared/state/thunks/calendarThunks";
 import { captureEvent } from "@/utils/analytics";
 
 const useManuallyRefreshCalendar = (dispatch: AppDispatch) =>

@@ -18,7 +18,7 @@ import type {
 import type {
   SerializedLocation,
   SerializedTravelTime,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { WeekDayType, TransportMode } from "@/types/prisma";
 import { weekdayToInt, normalizeWeekStartDay } from "@/utils/calendarUtils";

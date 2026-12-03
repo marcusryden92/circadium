@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useAssistant } from "@/components/ui/shell/AssistantContext";
 import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
 import { usePlanner } from "@/hooks/useCalendarData";
-import { getRootParentId } from "@/utils/goalPageHandlers";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { AIDraftModal, type AIDraftFocus } from "@/components/draft/AIDraftModal";
 
 // Thin shell-level wrapper: resolves what the assistant should focus on

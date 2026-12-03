@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { AppDispatch } from "@/redux/store";
-import { hydrateOccurrenceCompletions } from "@/redux/slices/occurrenceCompletionsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
+import { hydrateOccurrenceCompletions } from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
 import { getOccurrenceCompletions } from "@/lib/api/occurrenceCompletions";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
+import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { getHabitData } from "@/lib/api/habits";
 
 // Occurrence-completion + habit-tracker bootstrap, once per app load:

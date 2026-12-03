@@ -28,7 +28,7 @@ import {
   timeFromDate,
   windowRangeOverlaps,
   type WorkingWindow,
-} from "./timeWindow";
+} from "@circadium/shared/calendar-core/timeWindow";
 import {
   templateToEvent,
   windowToEvent,

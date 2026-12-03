@@ -6,17 +6,17 @@ import type {
   TravelEvent,
 } from "@/types/prisma";
 import { EventType } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { endOfDay, startOfDay } from "@/utils/dateUtils";
-import { plannerCompletedEnd } from "@/utils/plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   isRecurrenceOccurrenceId,
   plannerIdFromEventId,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import {
   getEffectiveCategoryId,
   type InheritedLocationInfo,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import type { AgendaItem } from "./types";
 
 function withinToday(date: Date, dayStart: Date, dayEnd: Date): boolean {
@@ -51,7 +51,7 @@ export function buildTodayAgenda(args: {
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const locationById = new Map(locations.map((l) => [l.id, l]));
   // The engine emits planner-type SimpleEvents with `event.id === planner.id`
-  // (see utils/calendar-generation/helpers/Scheduler/buildTaskEvent.ts), so a
+  // (see buildTaskEvent.ts in the shared engine), so a
   // direct id lookup matches both regular scheduled tasks and completed-item
   // events.
   const plannerById = new Map(planners.map((p) => [p.id, p]));

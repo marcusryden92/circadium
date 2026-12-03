@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { FolderPlus, Pencil, Plus } from "lucide-react";
-import type { RootState } from "@/redux/store";
+import type { RootState } from "@circadium/shared/state/store";
 import {
   usePlanner,
   useIsCalendarLoaded,
@@ -17,7 +17,7 @@ import {
   Loader,
   categoryColor as resolveCategoryColor,
 } from "@/components/ui";
-import { computeHabitTrackerStats } from "@/utils/habits/habitStats";
+import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
 import { normalizeWeekStartDay } from "@/utils/calendarUtils";
 import type { Habit, HabitBucket } from "@/types/prisma";
 import { HabitCard } from "./_components/HabitCard/HabitCard";
