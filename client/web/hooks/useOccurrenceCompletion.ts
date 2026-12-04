@@ -11,7 +11,7 @@ import {
   removeOccurrenceCompletion,
 } from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
 
-// Log / unlog an occurrence completion from item detail. The occurrence log is
+// Log / unlog an occurrence completion. The occurrence log is
 // out-of-band (never bumps dataVersion), so we mirror the slice OPTIMISTICALLY
 // and regen on the same tick — the instances list and calendar reflect the
 // click on the next frame — then persist in the background, reverting the slice

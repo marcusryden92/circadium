@@ -18,53 +18,53 @@ import type { WorkInput } from "./weekTemplates";
 // that role instead of minting a stray one.
 const WORK_NAME = "Work";
 
+type WorkWindowSpan = {
+  day: WeekDayIntegers;
+  startTime: string;
+  endTime: string;
+};
+
 // One window per picked day, split at midnight for the rare overnight shift so
 // every row stays within a single day (WeekStructureModal can't render an
 // overnight window; the "23:59" end mirrors the assistant's sentinel). The
 // post-midnight piece belongs to the FOLLOWING day.
+export function workWindowSpans(
+  work: Pick<WorkInput, "start" | "end" | "days">,
+): WorkWindowSpan[] {
+  const startMin = hhmmToMinutes(work.start);
+  const endMin = hhmmToMinutes(work.end);
+  const spans: WorkWindowSpan[] = [];
+  for (const day of work.days) {
+    if (endMin > startMin) {
+      spans.push({ day, startTime: work.start, endTime: work.end });
+      continue;
+    }
+    spans.push({ day, startTime: work.start, endTime: END_OF_DAY });
+    if (endMin > 0) {
+      spans.push({
+        day: ((day + 1) % 7) as WeekDayIntegers,
+        startTime: "00:00",
+        endTime: work.end,
+      });
+    }
+  }
+  return spans;
+}
+
 function buildWorkWindows(
   work: WorkInput,
   categoryId: string,
   userId: string,
 ): CategoryTimeWindow[] {
-  const startMin = hhmmToMinutes(work.start);
-  const endMin = hhmmToMinutes(work.end);
-  const windows: CategoryTimeWindow[] = [];
-  for (const day of work.days) {
-    if (endMin > startMin) {
-      windows.push({
-        id: uuidv4(),
-        day,
-        startTime: work.start,
-        endTime: work.end,
-        recurrenceExceptions: null,
-        categoryId,
-        userId,
-      });
-      continue;
-    }
-    windows.push({
-      id: uuidv4(),
-      day,
-      startTime: work.start,
-      endTime: END_OF_DAY,
-      recurrenceExceptions: null,
-      categoryId,
-      userId,
-    });
-    if (endMin > 0) {
-      windows.push({
-        id: uuidv4(),
-        day: ((day + 1) % 7) as WeekDayIntegers,
-        startTime: "00:00",
-        endTime: work.end,
-        recurrenceExceptions: null,
-        categoryId,
-        userId,
-      });
-    }
-  }
-  return windows;
+  return workWindowSpans(work).map((span) => ({
+    id: uuidv4(),
+    day: span.day,
+    startTime: span.startTime,
+    endTime: span.endTime,
+    recurrenceExceptions: null,
+    categoryId,
+    userId,
+  }));
 }
 
 // Ensures a Professional role and a Work sub-category exist, rebuilding the

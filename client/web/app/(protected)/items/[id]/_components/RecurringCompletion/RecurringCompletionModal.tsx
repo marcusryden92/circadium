@@ -17,7 +17,7 @@ import {
   manualCompletionWindow,
 } from "@circadium/shared/domain/recurringInstances";
 import { CompletionCheckbox } from "../CompletionCheckbox";
-import { useOccurrenceCompletion } from "./useOccurrenceCompletion";
+import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
 import { useRecurringInstances } from "./useRecurringInstances";
 import { periodPillText } from "./recurringCompletion";
 import { formatPeriodLabel } from "./periodLabel";

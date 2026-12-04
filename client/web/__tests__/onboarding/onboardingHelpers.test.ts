@@ -17,6 +17,7 @@ import {
 import {
   applyWorkCategory,
   clearWorkCategoryWindows,
+  workWindowSpans,
 } from "@/app/(protected)/onboarding/_lib/workCategory";
 import { buildRoleCategories as buildRoles } from "@/app/(protected)/onboarding/_lib/starterCategories";
 import {
@@ -226,6 +227,34 @@ describe("buildWeekTemplates", () => {
       NOW,
     );
     expect(templates).toEqual([]);
+  });
+});
+
+describe("workWindowSpans", () => {
+  it("is one span per day for a within-day shift", () => {
+    expect(
+      workWindowSpans({ start: "09:00", end: "17:00", days: [1, 2] }),
+    ).toEqual([
+      { day: 1, startTime: "09:00", endTime: "17:00" },
+      { day: 2, startTime: "09:00", endTime: "17:00" },
+    ]);
+  });
+
+  it("splits an overnight shift at midnight, the tail on the following day", () => {
+    expect(
+      workWindowSpans({ start: "22:00", end: "06:00", days: [5, 6] }),
+    ).toEqual([
+      { day: 5, startTime: "22:00", endTime: "23:59" },
+      { day: 6, startTime: "00:00", endTime: "06:00" },
+      { day: 6, startTime: "22:00", endTime: "23:59" },
+      { day: 0, startTime: "00:00", endTime: "06:00" },
+    ]);
+  });
+
+  it("keeps a shift that ends at midnight as one span", () => {
+    expect(
+      workWindowSpans({ start: "16:00", end: "00:00", days: [3] }),
+    ).toEqual([{ day: 3, startTime: "16:00", endTime: "23:59" }]);
   });
 });
 

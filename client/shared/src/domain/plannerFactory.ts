@@ -1,6 +1,9 @@
 import type { Planner } from "../contracts";
 import { PRIORITY_DEFAULT } from "./plannerPriority";
 
+// The kinds a captured or brain-dumped jot can be triaged into.
+export type TriageType = "task" | "plan" | "goal";
+
 // The placeholder length of a new task or plan until the user or the
 // assistant sizes it.
 export const DEFAULT_ITEM_DURATION_MINUTES = 30;

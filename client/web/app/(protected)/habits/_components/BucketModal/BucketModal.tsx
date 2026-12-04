@@ -11,8 +11,8 @@ import {
   Caption,
   ConfirmModal,
   Input,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker/PopoverColorPicker";
 import {
   createHabitBucket,
@@ -49,6 +49,7 @@ export function BucketModal({
   onOpenChange: (open: boolean) => void;
 }) {
   const dispatch = useDispatch<AppDispatch>();
+  const resolveCategoryColor = useCategoryColorResolver();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { name, setName, canSubmit, reset, submit, onNameKeyDown } =

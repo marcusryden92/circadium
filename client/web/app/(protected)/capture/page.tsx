@@ -40,7 +40,10 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { demoteRootIntoGoal } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
 import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
-import { buildCaptureJot } from "@circadium/shared/domain/plannerFactory";
+import {
+  buildCaptureJot,
+  type TriageType,
+} from "@circadium/shared/domain/plannerFactory";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { ageLabel } from "@/utils/timeFormatting";
 import { captureEvent } from "@/utils/analytics";
@@ -48,7 +51,7 @@ import type { Planner } from "@/types/prisma";
 import { TriageCard } from "./_components/TriageCard";
 import { NestUnderGoalBody } from "./_components/NestUnderGoalBody";
 import { useCaptureKeyboard } from "./_hooks/useCaptureKeyboard";
-import { TYPE_OPTIONS, type TriageType } from "./_constants";
+import { TYPE_OPTIONS } from "./_constants";
 import {
   DEFAULT_TRIAGE_DRAFT,
   applyTriageDraft,

@@ -117,6 +117,7 @@
   │   ├── useRegenOnSettingsChange      # Regen when an engine-input setting changes (buffer, week start, travel rows, transport mode, travel toggle)
   │   ├── useColdLoadAutoregen          # One-shot regen on a cold load that has inputs but no materialized engine output
   │   ├── useExternalCalendarBootstrap  # Once per app load: hydrate the externalCalendar slice, refresh enabled sources, regen once
+  │   ├── useOccurrenceCompletion       # Log / unlog one occurrence completion: the slice updates and regens at once, the write is serialized and reverts the slice if it fails (item detail and the dashboard)
   │   ├── useOccurrenceCompletionBootstrap # Once per app load: hydrate the completion log (regen once) and the habits slice (no regen)
   │   ├── useViewStatePersistence       # Load-once + debounced-save for a canvas page's UserViewState blob (graph/mindmap), via lib/api/viewState
   │   ├── useServerAction               # useTransition + status pattern for mutations (refreshes a lapsing access cookie first; a failure's status text is describeApiError's sentence, and run resolves with the result, undefined on a throw)

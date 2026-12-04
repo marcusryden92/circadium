@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { isEditableTarget } from "@/utils/isEditableTarget";
 import type { Planner } from "@/types/prisma";
-import type { TriageType } from "../_constants";
+import type { TriageType } from "@circadium/shared/domain/plannerFactory";
 
 // Global keyboard handlers for the triage flow. Suppressed when focus is in
 // an input/textarea/select or editable content (lets the user type freely) and when the event

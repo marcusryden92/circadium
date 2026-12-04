@@ -12,7 +12,7 @@ import {
   type RecurringInstance,
 } from "@circadium/shared/domain/recurringInstances";
 import { CompletionCheckbox } from "../CompletionCheckbox";
-import { useOccurrenceCompletion } from "./useOccurrenceCompletion";
+import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
 import { useRecurringInstances } from "./useRecurringInstances";
 import { STATUS_LABEL, periodPillText } from "./recurringCompletion";
 import { formatPeriodLabel } from "./periodLabel";

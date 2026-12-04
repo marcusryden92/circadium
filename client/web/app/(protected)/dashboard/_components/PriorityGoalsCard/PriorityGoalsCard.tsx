@@ -1,11 +1,6 @@
 import { space, progressTrack, categoryGradient } from "@/lib/theme";
-import {
-  Caption,
-  CategoryDot,
-  Glass,
-  Loader,
-  categoryColor as resolveCategoryColor,
-} from "@/components/ui";
+import { Caption, CategoryDot, Glass, Loader } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import type { DashboardGoal } from "../../_data/types";
 import {
@@ -30,6 +25,7 @@ type Props = {
 };
 
 export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
+  const resolveCategoryColor = useCategoryColorResolver();
   return (
     <Glass radius="lg" className={goalsCard}>
       <div className={goalsHeader}>

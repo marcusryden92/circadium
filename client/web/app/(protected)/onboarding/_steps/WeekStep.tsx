@@ -16,6 +16,7 @@ import {
   expandDailyRange,
   type WeekUIState,
 } from "../_lib/weekTemplates";
+import { workWindowSpans } from "../_lib/workCategory";
 import {
   fieldStack,
   fieldLabel,
@@ -123,8 +124,14 @@ export function WeekStep({
   const sleepBlocks = value.sleepEnabled
     ? expandDailyRange(ALL_WEEK_DAYS, value.sleepStart, value.sleepEnd).length
     : 0;
+  // Counted the way work hours are saved, so an overnight shift is the two
+  // windows the Calendar will show for it.
   const workBlocks = value.workEnabled
-    ? expandDailyRange(value.workDays, value.workStart, value.workEnd).length
+    ? workWindowSpans({
+        start: value.workStart,
+        end: value.workEnd,
+        days: value.workDays,
+      }).length
     : 0;
   const exerciseBlocks = value.exerciseEnabled
     ? expandDailyRange(

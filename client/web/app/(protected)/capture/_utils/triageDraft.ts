@@ -2,9 +2,11 @@ import {
   formatDatetimeLocal,
   parseDatetimeLocal,
 } from "@circadium/shared/domain/datetime/index";
-import { DEFAULT_ITEM_DURATION_MINUTES } from "@circadium/shared/domain/plannerFactory";
+import {
+  DEFAULT_ITEM_DURATION_MINUTES,
+  type TriageType,
+} from "@circadium/shared/domain/plannerFactory";
 import type { Planner } from "@/types/prisma";
-import type { TriageType } from "../_constants";
 
 // Local edits to one jot before they are committed, bundled so the five fields
 // move together. deadline is the date picker's "YYYY-MM-DD", starts the

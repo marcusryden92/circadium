@@ -37,7 +37,7 @@ import type {
   UncompletedItem,
 } from "../_data/types";
 import { useTickingNow } from "@/hooks/useTickingNow";
-import { useOccurrenceCompletion } from "@/app/(protected)/items/[id]/_components/RecurringCompletion/useOccurrenceCompletion";
+import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
 import { handlePostponeTask } from "@/utils/calendarEventHandlers";
 import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
 import {

@@ -5,8 +5,8 @@ import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import {
   DEFAULT_ITEM_DURATION_MINUTES,
   newPlannerRow,
+  type TriageType,
 } from "@circadium/shared/domain/plannerFactory";
-import type { TriageType } from "@/app/(protected)/capture/_constants";
 
 export type DumpItem = {
   // Minted at jot time and reused as the Planner row id — the idempotency key

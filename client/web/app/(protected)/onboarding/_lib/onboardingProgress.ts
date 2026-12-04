@@ -1,4 +1,4 @@
-import type { TriageType } from "@/app/(protected)/capture/_constants";
+import type { TriageType } from "@circadium/shared/domain/plannerFactory";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   snapshotDump,

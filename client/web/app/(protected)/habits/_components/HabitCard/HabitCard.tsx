@@ -9,8 +9,8 @@ import {
   CategoryDot,
   ConfirmModal,
   TypeBadge,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { progressTrack, categoryGradient } from "@/lib/theme";
 import {
   orderedWeekDays,
@@ -81,6 +81,7 @@ export function HabitCard({
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const resolveCategoryColor = useCategoryColorResolver();
 
   const color = resolveCategoryColor({ color: habitColor(habit, bucket) });
 

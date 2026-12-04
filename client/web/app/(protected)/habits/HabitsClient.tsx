@@ -15,8 +15,8 @@ import {
   Caption,
   CategoryDot,
   Loader,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
 import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
 import { groupBy } from "@circadium/shared/domain/groupBy";
@@ -46,6 +46,7 @@ import {
 // linked to it. All tracker writes are direct actions mirrored into the
 // habits slice — no engine involvement.
 export function HabitsClient() {
+  const resolveCategoryColor = useCategoryColorResolver();
   const planner = usePlanner();
   const isCalendarLoaded = useIsCalendarLoaded();
   const scheduledEvents = useCalendarEvents();

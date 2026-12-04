@@ -1,4 +1,4 @@
-export type TriageType = "task" | "plan" | "goal";
+import type { TriageType } from "@circadium/shared/domain/plannerFactory";
 
 export const TYPE_OPTIONS: ReadonlyArray<{
   key: TriageType;

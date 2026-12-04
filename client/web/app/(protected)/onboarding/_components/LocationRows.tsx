@@ -44,7 +44,7 @@ export function makeEmptyRow(name = ""): LocationRow {
 }
 
 // A row for a location that already exists. It carries no sessionToken: a
-// created row never searches again, and LocationRows backfills one anyway.
+// created row never searches again.
 export function rowFromLocation(
   location: Pick<SerializedLocation, "id" | "name" | "address">,
 ): LocationRow {
@@ -77,10 +77,13 @@ export function LocationRows({ rows, onChange }: LocationRowsProps) {
   // Keep exactly one trailing empty row: as soon as every visible row is
   // filled, append a fresh blank one so the user can add more. Rows restored
   // from stored progress may predate per-row session tokens — backfill them.
+  // A created row never searches again, so it needs none.
   useEffect(() => {
-    if (rows.some((r) => !r.sessionToken)) {
+    const lacksToken = (r: LocationRow) =>
+      !r.sessionToken && r.createdId === null;
+    if (rows.some(lacksToken)) {
       onChange(
-        rows.map((r) => (r.sessionToken ? r : { ...r, sessionToken: uuidv4() })),
+        rows.map((r) => (lacksToken(r) ? { ...r, sessionToken: uuidv4() } : r)),
       );
       return;
     }

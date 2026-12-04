@@ -198,6 +198,9 @@ root. "(private)" means not exported.
   it in the accessibility tree.
 
 ### hooks/
+- `useOccurrenceCompletion`: logs or unlogs one occurrence completion; the
+  slice updates and regens at once, the write is serialized, and a failed
+  write reverts the slice. Used by item detail and the dashboard.
 - `useFocusOnOpen`: focuses a field shortly after a dialog opens.
 - `usePersistedFlag`: a boolean persisted to localStorage as "1" / "0",
   read after mount; returns the value, its setter and a transitions-ready
@@ -453,6 +456,11 @@ root. "(private)" means not exported.
 ### app/(protected)/onboarding/_lib/weekTemplates.ts
 - Constant `ALL_WEEK_DAYS`: the seven weekday integers, Sunday first.
 
+### app/(protected)/onboarding/_lib/workCategory.ts
+- `workWindowSpans`: the day and time spans work hours are saved as, one
+  per picked day, an overnight shift split at midnight with its tail on the
+  following day. Feeds the saved windows and the Week step's block count.
+
 ### components/draft/diffLabels.ts
 - `statusLabel`: diff status to the badge word ("new", "edit", "gone").
 - `formatChangedFields`: changed field names to a comma list through a
@@ -553,6 +561,8 @@ root. "(private)" means not exported.
   ready by default.
 - Constants `DEFAULT_ITEM_DURATION_MINUTES` (30),
   `MIN_ITEM_DURATION_MINUTES` (15).
+- Type `TriageType`: the kinds a captured or brain-dumped jot can be triaged
+  into ("task", "plan", "goal").
 
 ### domain/precedence/dependencyEdges.ts
 - `appendDependencyEdge`: adds a predecessor-to-successor edge unless that
