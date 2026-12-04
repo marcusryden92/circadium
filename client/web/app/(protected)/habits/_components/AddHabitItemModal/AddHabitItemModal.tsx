@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -38,12 +40,9 @@ export function AddHabitItemModal({
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (habit) {
-      setQuery("");
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
+    if (habit) setQuery("");
   }, [habit]);
+  useFocusOnOpen(!!habit, inputRef);
 
   const { eligible, anyTrackable } = useMemo(() => {
     if (!habit) return { eligible: [], anyTrackable: false };
@@ -88,7 +87,7 @@ export function AddHabitItemModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Track an item
           </Dialog.Title>
           <Caption>

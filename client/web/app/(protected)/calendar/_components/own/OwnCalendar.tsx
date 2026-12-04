@@ -1,5 +1,6 @@
 "use client";
 
+import { useTickingNow } from "@/hooks/useTickingNow";
 import {
   memo,
   useCallback,
@@ -546,11 +547,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     if (scroller) scroller.scrollTop = minutesToPx(SCROLL_TIME_MINUTES, hourHeight);
   }, [range, hourHeight]);
 
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), NOW_TICK_MS);
-    return () => clearInterval(id);
-  }, []);
+  const now = useTickingNow(NOW_TICK_MS);
   const nowLine = nowLinePosition(now, range, hourHeight);
 
   // The live drag: the mirror (or create highlight) follows the machine's

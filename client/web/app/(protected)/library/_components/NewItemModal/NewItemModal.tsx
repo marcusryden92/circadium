@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -62,10 +64,9 @@ export function NewItemModal({
       setTitle("");
       setType("task");
       setDuration(DEFAULT_DURATION_MINUTES);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
     }
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   const canSubmit = title.trim().length > 0;
 
@@ -208,7 +209,7 @@ export function NewItemModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             New item
           </Dialog.Title>
           {content}

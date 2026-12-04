@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import { space } from "@/lib/theme";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -41,12 +43,9 @@ export function CapturePalette() {
   const [value, setValue] = useState("");
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    setValue("");
+    if (!open) setValue("");
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   const saveNote = (): boolean => {
     const t = value.trim();
@@ -191,7 +190,7 @@ export function CapturePalette() {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Capture
           </Dialog.Title>
           {content}

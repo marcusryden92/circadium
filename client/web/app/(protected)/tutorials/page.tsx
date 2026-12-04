@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -12,6 +12,7 @@ import {
 import { listRow } from "@/lib/theme";
 import { PageHeader, BottomSheet } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import {
   TUTORIAL_SECTIONS,
   TUTORIAL_ARTICLES,
@@ -75,31 +76,8 @@ export default function TutorialsPage() {
   const [activeSlug, setActiveSlug] = useState(FIRST_SLUG);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  const [railCollapsed, setRailCollapsed] = useState(false);
-  const [railHydrated, setRailHydrated] = useState(false);
-  const [railTransitionsReady, setRailTransitionsReady] = useState(false);
-
-  useLayoutEffect(() => {
-    try {
-      if (window.localStorage.getItem(RAIL_COLLAPSE_KEY) === "1") {
-        setRailCollapsed(true);
-      }
-    } catch {
-      // localStorage may be unavailable (private mode, disabled cookies)
-    }
-    setRailHydrated(true);
-    const id = requestAnimationFrame(() => setRailTransitionsReady(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!railHydrated) return;
-    try {
-      window.localStorage.setItem(RAIL_COLLAPSE_KEY, railCollapsed ? "1" : "0");
-    } catch {
-      // localStorage may be unavailable (private mode, quota exceeded)
-    }
-  }, [railCollapsed, railHydrated]);
+  const [railCollapsed, setRailCollapsed, railTransitionsReady] =
+    usePersistedFlag(RAIL_COLLAPSE_KEY, { suppressFirstTransition: true });
 
   // Deep-link via #slug, and keep the browser back button meaningful as the
   // reader moves between articles.

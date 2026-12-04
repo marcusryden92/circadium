@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -42,10 +44,9 @@ export function NewHabitModal({
       setName("");
       setBucketId(defaultBucketId ?? "");
       setSaving(false);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
     }
   }, [open, defaultBucketId]);
+  useFocusOnOpen(open, inputRef);
 
   const canSubmit = name.trim().length > 0 && !saving;
 
@@ -79,7 +80,7 @@ export function NewHabitModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             New habit
           </Dialog.Title>
           <Caption>new habit · tracked from the repeating items you link</Caption>

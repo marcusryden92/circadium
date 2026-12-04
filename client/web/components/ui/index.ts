@@ -72,3 +72,4 @@ export {
   themeLight,
   themeDark,
 } from "@/lib/theme";
+export { srOnly } from "./srOnly";

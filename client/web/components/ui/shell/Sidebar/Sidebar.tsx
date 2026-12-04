@@ -12,6 +12,7 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
+import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "../../ThemeProvider";
 import { Logo } from "../../Logo";
@@ -48,27 +49,9 @@ export function Sidebar({ userName = "User", userInitial = "U" }: Props) {
   const pathname = usePathname() ?? "";
   const { dark, toggle } = useTheme();
   const { openAssistant } = useAssistant();
-  const [collapsed, setCollapsed] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(COLLAPSE_KEY);
-      if (stored === "1") setCollapsed(true);
-    } catch {
-      // localStorage may be unavailable (private mode, disabled cookies)
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // localStorage may be unavailable (private mode, quota exceeded)
-    }
-  }, [collapsed, hydrated]);
+  const [collapsed, setCollapsed] = usePersistedFlag(COLLAPSE_KEY, {
+    layout: false,
+  });
 
   return (
     <aside

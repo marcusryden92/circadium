@@ -4,7 +4,6 @@ import { space, listRow, iconBtn } from "@/lib/theme";
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -40,6 +39,7 @@ import {
   useDependencies,
   useIsCalendarLoaded,
 } from "@/hooks/useCalendarData";
+import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   buildCategoryTree,
@@ -218,33 +218,10 @@ export default function LibraryPage() {
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
-  const [railCollapsed, setRailCollapsed] = useState(false);
-  const [railHydrated, setRailHydrated] = useState(false);
   // Suppresses the rail width transition on the first frame so restoring a
   // collapsed rail from localStorage doesn't animate 260 -> 44 on mount.
-  const [railTransitionsReady, setRailTransitionsReady] = useState(false);
-
-  useLayoutEffect(() => {
-    try {
-      if (window.localStorage.getItem(RAIL_COLLAPSE_KEY) === "1") {
-        setRailCollapsed(true);
-      }
-    } catch {
-      // localStorage may be unavailable (private mode, disabled cookies)
-    }
-    setRailHydrated(true);
-    const id = requestAnimationFrame(() => setRailTransitionsReady(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!railHydrated) return;
-    try {
-      window.localStorage.setItem(RAIL_COLLAPSE_KEY, railCollapsed ? "1" : "0");
-    } catch {
-      // localStorage may be unavailable (private mode, quota exceeded)
-    }
-  }, [railCollapsed, railHydrated]);
+  const [railCollapsed, setRailCollapsed, railTransitionsReady] =
+    usePersistedFlag(RAIL_COLLAPSE_KEY, { suppressFirstTransition: true });
 
   const onSort = (key: SortKey) => {
     if (sortKey === key) {

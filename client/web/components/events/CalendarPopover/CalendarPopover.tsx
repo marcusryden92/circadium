@@ -5,6 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import usePopoverPosition from "@/hooks/usePopoverPosition";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { space, popover } from "@/lib/theme";
+import { srOnly } from "@/components/ui/srOnly";
 import { BottomSheet } from "@/components/ui";
 import { calendarPopover } from "./CalendarPopover.css";
 
@@ -27,18 +28,6 @@ interface CalendarPopoverProps {
   onClickOutside?: () => void;
   children: (args: RenderArgs) => ReactNode;
 }
-
-const srOnlyStyle: React.CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: `-${space["px"]}`,
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
-};
 
 export function CalendarPopover({
   anchorRect,
@@ -121,7 +110,7 @@ export function CalendarPopover({
             cursor: isDragging ? "grabbing" : "auto",
           }}
         >
-          <Dialog.Title style={srOnlyStyle}>{title}</Dialog.Title>
+          <Dialog.Title style={srOnly}>{title}</Dialog.Title>
           {children({ startDrag, close: onClose, isDragging })}
         </Dialog.Content>
       </Dialog.Portal>

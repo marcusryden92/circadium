@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -58,10 +60,9 @@ export function BucketModal({
       setColor(bucket?.color ?? null);
       setSaving(false);
       setConfirmDelete(false);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
     }
   }, [open, bucket]);
+  useFocusOnOpen(open, inputRef);
 
   const canSubmit = name.trim().length > 0 && !saving;
 
@@ -100,7 +101,7 @@ export function BucketModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             {bucket ? "Edit bucket" : "New bucket"}
           </Dialog.Title>
           <Caption>

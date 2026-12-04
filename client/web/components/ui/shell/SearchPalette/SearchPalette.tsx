@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   useEffect,
@@ -96,13 +98,11 @@ export function SearchPalette() {
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
+    if (open) return;
     setQuery("");
     setActiveIndex(0);
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -316,7 +316,7 @@ export function SearchPalette() {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Search
           </Dialog.Title>
           {content}

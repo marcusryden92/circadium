@@ -36,7 +36,7 @@ import type {
   DashboardSummary,
   UncompletedItem,
 } from "../_data/types";
-import { useTickingNow } from "./useTickingNow";
+import { useTickingNow } from "@/hooks/useTickingNow";
 
 type DashboardData = {
   isLoaded: boolean;

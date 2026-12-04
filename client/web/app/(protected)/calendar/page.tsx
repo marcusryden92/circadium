@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -78,6 +77,7 @@ import {
 
 import clsx from "clsx";
 import { desktopGuard, mobileGuard } from "@/lib/theme";
+import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
 
 const CONSOLE_COLLAPSE_KEY = "circadium.engine.collapsed";
@@ -185,14 +185,13 @@ export default function CalendarPage() {
         dateTimeService.getWeekFirstDate(d, weekStartDay),
       );
   }, [isMobile, weekStartDay]);
-  const [consoleCollapsed, setConsoleCollapsed] = useState(false);
+  // Suppresses the engineCol transition during the first frame so syncing
+  // collapsed state from localStorage doesn't animate width 340 → 0 on mount.
+  const [consoleCollapsed, setConsoleCollapsed, transitionsReady] =
+    usePersistedFlag(CONSOLE_COLLAPSE_KEY, { suppressFirstTransition: true });
   // Mobile has no docked engine column — the cog opens the console as a
   // bottom sheet instead of toggling the (persisted) collapse state.
   const [mobileConsoleOpen, setMobileConsoleOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-  // Suppresses the engineCol transition during the first frame so syncing
-  // collapsed state from localStorage doesn't animate width 340 → 0 on mount.
-  const [transitionsReady, setTransitionsReady] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState<{
     name: string;
@@ -242,30 +241,6 @@ export default function CalendarPage() {
     () => applyHoverLabel(null),
     [applyHoverLabel],
   );
-
-  useLayoutEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(CONSOLE_COLLAPSE_KEY);
-      if (stored === "1") setConsoleCollapsed(true);
-    } catch {
-      // localStorage may be unavailable (private mode, disabled cookies)
-    }
-    setHydrated(true);
-    const id = requestAnimationFrame(() => setTransitionsReady(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(
-        CONSOLE_COLLAPSE_KEY,
-        consoleCollapsed ? "1" : "0",
-      );
-    } catch {
-      // localStorage may be unavailable (private mode, quota exceeded)
-    }
-  }, [consoleCollapsed, hydrated]);
 
   const toggleConsole = () => setConsoleCollapsed((c) => !c);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
 import {
   useEffect,
   useMemo,
@@ -63,11 +64,7 @@ export function GoalPickerList({
     onSelect(selectedId);
   }, [selectedId, onSelect]);
 
-  useEffect(() => {
-    if (!autoFocus) return;
-    const t = setTimeout(() => inputRef.current?.focus(), 30);
-    return () => clearTimeout(t);
-  }, [autoFocus]);
+  useFocusOnOpen(!!autoFocus, inputRef);
 
   const step = (delta: number) => {
     if (filtered.length === 0) return;
