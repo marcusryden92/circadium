@@ -1,0 +1,10 @@
+The last commit says "2.3 Group C server" is done. Let me check the 2.3 step file and what's pending.
+---
+The server slice for 2.3 is built, but the **web flip is still pending**. Let me check the 2.2 step file for the web flip pattern and the current state of the web code.
+---
+Good. The server slice is built but the web flip is pending. Let me read the relevant files to understand the full picture.
+---
+Good. Now I need to see the call sites and existing `lib/api/` patterns to know what to build.
+---
+Now let me read the action files and key call sites:
+---

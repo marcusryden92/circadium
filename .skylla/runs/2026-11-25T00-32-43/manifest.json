@@ -1,0 +1,37 @@
+{
+  "runId": "2026-11-25T00-32-43",
+  "cwd": "C:\\Users\\Marcus\\Desktop\\Lifeplan",
+  "budget": 10,
+  "totalCost": 11.681598500000003,
+  "orchestrator": {
+    "sessions": [
+      "1a6a556a-a98c-41f7-91b9-f22cecdef775"
+    ],
+    "model": "claude-fable-5",
+    "cost": 5.247545500000001
+  },
+  "workers": [
+    {
+      "name": "w1",
+      "model": "claude-sonnet-4-6",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 6.434053000000003,
+      "sessions": [
+        "7e49a20b-895f-4f6b-ace1-1cfc5dc7173a"
+      ],
+      "generation": 1
+    },
+    {
+      "name": "w2",
+      "model": "claude-sonnet-4-6",
+      "color": "green",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "918e0cb2-93fe-4458-bdfa-453b2216e2a0"
+      ],
+      "generation": 1
+    }
+  ]
+}
