@@ -8,9 +8,6 @@ import {
 
 import { ACCESS_TOKEN_AUDIENCE, apiUrl } from "@/lib/session/config";
 
-// Imported by the edge middleware as well as the Node server, so nothing here
-// may depend on Node-only modules.
-
 export type AccessTokenClaims = {
   userId: string;
   role: string;

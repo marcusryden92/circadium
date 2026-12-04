@@ -23,7 +23,7 @@ export default async function CircadiumLayout({
   } catch {
     session = undefined;
   }
-  // The middleware already turned away requests without a valid token; this
+  // The proxy already turned away requests without a valid token; this
   // catches the tokens only the database can refuse (account deleted, issued
   // before the last password change).
   if (session === null) redirect("/auth/login");

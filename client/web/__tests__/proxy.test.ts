@@ -3,7 +3,7 @@
  */
 import { NextRequest } from "next/server";
 
-import middleware from "@/middleware";
+import proxy from "@/proxy";
 import { verifyAccessToken } from "@/lib/session/accessToken";
 
 jest.mock("../lib/session/accessToken", () => ({
@@ -39,9 +39,9 @@ beforeEach(() => {
   delete process.env.STAGING_PASSWORD;
 });
 
-describe("middleware", () => {
+describe("proxy", () => {
   it("sends a request without a token to the login page, keeping where it was going", async () => {
-    const response = await middleware(request("/calendar?date=2026-11-21"));
+    const response = await proxy(request("/calendar?date=2026-11-21"));
 
     expect(response.status).toBe(307);
     const location = new URL(response.headers.get("location")!);
@@ -55,7 +55,7 @@ describe("middleware", () => {
   it("lets a valid token through", async () => {
     verifyMock.mockResolvedValue(CLAIMS);
 
-    const response = await middleware(
+    const response = await proxy(
       request("/dashboard", "circadium_access=good-token"),
     );
 
@@ -66,7 +66,7 @@ describe("middleware", () => {
   it("treats a rejected token like no token", async () => {
     verifyMock.mockResolvedValue(null);
 
-    const response = await middleware(
+    const response = await proxy(
       request("/settings", "circadium_access=expired"),
     );
 
@@ -77,7 +77,7 @@ describe("middleware", () => {
   });
 
   it("protects the API routes too", async () => {
-    const response = await middleware(
+    const response = await proxy(
       request("/api/integrations/google/connect"),
     );
 
@@ -87,7 +87,7 @@ describe("middleware", () => {
   it("answers 503 when the token cannot be checked, instead of signing the user out", async () => {
     verifyMock.mockRejectedValue(new Error("JWKS fetch failed"));
 
-    const response = await middleware(
+    const response = await proxy(
       request("/dashboard", "circadium_access=some-token"),
     );
 
@@ -99,7 +99,7 @@ describe("middleware", () => {
   it.each(["/", "/privacy", "/auth/confirm-deletion", "/auth/oauth/complete"])(
     "leaves the public page %s open without checking anything",
     async (path) => {
-      const response = await middleware(request(path));
+      const response = await proxy(request(path));
 
       expect(passedThrough(response)).toBe(true);
       expect(verifyMock).not.toHaveBeenCalled();
@@ -109,7 +109,7 @@ describe("middleware", () => {
   it.each(["/auth/login", "/auth/register", "/auth/reset", "/auth/new-password"])(
     "leaves %s open without a token (the login page must not redirect to itself)",
     async (path) => {
-      const response = await middleware(request(path));
+      const response = await proxy(request(path));
 
       expect(passedThrough(response)).toBe(true);
     },
@@ -120,7 +120,7 @@ describe("middleware", () => {
     async (path) => {
       verifyMock.mockResolvedValue(CLAIMS);
 
-      const response = await middleware(
+      const response = await proxy(
         request(path, "circadium_access=good-token"),
       );
 
@@ -133,7 +133,7 @@ describe("middleware", () => {
     try {
       verifyMock.mockResolvedValue(CLAIMS);
 
-      const response = await middleware(
+      const response = await proxy(
         request(
           "/dashboard",
           "circadium_access=prod-token; circadium_staging_access=staging-token",
@@ -150,8 +150,8 @@ describe("middleware", () => {
   it("puts the staging password in front of everything, sign-in included", async () => {
     process.env.STAGING_PASSWORD = "let-me-in";
 
-    const locked = await middleware(request("/auth/login"));
-    const open = await middleware(
+    const locked = await proxy(request("/auth/login"));
+    const open = await proxy(
       request("/auth/login", undefined, `Basic ${btoa("any:let-me-in")}`),
     );
 

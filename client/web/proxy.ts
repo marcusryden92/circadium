@@ -8,11 +8,11 @@ import {
 } from "@/lib/stagingGate";
 import { authRoutes, publicRoutes } from "@/routes";
 
-// The edge runtime has no database, so this checks only what the token itself
-// proves: signature, issuer, audience, expiry. getSession() adds the account
-// checks (deleted account, token older than the last password change) on every
-// server render and server action.
-export default async function middleware(req: NextRequest) {
+// This runs before every matched request and has no database, so it checks only
+// what the token itself proves: signature, issuer, audience, expiry.
+// getSession() adds the account checks (deleted account, token older than the
+// last password change) on every server render.
+export default async function proxy(req: NextRequest) {
   if (
     !isAllowedThroughStagingGate(
       req.headers.get("authorization"),
