@@ -38,7 +38,7 @@ class UserRepositoryTest {
         user.setId(id);
         user.setEmail("round-trip@example.com");
         user.setRole(UserRole.USER);
-        user.setAiMode(AiMode.BYOK);
+        user.setAiMode(AiMode.MANAGED);
         user.setTwoFactorEnabled(true);
         user.setDataVersion(3);
         user.setEmailVerified(verifiedAt);
@@ -49,7 +49,7 @@ class UserRepositoryTest {
         User loaded = userRepository.findById(id).orElseThrow();
         assertEquals("round-trip@example.com", loaded.getEmail());
         assertEquals(UserRole.USER, loaded.getRole());
-        assertEquals(AiMode.BYOK, loaded.getAiMode());
+        assertEquals(AiMode.MANAGED, loaded.getAiMode());
         assertTrue(loaded.isTwoFactorEnabled());
         assertEquals(3, loaded.getDataVersion());
         assertEquals(verifiedAt, loaded.getEmailVerified());

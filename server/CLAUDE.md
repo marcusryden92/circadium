@@ -205,7 +205,9 @@ design):
   shape (import it, re-export, compare section for section).
 - `PATCH /account/profile`, `PUT /account/ai-mode`, `PUT /account/ai-model`,
   `POST /account/onboarding-complete` (`account/ProfileController`) — the small profile settings.
-  The AI model lineup is mirrored from `client/shared/src/draft/assistantEngine/aiModels.ts`; the
+  The AI mode is `MANAGED` (the assistant is on) or `OFF`; `null` means the account has not chosen and
+  gates like `OFF`. The import never restores profile settings, so an older export's `aiMode` is not
+  read. The AI model lineup is mirrored from `client/shared/src/draft/assistantEngine/aiModels.ts`; the
   two lists must change together.
 
 ## Scheduled jobs (`jobs/`)

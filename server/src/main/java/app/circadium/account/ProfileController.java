@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import java.time.Clock;
+import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -64,17 +65,18 @@ public class ProfileController {
     @PutMapping("/account/ai-mode")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Set the AI assistant mode",
-            description = "BYOK or OFF. The API key itself never reaches this server — it stays "
-                    + "encrypted on the user's device. MANAGED is reserved for a future app-key paid "
-                    + "mode and is not settable until that ships.")
+            description = "MANAGED turns the assistant on: its requests go through POST /ai/v1/messages "
+                    + "on the app's Anthropic key, under a daily usage limit. OFF turns it off.")
     @ApiResponse(responseCode = "204", description = "Updated")
-    @ApiResponse(responseCode = "400", description = "Not BYOK or OFF (code invalid_mode)")
+    @ApiResponse(responseCode = "400", description = "Not MANAGED or OFF (code invalid_mode)")
     @ApiResponse(responseCode = "401", description = "No valid access token")
     public void updateAiMode(@AuthenticationPrincipal Jwt jwt, @RequestBody AiModeRequest request) {
-        if (!"BYOK".equals(request.mode()) && !"OFF".equals(request.mode())) {
-            throw new AccountFlowException(HttpStatus.BAD_REQUEST, "invalid_mode", "Invalid mode.");
-        }
-        userRepository.updateAiMode(jwt.getSubject(), AiMode.valueOf(request.mode()));
+        AiMode mode = Arrays.stream(AiMode.values())
+                .filter(candidate -> candidate.name().equals(request.mode()))
+                .findFirst()
+                .orElseThrow(() -> new AccountFlowException(HttpStatus.BAD_REQUEST, "invalid_mode",
+                        "Invalid mode."));
+        userRepository.updateAiMode(jwt.getSubject(), mode);
     }
 
     @PutMapping("/account/ai-model")

@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * The profile settings against the retired {@code actions/settings.ts} + {@code actions/onboarding.ts}:
- * the name whitelist, the BYOK/OFF-only AI mode, the lineup-validated AI model, the onboarding stamp —
+ * the name whitelist, the MANAGED/OFF-only AI mode, the lineup-validated AI model, the onboarding stamp —
  * and no {@code dataVersion} movement.
  */
 @SpringBootTest
@@ -68,23 +68,27 @@ class ProfileIntegrationTest {
     }
 
     @Test
-    void theAiModeAcceptsOnlyByokAndOff() throws Exception {
+    void theAiModeAcceptsOnlyManagedAndOff() throws Exception {
         mockMvc.perform(put("/account/ai-mode").with(asUser())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"BYOK\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"MANAGED\"}"))
                 .andExpect(status().isNoContent());
-        assertThat(column("ai_mode")).isEqualTo("BYOK");
+        assertThat(column("ai_mode")).isEqualTo("MANAGED");
 
         mockMvc.perform(put("/account/ai-mode").with(asUser())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"OFF\"}"))
                 .andExpect(status().isNoContent());
         assertThat(column("ai_mode")).isEqualTo("OFF");
 
-        // MANAGED is reserved for a future app-key paid mode and not settable until that ships.
-        mockMvc.perform(put("/account/ai-mode").with(asUser())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"MANAGED\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Invalid mode."));
+        for (String body : new String[] {"{\"mode\":\"BYOK\"}", "{\"mode\":\"managed\"}", "{\"mode\":null}",
+                "{}"}) {
+            mockMvc.perform(put("/account/ai-mode").with(asUser())
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("invalid_mode"))
+                    .andExpect(jsonPath("$.detail").value("Invalid mode."));
+        }
         assertThat(column("ai_mode")).isEqualTo("OFF");
+        assertThat(dataVersion()).isEqualTo(3);
     }
 
     @Test

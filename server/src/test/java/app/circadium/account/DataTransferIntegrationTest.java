@@ -291,6 +291,31 @@ class DataTransferIntegrationTest {
         assertThat(dataVersion(user)).isEqualTo(7);
     }
 
+    /**
+     * Exports written before the assistant ran on the app's key carry {@code "aiMode":"BYOK"} in their
+     * profile. The import restores data, never profile settings, so the retired value is simply not read.
+     */
+    @Test
+    void anOlderExportCarryingTheRetiredAiModeStillImports() throws Exception {
+        String user = "transfer-fail-user";
+        seedUser(user, null, "transfer-fail-user@example.test");
+        jdbcTemplate.update("UPDATE \"users\" SET \"ai_mode\" = 'OFF' WHERE \"id\" = ?", user);
+
+        String older = """
+                {"meta":{"format":"circadium.data-export.v1"},
+                 "profile":{"id":"someone-else","name":"Old","email":"old@example.test","emailVerified":null,
+                   "image":null,"role":"USER","isTwoFactorEnabled":false,"onboardedAt":null,"aiMode":"BYOK"},
+                 "linkedSignIns":[]}
+                """;
+        mockMvc.perform(post("/account/import").with(asUser(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mode\":\"replace\",\"data\":" + older + "}"))
+                .andExpect(status().isOk());
+
+        assertThat(jdbcTemplate.queryForObject("SELECT \"ai_mode\"::text FROM \"users\" WHERE \"id\" = ?",
+                String.class, user)).isEqualTo("OFF");
+    }
+
     @Test
     void bothEndpointsRequireAnAccessToken() throws Exception {
         mockMvc.perform(get("/account/export")).andExpect(status().isUnauthorized());
