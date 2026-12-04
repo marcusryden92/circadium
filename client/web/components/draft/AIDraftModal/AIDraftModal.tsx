@@ -210,7 +210,7 @@ export function AIDraftModal({
   const dependencies = useDependencies();
   const isLoaded = useIsCalendarLoaded();
   const { updateAll } = useCalendarActions();
-  const { status: aiStatus, getApiKey, model, setModel } = useAiAccess();
+  const { status: aiStatus, model, setModel } = useAiAccess();
   const dispatch = useDispatch<AppDispatch>();
   // Habit trackers live outside the OCC sync (their own slice, direct
   // actions), so the modal reads them straight from Redux rather than the
@@ -615,32 +615,18 @@ export function AIDraftModal({
       // drafts (created categories, renames, moved windows, flag changes)
       // must be visible to the model on the next turn.
       const windowsState = workingWindowsRef.current;
-      // The key lives encrypted on this device only; read it per send and
-      // hand it straight to the engine — never into React state.
-      const apiKey = await getApiKey();
-      if (!apiKey) {
-        setStreamStatus(null);
-        updateMessage(assistantMessageId, {
-          content:
-            "[Error: Your API key isn't on this device — add it under Settings → AI assistant.]",
-          streaming: false,
-        });
-        if (abortRef.current === controller) abortRef.current = null;
-        return;
-      }
       // Dynamic import keeps the Anthropic SDK + tool-loop out of the shell
-      // bundle until the first send. The browser BYOK client is the web host's
+      // bundle until the first send. The Circadium-API client is the web host's
       // injected transport (the loop lives in @circadium/shared and never
       // imports a client of its own).
-      const [{ runAssistantTurn }, { createBrowserAnthropicClient }] =
+      const [{ runAssistantTurn }, { createAssistantAnthropicClient }] =
         await Promise.all([
           import("@circadium/shared/draft/assistantEngine"),
           import("@/utils/draft/assistantEngine/anthropicClient"),
         ]);
       await runAssistantTurn({
-        apiKey,
         model,
-        createClient: createBrowserAnthropicClient,
+        createClient: createAssistantAnthropicClient,
         currentForest: turnStartForest,
         currentTemplates: workingTemplatesRef.current,
         currentPrecedence: workingPrecedenceRef.current,
@@ -893,7 +879,6 @@ export function AIDraftModal({
     [
       isLoaded,
       aiStatus,
-      getApiKey,
       model,
       appendMessage,
       updateMessage,
@@ -1490,8 +1475,8 @@ export function AIDraftModal({
     </>
   );
 
-  // BYOK gate: when the user opted out, or opted in but this device holds no
-  // key, every entry point lands here instead of the chat UI. The shell
+  // Gate: when the assistant is off, every entry point lands here instead of
+  // the chat UI. The shell
   // chrome (backdrop, banner) stays so the modal still reads as the
   // assistant surface.
   const gateContent = (

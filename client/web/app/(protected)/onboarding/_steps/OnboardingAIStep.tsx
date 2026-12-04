@@ -53,13 +53,13 @@ export function OnboardingAIStep({
   });
   const [showBackConfirm, setShowBackConfirm] = useState(false);
 
-  // BYOK opt-in gate: until this device is ready (opted in + key stored),
-  // the step shows the key-entry panel instead of mounting the assistant —
-  // which also keeps the auto-kickoff from firing before the user decides.
+  // Opt-in gate: until the assistant is turned on, the step shows the gate
+  // panel instead of mounting the assistant — which also keeps the
+  // auto-kickoff from firing before the user decides.
   const gated = aiStatus !== "ready";
 
   // Leaving AI off is a recorded decision, not a lingering null — the
-  // assistant entry points then gate with "add a key any time" copy.
+  // assistant entry points then gate with "turn it on any time" copy.
   const recordOptOut = useCallback(() => {
     if (aiModeValue !== AiMode.OFF) {
       // Fire-and-forget: a failed write must not trap the user in setup.

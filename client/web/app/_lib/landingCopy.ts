@@ -68,7 +68,7 @@ export const FEATURES: Feature[] = [
 export const EXTRAS: { name: string; body: string }[] = [
   {
     name: "AI assistant",
-    body: "Set up goals, weeks, and categories in conversation. Runs on your own key, stored only on your device.",
+    body: "Set up goals, weeks, and categories in conversation. Optional, and off until you turn it on.",
   },
   {
     name: "External calendars",

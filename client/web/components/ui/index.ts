@@ -58,7 +58,7 @@ export {
   NAV_ITEMS,
   MOBILE_TABS,
 } from "./shell";
-export type { NavItem, AssistantScope, AiAccessStatus, SaveKeyResult } from "./shell";
+export type { NavItem, AssistantScope, AiAccessStatus } from "./shell";
 
 export {
   vars,

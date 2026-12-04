@@ -23,12 +23,11 @@ import { filterProposal, type TurnState } from "./turnState";
 import { executeTool } from "./handlers";
 import type { RunAssistantTurnArgs } from "./types";
 
-// The assistant's tool-use loop, running IN THE BROWSER on the user's own
-// Anthropic API key (BYOK — the key comes from the device vault in lib/aiKey
-// and never touches our server). This used to be app/api/draft/stream: the
-// client already held the full working state and uploaded it per request, so
-// the loop moved here wholesale — same prompt, same tools, same deterministic
-// ops, with the SSE events replaced by direct callbacks.
+// The assistant's tool-use loop, running in the client. The client already
+// holds the full working state, so the loop runs here against deterministic
+// local ops and reports through direct callbacks. Only the Anthropic HTTP call
+// leaves the device: the host's client posts it to the Circadium API, which
+// holds the Anthropic key and relays the stream.
 //
 // Architecture: the model does NOT receive the full forest. The system prompt
 // carries a one-line-per-goal index; the model pulls complete trees on demand
@@ -38,9 +37,7 @@ import type { RunAssistantTurnArgs } from "./types";
 // -> stream again, until the model ends its turn.
 //
 // This file owns the setup + the streaming loop; the per-tool work lives in
-// ./handlers (grouped by domain), sharing the mutable ./turnState. The baseURL
-// parameter is the future managed-mode seam: a thin authenticated proxy route
-// that injects the app's key server-side runs this same loop unchanged.
+// ./handlers (grouped by domain), sharing the mutable ./turnState.
 
 export async function runAssistantTurn({
   currentForest,
@@ -58,8 +55,6 @@ export async function runAssistantTurn({
   windowExceptionIds,
   today,
   intent,
-  apiKey,
-  baseURL,
   model,
   createClient,
   signal,
@@ -76,7 +71,7 @@ export async function runAssistantTurn({
   onDone,
   onError,
 }: RunAssistantTurnArgs): Promise<void> {
-  const client = createClient(apiKey, baseURL);
+  const client = createClient();
   const resolvedModel = resolveAiModel(model);
 
   const send = createSend({

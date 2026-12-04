@@ -17,6 +17,6 @@ export async function signOut(
 ): Promise<void> {
   await apiRequest<void>("/auth/logout", { method: "POST" });
   forgetSession();
-  if (options.userId) await forgetDeviceData(options.userId);
+  if (options.userId) forgetDeviceData(options.userId);
   hardNavigate(options.redirectTo ?? "/");
 }

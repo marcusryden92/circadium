@@ -81,7 +81,7 @@ const SECTION_META: Record<SectionId, { title: string; sub: string }> = {
   },
   ai: {
     title: "AI assistant",
-    sub: "your own API key · stored on this device",
+    sub: "on or off · model",
   },
   notifications: { title: "Notifications", sub: "alerts · email digests" },
   integrations: {

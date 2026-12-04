@@ -1,4 +1,4 @@
-// The assistant model lineup, shared by the engine, the BYOK access context,
+// The assistant model lineup, shared by the engine, the AI access context,
 // Settings, and the in-chat picker. Stored on User.aiModel as a plain string
 // (null = DEFAULT_AI_MODEL) so adding or retiring a model is a one-line edit
 // here with no migration. Every model listed must accept the engine's

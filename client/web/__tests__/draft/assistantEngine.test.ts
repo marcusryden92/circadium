@@ -1,4 +1,4 @@
-// Smoke tests for the in-browser BYOK tool-use loop (assistantEngine): the
+// Smoke tests for the in-browser tool-use loop (assistantEngine): the
 // Anthropic client is mocked with scripted streams so the tests pin the loop
 // mechanics — text dispatch, deterministic-op execution with fromOps forest
 // events, tool_results fed back into the next turn, and the done callback —
@@ -7,16 +7,16 @@
 import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 import type { DraftForest } from "@circadium/shared/draft/plannerForestToJson";
 import { runAssistantTurn } from "@circadium/shared/draft/assistantEngine";
-import { createBrowserAnthropicClient } from "@/utils/draft/assistantEngine/anthropicClient";
+import { createAssistantAnthropicClient } from "@/utils/draft/assistantEngine/anthropicClient";
 
 // Relative specifier on purpose: @/ imports are rewritten by the SWC
 // transform, but jest.mock's string literal is not, so the alias doesn't
 // resolve here.
 jest.mock("../../utils/draft/assistantEngine/anthropicClient", () => ({
-  createBrowserAnthropicClient: jest.fn(),
+  createAssistantAnthropicClient: jest.fn(),
 }));
 
-const mockCreateClient = createBrowserAnthropicClient as jest.Mock;
+const mockCreateClient = createAssistantAnthropicClient as jest.Mock;
 
 interface ScriptedTurn {
   events: unknown[];
@@ -103,8 +103,7 @@ function baseArgs(forest: DraftForest) {
     windowExceptionIds: [],
     today: "2026-07-17",
     intent: null,
-    apiKey: "sk-ant-test",
-    createClient: createBrowserAnthropicClient,
+    createClient: createAssistantAnthropicClient,
   };
 }
 
@@ -153,7 +152,7 @@ describe("runAssistantTurn", () => {
       toolsRun: [],
     });
     expect(callbacks.onError).not.toHaveBeenCalled();
-    expect(mockCreateClient).toHaveBeenCalledWith("sk-ant-test", undefined);
+    expect(mockCreateClient).toHaveBeenCalledWith();
   });
 
   it("executes update_items, emits a fromOps forest event, and feeds the tool_result back", async () => {

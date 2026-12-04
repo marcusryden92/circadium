@@ -49,23 +49,6 @@ export const bodyText = style([
   },
 ]);
 
-export const keyForm = style({
-  display: "flex",
-  flexDirection: "column",
-  gap: space["2"],
-});
-
-export const keyRow = style({
-  display: "flex",
-  gap: space["2"],
-  alignItems: "center",
-});
-
-export const keyInput = style({
-  flex: 1,
-  minWidth: 0,
-});
-
 export const errorText = style([
   caption,
   {
@@ -73,19 +56,13 @@ export const errorText = style([
   },
 ]);
 
-export const deviceNote = style([
+export const noteText = style([
   caption,
   {
     color: vars.muted,
     lineHeight: 1.5,
   },
 ]);
-
-export const consoleLink = style({
-  color: vars.accent.primary,
-  textDecorationLine: "underline",
-  textUnderlineOffset: 2,
-});
 
 export const optOutRow = style({
   display: "flex",

@@ -52,7 +52,6 @@ export type TransportMode =
   (typeof TransportMode)[keyof typeof TransportMode];
 
 export const AiMode = {
-  BYOK: "BYOK",
   MANAGED: "MANAGED",
   OFF: "OFF",
 } as const;

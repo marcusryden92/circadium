@@ -53,7 +53,7 @@ export function ConfirmDeletionForm() {
         // The cookies are dead weight now: the access token names a user that
         // no longer exists and the refresh token's session row is gone.
         forgetSession();
-        if (userId) await forgetDeviceData(userId);
+        if (userId) forgetDeviceData(userId);
         hardNavigate("/");
       }
     });
