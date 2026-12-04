@@ -208,7 +208,60 @@ design):
   The AI mode is `MANAGED` (the assistant is on) or `OFF`; `null` means the account has not chosen and
   gates like `OFF`. The import never restores profile settings, so an older export's `aiMode` is not
   read. The AI model lineup is mirrored from `client/shared/src/draft/assistantEngine/aiModels.ts`; the
-  two lists must change together.
+  two lists must change together, and it is also the list the assistant proxy accepts.
+
+## Assistant proxy (`ai/`)
+
+The assistant's tool-use loop runs in the browser (`client/shared/src/draft/assistantEngine/`); its
+Anthropic calls go through `POST /ai/v1/messages`, which holds the app's key. The web builds the SDK with
+`baseURL = {API}/ai` and sends only `Content-Type` and `Accept`, with its access cookie (a bearer token
+works too). Upstream gets only the validated body, `x-api-key`, `anthropic-version: 2023-06-01` and
+`content-type`; no client header is forwarded. The key is never logged, returned or put in an exception
+message (`AiProperties.toString` redacts it), and no request or response body is logged.
+
+- **Order of checks:** auth (the chain) -> 403 `ai_disabled` (`users.ai_mode` is not `MANAGED`; null
+  gates like `OFF`) -> 503 `ai_not_configured` -> validation (`AiRequestValidator`: 413
+  `ai_request_too_large` over the size cap, else 400 `ai_invalid_request` unless the body is a JSON object
+  without duplicate keys, `stream: true`, a model in `ProfileController.AI_MODELS`, `max_tokens` from 1 to
+  the cap, only the top-level fields the engine sends plus `temperature`/`metadata`/`stop_sequences`, and
+  client tools only (no `type`, or `type: "custom"`), so Anthropic's separately billed server tools cannot
+  run) -> throttle (`AiThrottle`: 429 `ai_rate_limited` over the per-minute window or the concurrent-stream
+  cap) -> budgets (`AiBudgetService`: 429 `ai_budget_global`, then 429 `ai_budget_user` with `resetsAt`)
+  -> upstream. What goes upstream is the validated parse re-serialized, so Anthropic reads exactly what
+  was checked.
+- **Errors.** Every refusal is a ProblemDetail with `code` and `x-should-retry: false` (the SDK would
+  otherwise retry 429s and 5xx on its own); CORS exposes `x-should-retry` and `retry-after-ms`. Upstream
+  401/403 means Anthropic refused our key: 502 `ai_upstream_auth`, never 401, which the web would take
+  for its own session ending. An upstream that cannot be reached or does not answer in time is 502
+  `ai_upstream_unavailable`. Every other upstream error passes through with Anthropic's status, JSON body
+  and retry headers, so the SDK's typed errors keep working.
+- **Streaming.** A 200 is relayed unmodified on the request thread, flushed per read, as
+  `text/event-stream`, which `server.compression` must never list (gzip buffers). No MVC async timeout
+  applies; `StreamWatchdog` closes an upstream that is silent for `stream-idle-timeout` or open past
+  `max-stream-duration`. A browser that hangs up is noticed on the next write (Anthropic's pings keep
+  writes coming), and closing the upstream body cancels the request (HTTP/1.1, so the connection closes).
+  A stream cut off upstream gets Anthropic's own `error` event appended, so the SDK raises instead of
+  ending quietly. A deploy's 75-second drain cuts off a stream still open after it.
+- **Metering and budgets.** `AiUsageMeter` reads `message_start` (input, cache write, cache read) and the
+  cumulative `message_delta` output count as the bytes pass; a parse failure keeps what was seen. Units
+  (`TokenUsage`) are `(input + 1.25 * cache_write + 0.1 * cache_read + 5 * output) * multiplier`, rounded
+  up. Usage is recorded however a stream ends (complete, cut off, dropped, abandoned) into
+  `ai_usage_daily` (per user and UTC day, cascades with the account) and `ai_usage_monthly` (app-wide per
+  UTC month, no user reference, so a deleted account's spend still counts). A request is refused once a
+  budget is already spent, so the last one may overshoot; the stream cap bounds by how much. No database
+  connection is held while a stream is open: the mode read and the budget check are single statements
+  before it, the two usage upserts single statements after (monthly first, so a mid-stream account
+  deletion still counts). The throttle and stream cap are per instance, like the auth rate limiter.
+- **Settings** under `circadium.ai` (`AiProperties`), all optional in every profile:
+  `ANTHROPIC_API_KEY` (absent: 503), `ANTHROPIC_BASE_URL` (`https://api.anthropic.com`),
+  `AI_MAX_REQUEST_SIZE` (`2MB`), `AI_MAX_OUTPUT_TOKENS` (16000, the engine's `MAX_TOKENS`),
+  `AI_REQUESTS_PER_MINUTE` (60), `AI_MAX_CONCURRENT_STREAMS` (2), `AI_USER_DAILY_UNITS` (4,000,000),
+  `AI_GLOBAL_MONTHLY_UNITS` (40,000,000). `model-multipliers` (`claude-sonnet-5` 1.0, `claude-opus-4-8`
+  1.67, any other model 1.0), `connect-timeout` (10s), `response-timeout` (60s, until Anthropic's
+  headers), `stream-idle-timeout` (90s) and `max-stream-duration` (10m) are set in `application.yml` only.
+- Tests replace the upstream with `FakeAnthropicUpstream` (in `TestcontainersConfiguration`);
+  `ai/AiProxyStreamingIntegrationTest` checks the unbuffered, uncompressed relay and the cancel on hang-up
+  over a real port.
 
 ## Scheduled jobs (`jobs/`)
 
@@ -431,6 +484,8 @@ All packages live under `app.circadium` (component scan root). Each has a
 - `auth` — credential/OAuth/2FA/refresh controllers, token service, filters, rate limiting.
 - `account` — the GDPR data export/import pair and the small profile settings (name, AI
   mode/model, onboarding completion).
+- `ai` — the assistant's Anthropic proxy: request validation, per-user throttle, stream relay, usage
+  metering and budgets.
 - `sync` — the optimistic-concurrency sync transaction and per-table change handlers.
 - `calendar` — bootstrap and per-domain direct-action endpoints.
 - `feedback` — support messages and the suggestion wall.

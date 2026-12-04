@@ -36,9 +36,11 @@ public class ProfileController {
     /**
      * The assistant model lineup, mirroring {@code client/shared/src/draft/assistantEngine/aiModels.ts}
      * — the two must change together. Stored as a plain string so the lineup can change without a
-     * migration; the client engine falls back to its default for anything it no longer knows.
+     * migration; the client engine falls back to its default for anything it no longer knows. The
+     * assistant proxy ({@code ai/}) refuses every other model, so this is also the list the app's
+     * Anthropic key can be spent on.
      */
-    static final List<String> AI_MODELS = List.of("claude-opus-4-8", "claude-sonnet-5");
+    public static final List<String> AI_MODELS = List.of("claude-opus-4-8", "claude-sonnet-5");
 
     private final UserRepository userRepository;
     private final Clock clock;

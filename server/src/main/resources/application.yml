@@ -47,7 +47,8 @@ server:
   # The calendar bootstrap and a stale sync's 409 carry the whole calendar; the 409 is application/problem+json,
   # which the default list leaves out. No response reflects request input next to a secret (tokens travel in
   # cookies, and the mobile token pair answers a request carrying only credentials or a refresh token), so
-  # compression gives BREACH nothing to measure.
+  # compression gives BREACH nothing to measure. text/event-stream must stay off this list: Tomcat's gzip
+  # buffers, and the assistant proxy's stream has to reach the browser chunk by chunk.
   compression:
     enabled: true
     mime-types: application/json, application/problem+json
@@ -114,6 +115,29 @@ circadium:
   # never coupled to the Fly secret being set first.
   maps:
     api-key: ${GOOGLE_MAPS_API_KEY:}
+  # The assistant's Anthropic proxy (POST /ai/v1/messages, see AiProperties). The key is optional in every
+  # profile: without it the proxy answers 503 ai_not_configured. Budget units are input-token equivalents
+  # (see TokenUsage); the daily budget is per user and UTC day, the monthly ceiling app-wide per UTC month.
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    max-request-size: ${AI_MAX_REQUEST_SIZE:2MB}
+    # The assistant engine's MAX_TOKENS (client/shared/src/draft/assistantEngine/constants.ts).
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:16000}
+    requests-per-minute: ${AI_REQUESTS_PER_MINUTE:60}
+    max-concurrent-streams: ${AI_MAX_CONCURRENT_STREAMS:2}
+    user-daily-units: ${AI_USER_DAILY_UNITS:4000000}
+    global-monthly-units: ${AI_GLOBAL_MONTHLY_UNITS:40000000}
+    # Price relative to the cheapest lineup model; a model missing here counts 1.0.
+    model-multipliers:
+      "[claude-sonnet-5]": 1.0
+      "[claude-opus-4-8]": 1.67
+    connect-timeout: 10s
+    response-timeout: 60s
+    # Anthropic sends ping events while a response is being generated, so this much silence means a stalled
+    # connection. A full 16k-token answer streams well inside the maximum.
+    stream-idle-timeout: 90s
+    max-stream-duration: 10m
   # Erases a deleted account's PostHog person (see PosthogProperties). Optional: both blank turns it off.
   analytics:
     posthog:

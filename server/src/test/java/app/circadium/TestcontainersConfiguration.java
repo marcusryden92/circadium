@@ -1,5 +1,6 @@
 package app.circadium;
 
+import app.circadium.ai.FakeAnthropicUpstream;
 import app.circadium.external.googlecalendar.FakeGoogleCalendarClient;
 import app.circadium.external.ics.FakeIcsFeedFetcher;
 import app.circadium.external.maps.FakePlacesClient;
@@ -15,7 +16,8 @@ import org.testcontainers.utility.DockerImageName;
 
 /**
  * Imported by every test context: a throwaway Postgres, plus every outbound call replaced so no
- * test reaches the internet — the breached-password lookup and the Google Places/Routes clients.
+ * test reaches the internet — the breached-password lookup, the Google Places/Routes clients and the
+ * Anthropic API behind the assistant proxy.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -62,6 +64,12 @@ public class TestcontainersConfiguration {
 	@Primary
 	FakeMicrosoftGraphClient fakeMicrosoftGraphClient() {
 		return new FakeMicrosoftGraphClient();
+	}
+
+	@Bean
+	@Primary
+	FakeAnthropicUpstream fakeAnthropicUpstream() {
+		return new FakeAnthropicUpstream();
 	}
 
 }
