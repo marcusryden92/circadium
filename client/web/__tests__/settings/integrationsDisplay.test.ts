@@ -91,8 +91,8 @@ describe("sourceMetaLine", () => {
     expect(sourceMetaLine(source(), 3)).toBe("3 events");
   });
 
-  it("keeps the plural for a single event", () => {
-    expect(sourceMetaLine(source(), 1)).toBe("1 events");
+  it("uses the singular for a single event", () => {
+    expect(sourceMetaLine(source(), 1)).toBe("1 event");
   });
 
   it("adds the refresh time in local time", () => {

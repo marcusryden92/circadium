@@ -335,20 +335,18 @@ export function getRootParentId(
   planner: Planner[],
   id: string,
 ): string | undefined {
-  // Find the task by its id
-  const task = planner.find((task) => task.id === id);
-
-  if (!task) {
-    return undefined;
+  const visited = new Set<string>();
+  let currentId = id;
+  for (;;) {
+    // A parent cycle has no root; undefined is the same answer callers already
+    // get for an unknown id, so each falls back as it does for a missing row.
+    if (visited.has(currentId)) return undefined;
+    visited.add(currentId);
+    const task = planner.find((row) => row.id === currentId);
+    if (!task) return undefined;
+    if (!task.parentId) return task.id;
+    currentId = task.parentId;
   }
-
-  // If task is not found or it has no parentId, return the task itself (root task)
-  if (!task.parentId) {
-    return task.id;
-  }
-
-  // Recursively find the root parent by looking at the parentId
-  return getRootParentId(planner, task.parentId);
 }
 
 export function getRootItem(

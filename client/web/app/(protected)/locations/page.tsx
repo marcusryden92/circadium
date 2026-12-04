@@ -10,6 +10,7 @@ import {
 } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import { transportModeLabel } from "@/utils/locations/transportModes";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { LocationsRail } from "./_components/LocationsRail";
 import { TravelMatrixControls } from "./_components/TravelMatrixControls";
@@ -157,7 +158,7 @@ export default function LocationsPage() {
             <span className={matrixLauncherNote}>
               {!enoughLocations
                 ? "Add at least 2 locations to build the travel matrix."
-                : `${locations.length} locations · ${transportMode.toLowerCase()}`}
+                : `${locations.length} locations · ${transportModeLabel(transportMode).toLowerCase()}`}
             </span>
             <Button
               variant="solid"

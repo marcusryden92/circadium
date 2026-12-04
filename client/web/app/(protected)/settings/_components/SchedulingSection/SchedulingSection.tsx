@@ -16,6 +16,7 @@ import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
+import { useOptimisticSetting } from "@/hooks/useOptimisticSetting";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
 import { TRANSPORT_MODES } from "@/utils/locations/transportModes";
@@ -68,25 +69,26 @@ export function SchedulingSection() {
   const locations = useLocations();
   const { markSynced } = useCalendarActions();
 
-  const saveWeekStart = useCallback(async (day: WeekDayIntegers) => {
-    await updateSchedulingPreferences({ weekStartDay: day });
-    return day;
-  }, []);
+  const applyWeekStart = useCallback(
+    (day: WeekDayIntegers) => {
+      dispatch(setWeekStartDay(day));
+    },
+    [dispatch],
+  );
+  const saveWeekStart = useCallback(
+    (day: WeekDayIntegers) => updateSchedulingPreferences({ weekStartDay: day }),
+    [],
+  );
 
-  const weekStartAction = useServerAction(saveWeekStart);
+  const weekStart = useOptimisticSetting({
+    value: weekStartDay,
+    apply: applyWeekStart,
+    save: saveWeekStart,
+    successMessage: "Week start day updated.",
+  });
 
-  const setWeekStart = async (key: WeekStartKey) => {
-    const day = Number(key) as WeekDayIntegers;
-    if (day === weekStartDay) return;
-    dispatch(setWeekStartDay(day));
-    weekStartAction.clear();
-    const result = await weekStartAction.run(day);
-    if (result === undefined) {
-      weekStartAction.setError("Failed to save week start day.");
-      return;
-    }
-    weekStartAction.setSuccess("Week start day updated.");
-  };
+  const setWeekStart = (key: WeekStartKey) =>
+    weekStart.change(Number(key) as WeekDayIntegers);
 
   const toggleTravelEvents = () => {
     dispatch(setEnableTravelEvents(!enableTravelEvents));
@@ -151,7 +153,7 @@ export function SchedulingSection() {
           onChange={setWeekStart}
         />
         <div className={footerRow}>
-          <StatusLine status={weekStartAction.status} />
+          <StatusLine status={weekStart.status} />
         </div>
       </div>
 

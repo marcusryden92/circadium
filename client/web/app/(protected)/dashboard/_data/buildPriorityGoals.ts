@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { PlannerType } from "@/types/prisma";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
@@ -63,9 +63,11 @@ export function buildPriorityGoals(args: {
     );
     const upcoming = getNextScheduledForGoal(goal, planners, calendar, now);
 
-    const nextLabel = upcoming
-      ? `${upcoming.title} · ${format(new Date(upcoming.start), "EEE h:mm a")}`
-      : undefined;
+    const upcomingStart = upcoming ? new Date(upcoming.start) : null;
+    const nextLabel =
+      upcoming && upcomingStart && isValid(upcomingStart)
+        ? `${upcoming.title} · ${format(upcomingStart, "EEE h:mm a")}`
+        : undefined;
 
     return {
       id: goal.id,

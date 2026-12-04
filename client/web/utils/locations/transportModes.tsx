@@ -12,6 +12,10 @@ export const TRANSPORT_MODES: readonly {
   { mode: "WALKING", label: "Walking", Icon: Footprints },
 ];
 
+export function transportModeLabel(mode: TransportMode): string {
+  return TRANSPORT_MODES.find((entry) => entry.mode === mode)?.label ?? mode;
+}
+
 // The segmented-control form of the table, with the compact icon the Locations
 // page and the onboarding step use.
 export const TRANSPORT_MODE_OPTIONS = TRANSPORT_MODES.map(

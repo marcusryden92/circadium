@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import { useServerAction } from "@/hooks/useServerAction";
+import { useOptimisticSetting } from "@/hooks/useOptimisticSetting";
 import { setDefaultTransportMode } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import type { TransportMode } from "@/types/prisma";
@@ -24,25 +24,28 @@ export function useTransportModeSetting({ successMessage }: Options = {}) {
     (state: RootState) => state.schedulingSettings.defaultTransportMode,
   );
 
-  const save = useCallback(async (mode: TransportMode) => {
-    await updateSchedulingPreferences({ defaultTransportMode: mode });
-    return mode;
-  }, []);
+  const apply = useCallback(
+    (mode: TransportMode) => {
+      dispatch(setDefaultTransportMode(mode));
+    },
+    [dispatch],
+  );
+  const save = useCallback(
+    (mode: TransportMode) =>
+      updateSchedulingPreferences({ defaultTransportMode: mode }),
+    [],
+  );
 
-  const { run, status, isPending, setSuccess, clear } = useServerAction(save);
-
-  const changeTransportMode = async (mode: TransportMode) => {
-    if (mode === transportMode) return;
-    const previous = transportMode;
-    dispatch(setDefaultTransportMode(mode));
-    clear();
-    const result = await run(mode);
-    if (result === undefined) {
-      dispatch(setDefaultTransportMode(previous));
-      return;
-    }
-    if (successMessage) setSuccess(successMessage);
-  };
+  const {
+    change: changeTransportMode,
+    status,
+    isPending,
+  } = useOptimisticSetting({
+    value: transportMode,
+    apply,
+    save,
+    successMessage,
+  });
 
   return { transportMode, changeTransportMode, status, isPending };
 }

@@ -4,6 +4,7 @@ import {
   type ExternalCalendarSource,
   type ExternalEvent,
 } from "@/types/prisma";
+import { pluralize } from "@/utils/pluralize";
 import { formatShortDateTime } from "@/utils/timeFormatting";
 
 // What one provider's OAuth callback flag reads as: the callback lands back
@@ -44,7 +45,7 @@ export function sourceMetaLine(
     source.mode === "VISUAL"
       ? " · overlay only — the scheduler may place work over these events"
       : "";
-  return `${eventCount} events${refreshed}${overlay}`;
+  return `${eventCount} ${pluralize(eventCount, "event")}${refreshed}${overlay}`;
 }
 
 export function googleCalendarRoleLabel(

@@ -13,7 +13,7 @@ import {
   PageHeader,
   vars,
 } from "@/components/ui";
-import { useCalendarActions } from "@/context/CalendarProvider";
+import { useCalendarActions, useCalendarUserId } from "@/context/CalendarProvider";
 import {
   usePlanner,
   useCategories,
@@ -70,6 +70,7 @@ export default function CategoriesPage() {
   const locations = useLocations();
   const isLoaded = useIsCalendarLoaded();
   const { updateAll } = useCalendarActions();
+  const userId = useCalendarUserId();
 
   const isMobile = useIsMobile();
 
@@ -299,7 +300,7 @@ export default function CategoriesPage() {
       confineToOwnWindows: false,
       locationId: null,
       parentId,
-      userId: "",
+      userId,
       timeSlots: [],
       nowIso: now,
     });

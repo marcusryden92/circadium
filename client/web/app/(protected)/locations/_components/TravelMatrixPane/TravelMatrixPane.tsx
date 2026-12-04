@@ -9,6 +9,7 @@ import type {
 } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { hasCustomOverride, isTimeVarying } from "@circadium/shared/domain/travelTime";
 import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import { transportModeLabel } from "@/utils/locations/transportModes";
 import { TRAVEL_PERIODS } from "../../_constants";
 import { TravelMatrix } from "../TravelMatrix";
 import {
@@ -92,7 +93,7 @@ export function TravelMatrixPane({
         </div>
       ) : travelTimes.length === 0 ? (
         <div className={paneEmpty}>
-          <div>No travel times yet for {transportMode.toLowerCase()}.</div>
+          <div>No travel times yet for {transportModeLabel(transportMode).toLowerCase()}.</div>
           <Button
             variant="solid"
             size="sm"
