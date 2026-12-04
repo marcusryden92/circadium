@@ -17,7 +17,13 @@ import { grayscale } from "@/lib/theme/scales";
 import type { Category } from "@/types/prisma";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { parseRecurrenceExceptions } from "@circadium/shared/domain/planRecurrence";
+import { canReparentCategory } from "@circadium/shared/domain/categoryTree";
 import { categoryOptions } from "@/utils/categoryUtils";
+import {
+  categoryNoun,
+  categoryNounTitle,
+  childCategoryNoun,
+} from "../../_utils/categoryNouns";
 import { WindowsMiniGrid } from "../WindowsMiniGrid";
 import { CategoryExceptionsModal } from "../CategoryExceptionsModal";
 import { useInlineEdit } from "@/hooks/useInlineEdit";
@@ -125,22 +131,13 @@ export function CategoryEditor({
   const color = category.color || NEUTRAL_FALLBACK_COLOR;
   const initial = category.name.charAt(0).toUpperCase() || "?";
 
-  // Top-level categories are "roles"; nested ones stay "categories" (with
-  // "sub-category" for a category's own children).
-  const isRole = !category.parentId;
-  const selfNoun = isRole ? "role" : "category";
-  const childCountLabel =
-    subCategories.length === 1
-      ? isRole
-        ? "category"
-        : "sub-category"
-      : isRole
-        ? "categories"
-        : "sub-categories";
+  const selfNoun = categoryNoun(category);
+  const childCountLabel = childCategoryNoun(category, subCategories.length);
+  const childHeading = selfNoun === "role" ? "Categories" : "Sub-categories";
 
   const parentOptions = categoryOptions(categories, {
     noneLabel: "Top-level",
-    filter: (c) => c.id !== category.id && c.parentId !== category.id,
+    filter: (c) => canReparentCategory(categories, category.id, c.id),
   }).map((c) =>
     c.id === null
       ? { value: null as string | null, label: <Caption>{c.name}</Caption> }
@@ -198,7 +195,7 @@ export function CategoryEditor({
                   if (e.key === "Enter") commitName();
                   else if (e.key === "Escape") cancelName();
                 }}
-                aria-label={isRole ? "Role name" : "Category name"}
+                aria-label={`${categoryNounTitle(category)} name`}
               />
             ) : (
               <>
@@ -213,7 +210,7 @@ export function CategoryEditor({
                   type="button"
                   className={headerNamePencil}
                   onClick={() => startNameEdit()}
-                  aria-label={isRole ? "Rename role" : "Rename category"}
+                  aria-label={`Rename ${selfNoun}`}
                 >
                   <SquarePen size={14} strokeWidth={2} />
                 </button>
@@ -227,7 +224,7 @@ export function CategoryEditor({
             variant="ghost"
             size="sm"
             onClick={onDelete}
-            aria-label={isRole ? "Delete role" : "Delete category"}
+            aria-label={`Delete ${selfNoun}`}
           >
             <Trash2 size={12} strokeWidth={2.2} />
             Delete
@@ -378,7 +375,7 @@ export function CategoryEditor({
       {subCategories.length > 0 && (
         <div className={section}>
           <div className={sectionTitle}>
-            {isRole ? "Categories" : "Sub-categories"} · {subCategories.length}
+            {childHeading} · {subCategories.length}
           </div>
           <div className={subCategoriesList}>
             {subCategories.map((s) => {

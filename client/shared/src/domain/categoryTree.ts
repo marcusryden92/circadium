@@ -49,6 +49,29 @@ export function getCategoryAndDescendants(
   return result;
 }
 
+// Whether a category may be moved under newParentId (null = top level). A
+// category cannot go under itself or any of its own descendants, and the new
+// parent must exist. The walk climbs from the new parent and stops on a
+// revisited id, so data that already holds a cycle cannot loop it.
+export function canReparentCategory(
+  categories: readonly Category[],
+  categoryId: string,
+  newParentId: string | null,
+): boolean {
+  if (newParentId === null) return true;
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  if (!byId.has(newParentId)) return false;
+  const seen = new Set<string>();
+  let cursor: string | null = newParentId;
+  while (cursor !== null) {
+    if (cursor === categoryId) return false;
+    if (seen.has(cursor)) return false;
+    seen.add(cursor);
+    cursor = byId.get(cursor)?.parentId ?? null;
+  }
+  return true;
+}
+
 // Top-level items filed under each category, counting the category's whole
 // subtree, keyed in the order of the categories list.
 export function countRootItemsByCategory(

@@ -29,9 +29,9 @@ import {
 import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   buildCategoryTree,
+  canReparentCategory,
   compareCategoryNames,
   countRootItemsByCategory,
-  getCategoryAndDescendants,
   makeCategoryRow,
   nextCategorySortOrder,
 } from "@circadium/shared/domain/categoryTree";
@@ -41,6 +41,7 @@ import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
 import { fallbackCalendarColor } from "@circadium/shared/domain/calendarColors";
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
 import { CategoryEditor } from "./_components/CategoryEditor";
+import { categoryNoun } from "./_utils/categoryNouns";
 import {
   CategoryTreeNode,
   type CategoryDropTarget,
@@ -93,6 +94,10 @@ export default function CategoriesPage() {
   );
 
   const tree = useMemo(() => buildCategoryTree(categories), [categories]);
+  const categoryById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories],
+  );
 
   // Default to first top-level category on first render once data is in.
   const effectiveSelectedId =
@@ -101,9 +106,9 @@ export default function CategoriesPage() {
   const selected = useMemo(
     () =>
       effectiveSelectedId
-        ? (categories.find((c) => c.id === effectiveSelectedId) ?? null)
+        ? (categoryById.get(effectiveSelectedId) ?? null)
         : null,
-    [categories, effectiveSelectedId],
+    [categoryById, effectiveSelectedId],
   );
 
   const itemCounts = useMemo(
@@ -135,10 +140,7 @@ export default function CategoriesPage() {
   const handleRename = (name: string) =>
     replace({ name }, historyMessages.category.rename(name));
   const handleChangeColor = (color: string) =>
-    replace(
-      { color },
-      historyMessages.category.field("color", selected?.name),
-    );
+    replace({ color }, historyMessages.category.field("color", selected?.name));
   const handleChangeLocation = (locationId: string | null) =>
     replace(
       { locationId },
@@ -185,6 +187,7 @@ export default function CategoriesPage() {
   // group) so we don't need a separate moveCategory server action.
   const handleChangeParent = (parentId: string | null) => {
     if (!selected) return;
+    if (!canReparentCategory(categories, selected.id, parentId)) return;
     replace(
       {
         parentId,
@@ -204,7 +207,7 @@ export default function CategoriesPage() {
     dispatch(
       recordHistory({
         label: historyMessages.category.delete(
-          categories.find((c) => c.id === deletingId)?.name,
+          categoryById.get(deletingId)?.name,
         ),
       }),
     );
@@ -241,20 +244,13 @@ export default function CategoriesPage() {
   // point: the grip's pointer drag (mouse and touch), which passes its source
   // explicitly because its listeners outlive the render that bound them.
   const performDrop = (sourceId: string, target: CategoryDropTarget) => {
-    const dragged = categories.find((c) => c.id === sourceId);
+    const dragged = categoryById.get(sourceId);
     if (!dragged) return false;
 
     const newParentId = target.kind === "into" ? target.id : null;
     if (newParentId === dragged.parentId) return false;
 
-    if (target.kind === "into") {
-      if (target.id === sourceId) return false;
-      const descendants = new Set(
-        getCategoryAndDescendants(sourceId, categories),
-      );
-      if (descendants.has(target.id)) return false;
-      if (!categories.some((c) => c.id === target.id)) return false;
-    }
+    if (!canReparentCategory(categories, sourceId, newParentId)) return false;
 
     const moved: Category = {
       ...dragged,
@@ -322,10 +318,10 @@ export default function CategoriesPage() {
   };
 
   const deletingCategory = deletingId
-    ? categories.find((c) => c.id === deletingId)
+    ? categoryById.get(deletingId)
     : undefined;
   const deletingName = deletingCategory?.name ?? "this role";
-  const deletingIsRole = deletingCategory ? !deletingCategory.parentId : true;
+  const deletingNoun = categoryNoun(deletingCategory);
 
   const editorElement = selected ? (
     <CategoryEditor
@@ -371,9 +367,7 @@ export default function CategoriesPage() {
           data-drag-over-root={dragOver?.kind === "root" ? "true" : undefined}
         >
           <div className={railHead}>Roles</div>
-          <div
-            className={`${railBody} ${draggedId ? railBodyDragActive : ""}`}
-          >
+          <div className={`${railBody} ${draggedId ? railBodyDragActive : ""}`}>
             {!isLoaded ? (
               <div
                 style={{
@@ -453,11 +447,7 @@ export default function CategoriesPage() {
         <BottomSheet
           open={editorSheetOpen && !!selected}
           onOpenChange={setEditorSheetOpen}
-          title={
-            selected
-              ? `Edit ${selected.parentId ? "category" : "role"}`
-              : "Edit role"
-          }
+          title={selected ? `Edit ${categoryNoun(selected)}` : "Edit role"}
           hideTitle
           flush
           onOpenAutoFocus={(e) => e.preventDefault()}
@@ -475,11 +465,7 @@ export default function CategoriesPage() {
       )}
 
       <CategoryDragBox
-        label={
-          draggedId
-            ? (categories.find((c) => c.id === draggedId)?.name ?? null)
-            : null
-        }
+        label={draggedId ? (categoryById.get(draggedId)?.name ?? null) : null}
       />
 
       <WeekStructureModal
@@ -491,7 +477,7 @@ export default function CategoriesPage() {
 
       <ConfirmModal
         open={!!deletingId}
-        title={deletingIsRole ? "Delete role?" : "Delete category?"}
+        title={`Delete ${deletingNoun}?`}
         tone="danger"
         confirmLabel="Delete"
         body={

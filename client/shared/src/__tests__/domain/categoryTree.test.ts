@@ -1,5 +1,6 @@
 import type { Category, CategoryTimeWindow, Planner } from "../../contracts";
 import {
+  canReparentCategory,
   countRootItemsByCategory,
   makeCategoryRow,
   nextCategorySortOrder,
@@ -111,7 +112,11 @@ describe("nextDenseSortOrder", () => {
 
   it("goes one past the highest key, not past the count", () => {
     expect(
-      nextDenseSortOrder([{ sortOrder: 1 }, { sortOrder: 7 }, { sortOrder: 3 }]),
+      nextDenseSortOrder([
+        { sortOrder: 1 },
+        { sortOrder: 7 },
+        { sortOrder: 3 },
+      ]),
     ).toBe(8);
   });
 
@@ -178,5 +183,57 @@ describe("countRootItemsByCategory", () => {
       "other",
       "orphan",
     ]);
+  });
+});
+
+describe("canReparentCategory", () => {
+  const categories = [
+    category("role", null),
+    category("child", "role"),
+    category("grandchild", "child"),
+    category("sibling", "role"),
+    category("orphan", "gone"),
+  ];
+
+  it("refuses a category as its own parent", () => {
+    expect(canReparentCategory(categories, "child", "child")).toBe(false);
+  });
+
+  it("refuses a direct child as the new parent", () => {
+    expect(canReparentCategory(categories, "role", "child")).toBe(false);
+  });
+
+  it("refuses a grandchild as the new parent", () => {
+    expect(canReparentCategory(categories, "role", "grandchild")).toBe(false);
+  });
+
+  it("allows a sibling as the new parent", () => {
+    expect(canReparentCategory(categories, "child", "sibling")).toBe(true);
+  });
+
+  it("allows moving to top level", () => {
+    expect(canReparentCategory(categories, "grandchild", null)).toBe(true);
+  });
+
+  it("allows an ancestor as the new parent", () => {
+    expect(canReparentCategory(categories, "grandchild", "role")).toBe(true);
+  });
+
+  it("refuses a parent that does not exist", () => {
+    expect(canReparentCategory(categories, "child", "missing")).toBe(false);
+  });
+
+  it("moves a category whose own parent is missing", () => {
+    expect(canReparentCategory(categories, "orphan", "sibling")).toBe(true);
+    expect(canReparentCategory(categories, "orphan", null)).toBe(true);
+  });
+
+  it("does not loop on data that already holds a cycle", () => {
+    const cyclic = [
+      category("a", "b"),
+      category("b", "a"),
+      category("c", null),
+    ];
+    expect(canReparentCategory(cyclic, "c", "a")).toBe(false);
   });
 });
