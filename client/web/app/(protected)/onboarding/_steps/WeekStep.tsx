@@ -1,13 +1,14 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { Button, Switch, Combobox, TimePicker } from "@/components/ui";
+import { Switch, Combobox, TimePicker } from "@/components/ui";
 import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   orderedWeekDays,
   WEEKDAY_LETTER_LABELS,
 } from "@circadium/shared/domain/weekdays";
+import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";
 import {
   ALL_WEEK_DAYS,
@@ -26,7 +27,6 @@ import {
   sectionToggleRow,
   previewNote,
   locationOption,
-  footerActions,
 } from "../onboarding.css";
 
 export type { WeekUIState } from "../_lib/weekTemplates";
@@ -71,6 +71,24 @@ export function WeekStep({
         : [...current, day],
     });
   };
+
+  const dayToggleRow = (key: "workDays" | "exerciseDays") => (
+    <div className={dayToggles}>
+      {dayButtons.map(({ day, label }) => {
+        const on = value[key].includes(day);
+        return (
+          <button
+            key={day}
+            type="button"
+            className={`${dayToggle} ${on ? dayToggleOn : ""}`}
+            onClick={() => toggleDayIn(key, day)}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   type TimeKey =
     | "sleepStart"
@@ -141,20 +159,11 @@ export function WeekStep({
       subtitle="A few anchors so the first generated week looks like your life. Refine the full grid anytime in Calendar."
       onSkip={onSkip}
       footer={
-        <>
-          <Button variant="glass" onClick={onBack}>
-            Back
-          </Button>
-          <div className={footerActions}>
-            <Button
-              variant="glassInk"
-              onClick={onContinue}
-              disabled={continueDisabled}
-            >
-              Continue
-            </Button>
-          </div>
-        </>
+        <StepFooter
+          onBack={onBack}
+          onContinue={onContinue}
+          continueDisabled={continueDisabled}
+        />
       }
     >
       <div className={fieldStack}>
@@ -179,21 +188,7 @@ export function WeekStep({
         {value.workEnabled && (
           <>
             {timeRange("workStart", "workEnd", "Work")}
-            <div className={dayToggles}>
-              {dayButtons.map(({ day, label }) => {
-                const on = value.workDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={`${dayToggle} ${on ? dayToggleOn : ""}`}
-                    onClick={() => toggleDayIn("workDays", day)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+            {dayToggleRow("workDays")}
             {locations.length > 0 ? (
               <Combobox<string | null>
                 value={value.workLocationId}
@@ -239,21 +234,7 @@ export function WeekStep({
         {value.exerciseEnabled && (
           <>
             {timeRange("exerciseStart", "exerciseEnd", "Exercise")}
-            <div className={dayToggles}>
-              {dayButtons.map(({ day, label }) => {
-                const on = value.exerciseDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={`${dayToggle} ${on ? dayToggleOn : ""}`}
-                    onClick={() => toggleDayIn("exerciseDays", day)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
+            {dayToggleRow("exerciseDays")}
           </>
         )}
       </div>

@@ -6,6 +6,7 @@ import { MapPin, Loader2 } from "lucide-react";
 import { usePlaceSearch, type Prediction } from "@/hooks/usePlaceSearch";
 import { usePredictionsList } from "@/components/locations/PredictionsList";
 import { Input } from "@/components/ui";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import {
   locationRows,
   locationRow,
@@ -41,7 +42,29 @@ export function makeEmptyRow(name = ""): LocationRow {
   };
 }
 
-const isRowFilled = (row: LocationRow) =>
+// A row for a location that already exists. It carries no sessionToken: a
+// created row never searches again, and LocationRows backfills one anyway.
+export function rowFromLocation(
+  location: Pick<SerializedLocation, "id" | "name" | "address">,
+): LocationRow {
+  return {
+    key: uuidv4(),
+    name: location.name,
+    query: location.address,
+    selected: null,
+    createdId: location.id,
+  };
+}
+
+export function patchRowByKey(
+  rows: LocationRow[],
+  key: string,
+  patch: Partial<LocationRow>,
+): LocationRow[] {
+  return rows.map((r) => (r.key === key ? { ...r, ...patch } : r));
+}
+
+const isRowFilled =(row: LocationRow) =>
   row.name.trim().length > 0 && (row.selected !== null || row.createdId !== null);
 
 type LocationRowsProps = {
@@ -66,7 +89,7 @@ export function LocationRows({ rows, onChange }: LocationRowsProps) {
   }, [rows, onChange]);
 
   const patchRow = (key: string, patch: Partial<LocationRow>) =>
-    onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+    onChange(patchRowByKey(rows, key, patch));
 
   return (
     <div className={locationRows}>

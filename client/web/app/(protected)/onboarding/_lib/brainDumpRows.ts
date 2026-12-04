@@ -53,6 +53,36 @@ export function buildBrainDumpRow(
 // keeps a re-commit from clobbering edits the AI step made to the same row.
 export type CommittedDump = { title: string; type: TriageType };
 
+export type StoredCommittedDump = { id: string } & CommittedDump;
+
+// What a commit records for each jot: the trimmed title and type the row was
+// written with.
+export function snapshotDump(items: DumpItem[]): StoredCommittedDump[] {
+  return items.map((it) => ({
+    id: it.id,
+    title: it.title.trim(),
+    type: it.type,
+  }));
+}
+
+export function toCommittedMap(
+  stored: StoredCommittedDump[],
+): Map<string, CommittedDump> {
+  return new Map(
+    stored.map((d) => [d.id, { title: d.title, type: d.type }] as const),
+  );
+}
+
+export function fromCommittedMap(
+  committed: ReadonlyMap<string, CommittedDump>,
+): StoredCommittedDump[] {
+  return [...committed].map(([id, s]) => ({
+    id,
+    title: s.title,
+    type: s.type,
+  }));
+}
+
 // Reconciles the planner array to the current brain-dump jots. New jots are
 // appended; jots dropped since the last commit take their subtrees with them
 // (the AI step may have attached children on a Back/forward loop). An existing

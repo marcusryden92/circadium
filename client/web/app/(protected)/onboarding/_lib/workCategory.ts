@@ -4,6 +4,11 @@ import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { END_OF_DAY } from "@circadium/shared/calendar-core/timeWindow";
 import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { makeCategoryRow } from "@circadium/shared/domain/categoryTree";
+import {
+  findChildCategoryIndex,
+  findTopLevelCategoryIndex,
+} from "./nameMatching";
+import { makeRoleCategory, PROFESSIONAL_PRESET } from "./starterCategories";
 import type { WorkInput } from "./weekTemplates";
 
 // Work hours are modelled as time windows on a "Work" category nested under the
@@ -11,9 +16,7 @@ import type { WorkInput } from "./weekTemplates";
 // schedules work tasks into those hours instead of treating work as a fixed
 // event. "Professional" matches the Covey role preset so the Week step reuses
 // that role instead of minting a stray one.
-const PROFESSIONAL_ROLE_NAME = "Professional";
 const WORK_NAME = "Work";
-const PROFESSIONAL_COLOR = "#3b82f6";
 
 // One window per picked day, split at midnight for the rare overnight shift so
 // every row stays within a single day (WeekStructureModal can't render an
@@ -79,37 +82,14 @@ export function applyWorkCategory(
 
   const next = [...prev];
 
-  let roleIdx = next.findIndex(
-    (c) =>
-      !c.parentId &&
-      c.name.trim().toLowerCase() === PROFESSIONAL_ROLE_NAME.toLowerCase(),
-  );
+  let roleIdx = findTopLevelCategoryIndex(next, PROFESSIONAL_PRESET.name);
   if (roleIdx === -1) {
-    next.push(
-      makeCategoryRow({
-        id: uuidv4(),
-        name: PROFESSIONAL_ROLE_NAME,
-        color: PROFESSIONAL_COLOR,
-        sortOrder: next.length,
-        useTimeWindows: false,
-        isStrict: false,
-        confineToOwnWindows: false,
-        locationId: null,
-        parentId: null,
-        userId,
-        timeSlots: [],
-        nowIso,
-      }),
-    );
+    next.push(makeRoleCategory(PROFESSIONAL_PRESET, userId, nowIso, next.length));
     roleIdx = next.length - 1;
   }
   const roleId = next[roleIdx].id;
 
-  const workIdx = next.findIndex(
-    (c) =>
-      c.parentId === roleId &&
-      c.name.trim().toLowerCase() === WORK_NAME.toLowerCase(),
-  );
+  const workIdx = findChildCategoryIndex(next, roleId, WORK_NAME);
   if (workIdx === -1) {
     const workId = uuidv4();
     next.push(
@@ -151,17 +131,9 @@ export function clearWorkCategoryWindows(
   prev: Category[],
   nowIso: string,
 ): Category[] {
-  const role = prev.find(
-    (c) =>
-      !c.parentId &&
-      c.name.trim().toLowerCase() === PROFESSIONAL_ROLE_NAME.toLowerCase(),
-  );
-  if (!role) return prev;
-  const workIdx = prev.findIndex(
-    (c) =>
-      c.parentId === role.id &&
-      c.name.trim().toLowerCase() === WORK_NAME.toLowerCase(),
-  );
+  const roleIdx = findTopLevelCategoryIndex(prev, PROFESSIONAL_PRESET.name);
+  if (roleIdx === -1) return prev;
+  const workIdx = findChildCategoryIndex(prev, prev[roleIdx].id, WORK_NAME);
   if (workIdx === -1) return prev;
   const work = prev[workIdx];
   if (work.timeSlots.length === 0 && !work.useTimeWindows) return prev;

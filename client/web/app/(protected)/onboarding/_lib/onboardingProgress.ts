@@ -1,6 +1,10 @@
 import type { TriageType } from "@/app/(protected)/capture/_constants";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import type { CommittedDump, DumpItem } from "./brainDumpRows";
+import {
+  snapshotDump,
+  type DumpItem,
+  type StoredCommittedDump,
+} from "./brainDumpRows";
 import type { WeekUIState } from "./weekTemplates";
 
 // Progress is per-user: two accounts sharing a browser must not resume each
@@ -11,8 +15,6 @@ const PROGRESS_KEY_BASE = "circadium.onboarding.progress";
 export function progressKey(userId: string): string {
   return `${PROGRESS_KEY_BASE}.${userId}`;
 }
-
-export type StoredCommittedDump = { id: string } & CommittedDump;
 
 export type StoredProgress = {
   version: 4;
@@ -50,16 +52,21 @@ function toStringArray(value: unknown): string[] {
     : [];
 }
 
+function toDumpEntry(entry: unknown): DumpItem | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const { id, title, type } = entry as Record<string, unknown>;
+  if (typeof id !== "string" || id.length === 0) return null;
+  if (typeof title !== "string") return null;
+  if (!isTriageType(type)) return null;
+  return { id, title, type };
+}
+
 function toDumpItems(value: unknown): DumpItem[] {
   if (!Array.isArray(value)) return [];
   const items: DumpItem[] = [];
   for (const entry of value) {
-    if (typeof entry !== "object" || entry === null) continue;
-    const { id, title, type } = entry as Record<string, unknown>;
-    if (typeof id !== "string" || id.length === 0) continue;
-    if (typeof title !== "string") continue;
-    if (!isTriageType(type)) continue;
-    items.push({ id, title, type });
+    const item = toDumpEntry(entry);
+    if (item) items.push(item);
   }
   return items;
 }
@@ -184,20 +191,13 @@ export function migrateProgress(raw: unknown): StoredProgress | null {
 
   let dumpCommitted: StoredCommittedDump[];
   if (Array.isArray(obj.dumpCommitted)) {
-    dumpCommitted = [];
-    for (const entry of obj.dumpCommitted) {
-      if (typeof entry !== "object" || entry === null) continue;
-      const { id, title, type } = entry as Record<string, unknown>;
-      if (typeof id !== "string" || id.length === 0) continue;
-      if (typeof title !== "string" || !isTriageType(type)) continue;
-      dumpCommitted.push({ id, title, type });
-    }
+    dumpCommitted = toDumpItems(obj.dumpCommitted);
   } else {
     // v2 → v3: rebuild snapshots from the committed ids using the persisted jots.
     const committedIds = new Set(toStringArray(obj.dumpCommittedIds));
-    dumpCommitted = dumpItems
-      .filter((it) => committedIds.has(it.id))
-      .map((it) => ({ id: it.id, title: it.title.trim(), type: it.type }));
+    dumpCommitted = snapshotDump(
+      dumpItems.filter((it) => committedIds.has(it.id)),
+    );
   }
 
   return {

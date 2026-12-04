@@ -22,13 +22,17 @@ import {
 import {
   buildWeekTemplates,
   reconcileWeekTemplateRows,
+  weekFormFromState,
   DEFAULT_WEEK,
-  type WeekFormInput,
   type WeekUIState,
 } from "./_lib/weekTemplates";
 import { applyWorkCategory, clearWorkCategoryWindows } from "./_lib/workCategory";
+import { findByName, normalizeName } from "./_lib/nameMatching";
 import {
   applyBrainDump,
+  fromCommittedMap,
+  snapshotDump,
+  toCommittedMap,
   type CommittedDump,
   type DumpItem,
 } from "./_lib/brainDumpRows";
@@ -42,6 +46,7 @@ import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import {
   makeEmptyRow,
+  rowFromLocation,
   type LocationRow,
 } from "./_components/LocationRows";
 import { WelcomeStep } from "./_steps/WelcomeStep";
@@ -111,12 +116,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     initialProgress?.weekWorkApplied ?? false,
   );
   const dumpCommitted = useRef<Map<string, CommittedDump>>(
-    new Map(
-      (initialProgress?.dumpCommitted ?? []).map((d) => [
-        d.id,
-        { title: d.title, type: d.type },
-      ]),
-    ),
+    toCommittedMap(initialProgress?.dumpCommitted ?? []),
   );
   const aiConversationId = useRef<string | null>(
     initialProgress?.aiConversationId ?? null,
@@ -161,16 +161,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     if (rowsPrefilled.current || rowsTouched.current) return;
     if (locations.length === 0) return;
     rowsPrefilled.current = true;
-    setLocationRows([
-      ...locations.map((l) => ({
-        key: uuidv4(),
-        name: l.name,
-        query: l.address,
-        selected: null,
-        createdId: l.id,
-      })),
-      makeEmptyRow(),
-    ]);
+    setLocationRows([...locations.map(rowFromLocation), makeEmptyRow()]);
   }, [locations]);
 
   // Auto-pick a location named "Work" for the work-hours block the first time
@@ -179,9 +170,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   const workLocationAutoPicked = useRef(initialProgress?.week != null);
   useEffect(() => {
     if (workLocationAutoPicked.current || weekTouched.current) return;
-    const workLocation = locations.find(
-      (l) => l.name.trim().toLowerCase() === "work",
-    );
+    const workLocation = findByName(locations, "work");
     if (!workLocation) return;
     workLocationAutoPicked.current = true;
     setWeek((prev) =>
@@ -199,11 +188,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
         week: weekTouched.current ? week : null,
         weekWorkApplied: weekWorkApplied.current,
         dumpItems,
-        dumpCommitted: [...dumpCommitted.current].map(([id, s]) => ({
-          id,
-          title: s.title,
-          type: s.type,
-        })),
+        dumpCommitted: fromCommittedMap(dumpCommitted.current),
         aiConversationId: aiConversationId.current,
       });
     },
@@ -238,7 +223,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     // on isLoaded and this flow is the only categories writer while the
     // overlay is up.
     const candidateIds = new Map(
-      roles.map((r) => [r.name.trim().toLowerCase(), uuidv4()] as const),
+      roles.map((r) => [normalizeName(r.name), uuidv4()] as const),
     );
     const { categories: nextCategories, ownedIds } = reconcileRoleCategories(
       categories,
@@ -258,34 +243,8 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     // Home-based blocks (sleep, routines) default to a location named "Home"
     // when the user has one — mirrors the Work-location auto-pick. Absent a
     // Home location, they stay Anywhere (null).
-    const homeLocationId =
-      locations.find((l) => l.name.trim().toLowerCase() === "home")?.id ?? null;
-    const form: WeekFormInput = {
-      sleep: week.sleepEnabled
-        ? { start: week.sleepStart, end: week.sleepEnd, locationId: homeLocationId }
-        : null,
-      work: week.workEnabled
-        ? {
-            start: week.workStart,
-            end: week.workEnd,
-            days: week.workDays,
-            locationId: week.workLocationId,
-          }
-        : null,
-      exercise: week.exerciseEnabled
-        ? {
-            start: week.exerciseStart,
-            end: week.exerciseEnd,
-            days: week.exerciseDays,
-          }
-        : null,
-      morning: week.morningEnabled
-        ? { start: week.morningStart, end: week.morningEnd, locationId: homeLocationId }
-        : null,
-      evening: week.eveningEnabled
-        ? { start: week.eveningStart, end: week.eveningEnd, locationId: homeLocationId }
-        : null,
-    };
+    const homeLocationId = findByName(locations, "home")?.id ?? null;
+    const form = weekFormFromState(week, homeLocationId);
     const nowIso = new Date().toISOString();
     // Mint templates outside the updater, reusing the previously committed row
     // for any unchanged block so a Back/forward pass produces an empty diff
@@ -330,9 +289,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
       (prev) => applyBrainDump(prev, items, prevCommitted, userId, nowIso),
       historyMessages.onboarding.commit,
     );
-    dumpCommitted.current = new Map(
-      items.map((it) => [it.id, { title: it.title.trim(), type: it.type }]),
-    );
+    dumpCommitted.current = toCommittedMap(snapshotDump(items));
   }, [dumpItems, updatePlannerArray, userId]);
 
   const finish = useCallback(async () => {

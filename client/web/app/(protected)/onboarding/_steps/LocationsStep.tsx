@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, FieldStack, ResponsiveSegmentedControl } from "@/components/ui";
+import { FieldStack, ResponsiveSegmentedControl } from "@/components/ui";
 import { useLocations } from "@/hooks/useCalendarData";
 import { useCreateLocation } from "@/hooks/useCreateLocation";
 import { useFetchMissingTravelTimes } from "@/hooks/useFetchMissingTravelTimes";
@@ -11,12 +11,14 @@ import { TRANSPORT_MODE_OPTIONS } from "@/utils/locations/transportModes";
 import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { StepFrame } from "../_components/StepFrame";
-import { LocationRows, type LocationRow } from "../_components/LocationRows";
+import { StepFooter } from "../_components/StepFooter";
 import {
-  fieldHelp,
-  footerActions,
-  errorText,
-} from "../onboarding.css";
+  LocationRows,
+  patchRowByKey,
+  type LocationRow,
+} from "../_components/LocationRows";
+import { incompleteRowsMessage } from "../_lib/locationRowRules";
+import { fieldHelp, errorText } from "../onboarding.css";
 
 type LocationsStepProps = {
   stepIndex: number;
@@ -28,26 +30,6 @@ type LocationsStepProps = {
   onSkip: () => void;
   continueDisabled?: boolean;
 };
-
-// A row the user started but that can't be created yet: an address typed or
-// picked without both a name and a selected suggestion. Continuing would
-// silently drop it, so these block with a message instead.
-function isIncomplete(row: LocationRow): boolean {
-  if (row.createdId) return false;
-  const hasInput = row.query.trim().length > 0 || row.selected !== null;
-  const isCreatable = row.name.trim().length > 0 && row.selected !== null;
-  return hasInput && !isCreatable;
-}
-
-// How to refer to an incomplete row in the error: its name if typed, else the
-// address it does have, so a name-less row still points the user at the offender
-// instead of the generic fallback.
-function incompleteLabel(row: LocationRow): string {
-  const name = row.name.trim();
-  if (name.length > 0) return name;
-  const address = (row.selected?.description ?? row.query).trim();
-  return address.length > 40 ? `${address.slice(0, 40)}…` : address;
-}
 
 export function LocationsStep({
   stepIndex,
@@ -79,16 +61,9 @@ export function LocationsStep({
   };
 
   const handleContinue = async () => {
-    const incomplete = rows.filter(isIncomplete);
-    if (incomplete.length > 0) {
-      const labels = incomplete
-        .map(incompleteLabel)
-        .filter((l) => l.length > 0);
-      setError(
-        labels.length > 0
-          ? `${labels.join(", ")} ${labels.length === 1 ? "needs" : "need"} both a name and an address picked from the suggestions — finish or clear the row to continue.`
-          : "A location needs both a name and an address picked from the suggestions — finish or clear the row to continue.",
-      );
+    const incompleteMessage = incompleteRowsMessage(rows);
+    if (incompleteMessage) {
+      setError(incompleteMessage);
       return;
     }
 
@@ -116,12 +91,7 @@ export function LocationsStep({
           currentLocations,
         );
         currentLocations = next;
-        const idx = nextRows.findIndex((r) => r.key === row.key);
-        if (idx !== -1) {
-          nextRows = nextRows.map((r, i) =>
-            i === idx ? { ...r, createdId: created.id } : r,
-          );
-        }
+        nextRows = patchRowByKey(nextRows, row.key, { createdId: created.id });
         // Persist the createdId after each success. If a later row throws, the
         // rows already created stay marked so a retry doesn't duplicate them.
         onRowsChange(nextRows);
@@ -143,20 +113,13 @@ export function LocationsStep({
       subtitle="Where you spend your time. We weave travel time between them — skip this and add locations later if you like."
       onSkip={onSkip}
       footer={
-        <>
-          <Button variant="glass" onClick={onBack} disabled={busy}>
-            Back
-          </Button>
-          <div className={footerActions}>
-            <Button
-              variant="glassInk"
-              onClick={handleContinue}
-              disabled={busy || continueDisabled}
-            >
-              {busy ? "Adding…" : "Continue"}
-            </Button>
-          </div>
-        </>
+        <StepFooter
+          onBack={onBack}
+          onContinue={handleContinue}
+          backDisabled={busy}
+          continueDisabled={busy || continueDisabled}
+          continueLabel={busy ? "Adding…" : "Continue"}
+        />
       }
     >
       <FieldStack size="lg" label="How do you usually get around?">

@@ -94,6 +94,49 @@ export type WeekFormInput = {
   evening?: RitualInput | null;
 };
 
+// Maps the persisted Week form to the builders' input. Home-based blocks
+// (sleep, routines) take `homeLocationId`; work carries its own picked
+// location. A disabled section maps to null.
+export function weekFormFromState(
+  week: WeekUIState,
+  homeLocationId: string | null,
+): WeekFormInput {
+  return {
+    sleep: week.sleepEnabled
+      ? { start: week.sleepStart, end: week.sleepEnd, locationId: homeLocationId }
+      : null,
+    work: week.workEnabled
+      ? {
+          start: week.workStart,
+          end: week.workEnd,
+          days: week.workDays,
+          locationId: week.workLocationId,
+        }
+      : null,
+    exercise: week.exerciseEnabled
+      ? {
+          start: week.exerciseStart,
+          end: week.exerciseEnd,
+          days: week.exerciseDays,
+        }
+      : null,
+    morning: week.morningEnabled
+      ? {
+          start: week.morningStart,
+          end: week.morningEnd,
+          locationId: homeLocationId,
+        }
+      : null,
+    evening: week.eveningEnabled
+      ? {
+          start: week.eveningStart,
+          end: week.eveningEnd,
+          locationId: homeLocationId,
+        }
+      : null,
+  };
+}
+
 type RawBlock = {
   startDay: WeekDayIntegers;
   startTime: string;

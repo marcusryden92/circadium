@@ -2,13 +2,16 @@
 
 import { useState, type CSSProperties } from "react";
 import { Plus, X } from "lucide-react";
-import { Button, FieldStack, Input } from "@/components/ui";
+import { FieldStack } from "@/components/ui";
 import {
   rowInsertIndex,
   useRowDragReorder,
   type RowDropZone,
 } from "@/components/draggable/useRowDragReorder";
+import { AddRow } from "../_components/AddRow";
+import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";
+import { normalizeName, sameName } from "../_lib/nameMatching";
 import {
   STARTER_ROLE_PRESETS,
   CUSTOM_ROLE_COLORS,
@@ -29,10 +32,7 @@ import {
   roleRowDropAfter,
   roleRowRemove,
   roleEmptyNote,
-  customRow,
-  input,
   selectionCaption,
-  footerActions,
 } from "../onboarding.css";
 
 type RolesStepProps = {
@@ -69,13 +69,8 @@ export function RolesStep({
   // typed custom "Self" (key `custom:self`) are the same role to the user, and
   // the commit reconciles by name anyway.
   const hasName = (name: string) =>
-    selections.some(
-      (s) => s.name.trim().toLowerCase() === name.trim().toLowerCase(),
-    );
+    selections.some((s) => sameName(s.name, name));
 
-  // Reorder relative to a target row: pull the source out first, then insert
-  // before/after the target in the remaining list so the math is correct in
-  // both drag directions.
   // Reorder relative to a target row: pull the source out first, then insert
   // before/after the target in the remaining list so the math is correct in
   // both drag directions.
@@ -118,7 +113,7 @@ export function RolesStep({
       setCustomName("");
       return;
     }
-    const key = `custom:${name.toLowerCase()}`;
+    const key = `custom:${normalizeName(name)}`;
     const color =
       CUSTOM_ROLE_COLORS[selections.length % CUSTOM_ROLE_COLORS.length];
     onChange([...selections, { key, name, color }]);
@@ -137,20 +132,11 @@ export function RolesStep({
       subtitle="The key roles you play in life — you'll set goals within each one. Group finer categories under them later."
       onSkip={onSkip}
       footer={
-        <>
-          <Button variant="glass" onClick={onBack}>
-            Back
-          </Button>
-          <div className={footerActions}>
-            <Button
-              variant="glassInk"
-              onClick={onContinue}
-              disabled={continueDisabled}
-            >
-              Continue
-            </Button>
-          </div>
-        </>
+        <StepFooter
+          onBack={onBack}
+          onContinue={onContinue}
+          continueDisabled={continueDisabled}
+        />
       }
     >
       <div className={roleColumns}>
@@ -215,29 +201,13 @@ export function RolesStep({
               </div>
             )}
           </div>{" "}
-          <div className={customRow}>
-            <Input
-              className={input}
-              placeholder="Add your own role…"
-              value={customName}
-              maxLength={40}
-              onChange={(e) => setCustomName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  addCustom();
-                }
-              }}
-            />
-            <Button
-              variant="glass"
-              size="sm"
-              onClick={addCustom}
-              disabled={!customName.trim()}
-            >
-              Add
-            </Button>
-          </div>
+          <AddRow
+            value={customName}
+            onValueChange={setCustomName}
+            onAdd={addCustom}
+            placeholder="Add your own role…"
+            maxLength={40}
+          />
           <span className={selectionCaption}>
             {selections.length === 0
               ? "None selected yet"

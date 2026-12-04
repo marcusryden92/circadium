@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { Button, Input } from "@/components/ui";
+import { AddRow } from "../_components/AddRow";
+import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";
 import type { DumpItem } from "../_lib/brainDumpRows";
 import {
@@ -12,9 +13,6 @@ import {
   dumpRowTitle,
   dumpRemove,
   dumpEmpty,
-  customRow,
-  input,
-  footerActions,
 } from "../onboarding.css";
 
 type BrainDumpStepProps = {
@@ -59,45 +57,20 @@ export function BrainDumpStep({
       subtitle="Write down the things on your mind that you need to do — big or small, vague or specific. The assistant sorts them out with you next: what's a quick task, what's a bigger goal, what needs a deadline."
       onSkip={onSkip}
       footer={
-        <>
-          <Button variant="glass" onClick={onBack}>
-            Back
-          </Button>
-          <div className={footerActions}>
-            <Button
-              variant="glassInk"
-              onClick={onContinue}
-              disabled={continueDisabled}
-            >
-              Continue
-            </Button>
-          </div>
-        </>
+        <StepFooter
+          onBack={onBack}
+          onContinue={onContinue}
+          continueDisabled={continueDisabled}
+        />
       }
     >
-      <div className={customRow}>
-        <Input
-          className={input}
-          placeholder="Add something…"
-          value={jot}
-          maxLength={120}
-          onChange={(e) => setJot(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addItem();
-            }
-          }}
-        />
-        <Button
-          variant="glass"
-          size="sm"
-          onClick={addItem}
-          disabled={!jot.trim()}
-        >
-          Add
-        </Button>
-      </div>
+      <AddRow
+        value={jot}
+        onValueChange={setJot}
+        onAdd={addItem}
+        placeholder="Add something…"
+        maxLength={120}
+      />
 
       {items.length === 0 ? (
         <span className={dumpEmpty}>
