@@ -9,11 +9,8 @@ import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
-import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { formatDurationCompact } from "@/utils/timeFormatting";
-import { matchScore, rankByMatch } from "@/utils/matchScore";
-import { wouldCreateCycleAddingQueueMember } from "@circadium/shared/domain/precedence/findCycle";
+import { findMemberCandidates } from "./_utils/memberCandidates";
 import {
   overlay,
   dialog,
@@ -51,39 +48,17 @@ export function AddMemberModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
 
-  const candidates = useMemo(() => {
-    const inAnyQueue = new Set(
-      queues.flatMap((q) => q.members.map((m) => m.plannerId)),
-    );
-    const base = planner.filter(
-      (p) =>
-        isValidPrecedenceEndpoint(p) &&
-        !plannerIsCompleted(p) &&
-        !inAnyQueue.has(p.id) &&
-        // Members append to the end; anything that would close a cycle
-        // through an external dependency or detour path is excluded outright.
-        !wouldCreateCycleAddingQueueMember(
-          queues,
-          dependencies,
-          queue.id,
-          p.id,
-          undefined,
-          planner,
-        ),
-    );
-    const q = query.trim();
-    if (!q) {
-      return [...base]
-        .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
-        .slice(0, 30);
-    }
-    return rankByMatch(
-      base,
-      q,
-      (p, needle) => matchScore(p.title ?? "", needle),
-      30,
-    );
-  }, [planner, queues, dependencies, queue.id, query]);
+  const candidates = useMemo(
+    () =>
+      findMemberCandidates({
+        planner,
+        queues,
+        dependencies,
+        queueId: queue.id,
+        query,
+      }),
+    [planner, queues, dependencies, queue.id, query],
+  );
 
   const pick = (plannerId: string) => {
     onPick(plannerId);

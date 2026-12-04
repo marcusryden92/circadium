@@ -5,16 +5,13 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import type { Category, Planner, Queue } from "@/types/prisma";
 import { TypeBadge, CategoryBadge } from "@/components/ui";
-import {
-  plannerCompletedEnd,
-  plannerIsCompleted,
-} from "@circadium/shared/domain/plannerCompletion";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   rowInsertIndex,
   useRowDragReorder,
 } from "@/components/draggable/useRowDragReorder";
 import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
-import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
+import { resolveMemberCategory, splitQueueRows } from "./_utils/splitQueueRows";
 import {
   list,
   memberRow,
@@ -43,6 +40,27 @@ type QueueMemberListProps = {
   onRemove: (plannerId: string) => void;
 };
 
+function RemoveMemberButton({
+  className,
+  item,
+  onRemove,
+}: {
+  className: string;
+  item: Planner;
+  onRemove: (plannerId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => onRemove(item.id)}
+      aria-label={`Remove ${item.title || "item"} from queue`}
+    >
+      <X size={13} strokeWidth={2.2} />
+    </button>
+  );
+}
+
 export function QueueMemberList({
   queue,
   planner,
@@ -59,23 +77,10 @@ export function QueueMemberList({
     ? categoryById.get(queue.categoryId)
     : undefined;
 
-  // Full member order — the drop-index math must run against it, because
-  // `toIndex` addresses the whole queue (completed members included; they are
-  // hidden from display but still transparent links in the chain).
-  const rows = sortQueueMembers(queue.members)
-    .map((m) => plannerById.get(m.plannerId))
-    .filter((p): p is Planner => !!p);
-
-  const activeRows = rows.filter((p) => !plannerIsCompleted(p));
-  // Oldest first, newest at the bottom — the panel opens scrolled to its end,
-  // so scrolling up walks backwards in time.
-  const completedRows = rows
-    .filter((p) => plannerIsCompleted(p))
-    .sort((a, b) =>
-      (plannerCompletedEnd(a) ?? a.updatedAt).localeCompare(
-        plannerCompletedEnd(b) ?? b.updatedAt,
-      ),
-    );
+  const { rows, activeRows, completedRows } = splitQueueRows(
+    queue,
+    plannerById,
+  );
 
   useEffect(() => {
     if (!historyOpen) return;
@@ -137,14 +142,11 @@ export function QueueMemberList({
                     {formatShortDate(completedEnd, { fallback: "" })}
                   </span>
                 )}
-                <button
-                  type="button"
+                <RemoveMemberButton
                   className={historyRemove}
-                  onClick={() => onRemove(item.id)}
-                  aria-label={`Remove ${item.title || "item"} from queue`}
-                >
-                  <X size={13} strokeWidth={2.2} />
-                </button>
+                  item={item}
+                  onRemove={onRemove}
+                />
               </div>
             );
           })}
@@ -158,11 +160,8 @@ export function QueueMemberList({
         activeRows.map((item, index) => {
           const unreadyGoal =
             item.plannerType === "goal" && item.isReady !== true;
-          const ownCategory = item.categoryId
-            ? categoryById.get(item.categoryId)
-            : undefined;
-          const shownCategory = ownCategory ?? queueCategory;
-          const isInherited = !ownCategory && !!queueCategory;
+          const { category: shownCategory, isInherited } =
+            resolveMemberCategory(item, categoryById, queueCategory);
           const dropZone = dropZoneFor(item.id);
 
           return (
@@ -207,14 +206,11 @@ export function QueueMemberList({
                   {formatDurationCompact(item.duration)}
                 </span>
               )}
-              <button
-                type="button"
+              <RemoveMemberButton
                 className={memberRemove}
-                onClick={() => onRemove(item.id)}
-                aria-label={`Remove ${item.title || "item"} from queue`}
-              >
-                <X size={13} strokeWidth={2.2} />
-              </button>
+                item={item}
+                onRemove={onRemove}
+              />
             </div>
           );
         })

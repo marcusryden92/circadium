@@ -108,6 +108,25 @@ export const railNewButton = style({
   },
 });
 
+export const railLoading = style({
+  flex: 1,
+  minHeight: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: "16px 8px",
+});
+
+export const railEmpty = style({
+  padding: "12px 8px",
+  fontSize: 12.5,
+  color: vars.muted,
+});
+
+export const deleteBody = style({
+  margin: 0,
+});
+
 export const mainCard = style([
   cardBase,
   {
