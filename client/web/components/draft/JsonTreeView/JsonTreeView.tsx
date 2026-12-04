@@ -9,6 +9,7 @@ import {
   useResolvedCategoryColor,
 } from "@/components/ui";
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
+import { PLANNER_FIELD_LABELS } from "@circadium/shared/domain/plannerFieldLabels";
 import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
 import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
@@ -186,7 +187,7 @@ function GoalSection({ goal, category, expanded, onToggle }: GoalSectionProps) {
         <span className={metaCluster}>
           {goal.status === "modified" && goal.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(goal.changedFields, FIELD_LABELS)}
+              {formatChangedFields(goal.changedFields, PLANNER_FIELD_LABELS)}
             </span>
           )}
           <DiffStatusBadge status={goal.status} />
@@ -236,7 +237,7 @@ function TreeNode({
         <span className={metaCluster}>
           {node.status === "modified" && node.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(node.changedFields, FIELD_LABELS)}
+              {formatChangedFields(node.changedFields, PLANNER_FIELD_LABELS)}
             </span>
           )}
           <DiffStatusBadge status={node.status} />
@@ -270,23 +271,6 @@ function TreeNode({
     </div>
   );
 }
-
-// changedFields carries the draft contract's raw field names; the pane shows
-// plain words instead.
-const FIELD_LABELS: Record<string, string> = {
-  plannerType: "type",
-  isReady: "ready",
-  categoryId: "category",
-  splitting: "chunking",
-  maxMinutesPerDay: "daily limit",
-  recurrence: "repeat rule",
-  earliestStartDate: "earliest start",
-  allowedTimes: "allowed times",
-  starts: "start time",
-  locationId: "location",
-  completed: "completed",
-  linkedItemId: "linked item",
-};
 
 function formatDeadline(iso: string): string {
   return formatShortDate(iso, { fallback: iso });

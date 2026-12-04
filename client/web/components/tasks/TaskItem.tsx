@@ -16,7 +16,11 @@ import TaskListWrapper from "./task-item-subcomponents/TaskListWrapper";
 import TaskHeader from "./task-item-subcomponents/TaskHeader";
 import DraggableItem from "@/components/draggable/DraggableItem";
 
-import { getRootParentId, getSubtasksById } from "@circadium/shared/domain/goalPageHandlers";
+import {
+  getRootItem,
+  getSubtasksById,
+  isSubtaskCompletionLocked,
+} from "@circadium/shared/domain/goalPageHandlers";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { toggleSubtaskCompletion } from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
@@ -56,12 +60,11 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
 
   // Subtask completion is gated on the root item being ready, so users can't
   // start checking off work before the goal has been finalized.
-  const rootId = getRootParentId(planner, task.id);
-  const rootItem = rootId ? planner.find((p) => p.id === rootId) : undefined;
-  const completionLocked = rootItem ? !rootItem.isReady : false;
+  const completionLocked = isSubtaskCompletionLocked(planner, task.id);
   // A recurring goal completes per period, not per row — its leaves are checked
   // off in the "Manage completion" modal, so the inline row checkbox is hidden
   // here to avoid the inert row-level toggle.
+  const rootItem = getRootItem(planner, task.id);
   const rootIsRecurring = rootItem
     ? plannerHasFlexibleRecurrence(rootItem)
     : false;
@@ -147,7 +150,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
       : null;
   // Outdenting past the rendered tree root would promote the row to a
   // top-level goal; stop at the root's children.
-  const canOutdent = !!task.parentId && task.parentId !== rootId;
+  const canOutdent = !!task.parentId && task.parentId !== rootItem?.id;
 
   const clickedItem = {
     taskId: task.id,

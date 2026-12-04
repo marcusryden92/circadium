@@ -351,6 +351,24 @@ export function getRootParentId(
   return getRootParentId(planner, task.parentId);
 }
 
+export function getRootItem(
+  planner: Planner[],
+  id: string,
+): Planner | undefined {
+  const rootId = getRootParentId(planner, id);
+  return rootId ? planner.find((p) => p.id === rootId) : undefined;
+}
+
+// Subtask completion is gated on the root item being ready, so work cannot be
+// checked off before the goal has been finalized.
+export function isSubtaskCompletionLocked(
+  planner: Planner[],
+  id: string,
+): boolean {
+  const root = getRootItem(planner, id);
+  return root ? !root.isReady : false;
+}
+
 // Memoized tree index, keyed on planner-array identity. Safe because planner
 // updates are immutable everywhere (Redux + handler copies produce fresh
 // arrays); an in-place mutation of an existing array would serve stale trees.

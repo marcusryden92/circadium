@@ -10,7 +10,7 @@ import { parseRecurrenceExceptions } from "@circadium/shared/domain/planRecurren
 import { categoryOptions } from "@/utils/categoryUtils";
 import { WindowsMiniGrid } from "../WindowsMiniGrid";
 import { CategoryExceptionsModal } from "../CategoryExceptionsModal";
-import { useInlineEdit } from "./useInlineEdit";
+import { useInlineEdit } from "@/hooks/useInlineEdit";
 import {
   editor,
   header,

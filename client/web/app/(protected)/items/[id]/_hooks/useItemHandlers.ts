@@ -3,10 +3,17 @@ import { useRouter } from "next/navigation";
 import {
   deleteGoal,
   getGoalTree,
-  getTaskTreeIds,
 } from "@circadium/shared/domain/goalPageHandlers";
 import { toggleGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
-import { assignCategoryToSubtrees } from "@circadium/shared/domain/plannerBulkActions";
+import {
+  assignCategoryToSubtrees,
+  setColorOnSubtrees,
+} from "@circadium/shared/domain/plannerBulkActions";
+import {
+  patchPlanner,
+  setPlannerLocation,
+} from "@circadium/shared/domain/plannerPatch";
+import { PLANNER_FIELD_LABELS } from "@circadium/shared/domain/plannerFieldLabels";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { Planner, Category } from "@/types/prisma";
 
@@ -14,26 +21,6 @@ type UpdatePlannerArrayFn = (
   planner: Planner[] | ((prev: Planner[]) => Planner[]),
   label: string,
 ) => void;
-
-// Friendly names for the fields handleUpdateField reaches, so undo toasts
-// speak plain language instead of column names.
-const FIELD_LABELS: Partial<Record<keyof Planner, string>> = {
-  starts: "start time",
-  deadline: "deadline",
-  duration: "duration",
-  priority: "priority",
-  plannerType: "type",
-  recurrence: "repeat rule",
-  recurrenceExceptions: "occurrence exceptions",
-  allowedTimes: "allowed times",
-  earliestStartDate: "earliest start",
-  maxMinutesPerDay: "daily limit",
-  splitting: "splitting",
-  notes: "notes",
-  useParentLocation: "location inheritance",
-  completedStartTime: "completion time",
-  completedEndTime: "completion time",
-};
 
 export function useItemHandlers(
   item: Planner | undefined,
@@ -56,15 +43,7 @@ export function useItemHandlers(
       if (!item || !newTitle.trim()) return;
       updatePlannerArray(
         (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? {
-                  ...p,
-                  title: newTitle.trim(),
-                  updatedAt: new Date().toISOString(),
-                }
-              : p,
-          ),
+          patchPlanner(prev, item.id, { title: newTitle.trim() }),
         historyMessages.item.rename(newTitle.trim()),
       );
     },
@@ -90,13 +69,11 @@ export function useItemHandlers(
     (field: keyof Planner, value: unknown) => {
       if (!item) return;
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? { ...p, [field]: value, updatedAt: new Date().toISOString() }
-              : p,
-          ),
-        historyMessages.item.field(FIELD_LABELS[field] ?? field, item.title),
+        (prev: Planner[]) => patchPlanner(prev, item.id, { [field]: value }),
+        historyMessages.item.field(
+          PLANNER_FIELD_LABELS[field] ?? field,
+          item.title,
+        ),
       );
     },
     [item, updatePlannerArray],
@@ -105,20 +82,12 @@ export function useItemHandlers(
   const handleColorChange = useCallback(
     (color: string) => {
       if (!item) return;
-      // A goal and its subtasks read as one block on the calendar, so recolor
-      // the whole subtree, not just this row.
-      const treeIds = new Set(getTaskTreeIds(planner, item.id));
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            treeIds.has(p.id)
-              ? { ...p, color, updatedAt: new Date().toISOString() }
-              : p,
-          ),
+        (prev: Planner[]) => setColorOnSubtrees(prev, [item.id], color),
         historyMessages.item.field("color", item.title),
       );
     },
-    [item, planner, updatePlannerArray],
+    [item, updatePlannerArray],
   );
 
   const handleDateChange = useCallback(
@@ -168,17 +137,7 @@ export function useItemHandlers(
     (locationId: string | null) => {
       if (!item) return;
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? {
-                  ...p,
-                  locationId,
-                  useParentLocation: false,
-                  updatedAt: new Date().toISOString(),
-                }
-              : p,
-          ),
+        (prev: Planner[]) => setPlannerLocation(prev, item.id, locationId),
         historyMessages.item.field("location", item.title),
       );
     },
