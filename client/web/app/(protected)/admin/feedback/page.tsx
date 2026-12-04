@@ -7,6 +7,7 @@ import { Button, ConfirmModal, Loader, PageHeader } from "@/components/ui";
 import { useSession } from "@/lib/session/SessionProvider";
 import { isAdminSession } from "@/lib/session/isAdminSession";
 import { startInspection } from "@/utils/inspection";
+import { downloadJson } from "@/utils/download";
 import {
   clearFeedbackSnapshot,
   deleteFeedbackReport,
@@ -99,15 +100,7 @@ export default function AdminFeedbackPage() {
     if (!selected) return;
     const data = snapshots[selected.id];
     if (!data) return;
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `circadium-report-${selected.id}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadJson(data, `circadium-report-${selected.id}.json`);
   };
 
   const handleConfirm = async () => {

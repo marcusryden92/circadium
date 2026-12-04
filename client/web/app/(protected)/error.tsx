@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui";
+import { shouldRetryOnce } from "@/utils/retryThrottle";
 import { wrap, panel, title, body } from "./error.css";
 
 // Boundary for protected pages. When a cold start makes a route's server data
@@ -17,13 +18,7 @@ export default function ProtectedError({
   reset: () => void;
 }) {
   useEffect(() => {
-    const KEY = "circadium.protectedRetryAt";
-    const now = Date.now();
-    const last = Number(sessionStorage.getItem(KEY) ?? "0");
-    if (now - last > 15_000) {
-      sessionStorage.setItem(KEY, String(now));
-      reset();
-    }
+    if (shouldRetryOnce("circadium.protectedRetryAt", 15_000)) reset();
   }, [error, reset]);
 
   return (

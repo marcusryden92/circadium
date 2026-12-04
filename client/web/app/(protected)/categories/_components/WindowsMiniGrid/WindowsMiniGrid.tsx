@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
   WEEKDAY_SHORT_LABELS,
   orderedWeekDays,
@@ -64,12 +65,7 @@ export function WindowsMiniGrid({
     scrollRef.current.scrollTop = DEFAULT_SCROLL_HOUR * ROW_HEIGHT_PX;
   }, []);
 
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onOpen();
-    }
-  };
+  const onKey = activateOnEnterOrSpace(onOpen);
 
   if (windows.length === 0) {
     return (

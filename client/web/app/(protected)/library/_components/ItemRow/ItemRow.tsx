@@ -229,9 +229,7 @@ export function ItemRow({
       </div>
       <div className={cellMuted}>
         {remainingDuration != null
-          ? remainingDuration > 0
-            ? formatDurationCompact(remainingDuration)
-            : "—"
+          ? formatDurationCompact(remainingDuration)
           : formatDurationCompact(item.duration)}
       </div>
       <div className={cellMuted}>{item.priority}</div>

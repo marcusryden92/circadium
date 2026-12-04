@@ -37,6 +37,7 @@ import {
 } from "@circadium/shared/domain/categoryTree";
 import type { Category } from "@/types/prisma";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
 import { CategoryEditor, SWATCH_PALETTE } from "./_components/CategoryEditor";
 import {
@@ -317,12 +318,7 @@ export default function CategoriesPage() {
   };
 
   const toggleExpand = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setExpanded((prev) => toggleSetMember(prev, id));
   };
 
   const deletingCategory = deletingId

@@ -748,7 +748,6 @@ export function buildGraphTicks(
   }
 
   if (lineVisible("hour")) {
-    const HOUR_MS = 60 * 60 * 1000;
     const labelStride =
       HOUR_LABEL_STRIDES.find(
         (n) => n * spacing.hour >= TICK_LABEL_MIN_SPACING.hour,
@@ -773,7 +772,7 @@ export function buildGraphTicks(
       i++, hourDay = addDays(hourDay, 1)
     ) {
       for (let hour = 0; hour < 24; hour++) {
-        const t = hourDay.getTime() + hour * HOUR_MS;
+        const t = hourDay.getTime() + hour * TIME_CONSTANTS.MS_PER_HOUR;
         if (t < from || t > to || t > domainEnd) continue;
         const label =
           labelStride !== null && hour % labelStride === 0

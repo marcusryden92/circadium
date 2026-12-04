@@ -6,6 +6,7 @@ import {
   Loader,
   categoryColor as resolveCategoryColor,
 } from "@/components/ui";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import type { DashboardGoal } from "../../_data/types";
 import {
   goalsCard,
@@ -60,12 +61,7 @@ export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
               role="button"
               tabIndex={0}
               onClick={() => onOpenGoal(g.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onOpenGoal(g.id);
-                }
-              }}
+              onKeyDown={activateOnEnterOrSpace(() => onOpenGoal(g.id))}
             >
               <div className={goalHead}>
                 <CategoryDot color={color} size={9} />

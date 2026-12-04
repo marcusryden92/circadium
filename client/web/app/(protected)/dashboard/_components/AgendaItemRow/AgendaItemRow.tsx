@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
   formatDurationCompact,
   formatDurationWithZero,
@@ -84,12 +85,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
       tabIndex={interactive ? 0 : undefined}
       onKeyDown={
         interactive
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleClick?.();
-              }
-            }
+          ? activateOnEnterOrSpace(() => handleClick?.())
           : undefined
       }
     >

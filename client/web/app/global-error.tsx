@@ -5,6 +5,7 @@
 /* eslint-disable theme/no-raw-scale-values */
 
 import { useEffect, useState } from "react";
+import { shouldRetryOnce } from "@/utils/retryThrottle";
 
 // Top-level safety net. A cold start (serverless wake + Neon compute resuming)
 // can make the root layout's first DB/auth calls throw; without this the tab
@@ -21,13 +22,9 @@ export default function GlobalError({
   const [autoReloading, setAutoReloading] = useState(false);
 
   useEffect(() => {
-    const KEY = "circadium.autoReloadedAt";
-    const now = Date.now();
-    const last = Number(sessionStorage.getItem(KEY) ?? "0");
     // Auto-reload at most once per 20s so a persistent (non-transient) error
     // can't trap the tab in a reload loop.
-    if (now - last > 20_000) {
-      sessionStorage.setItem(KEY, String(now));
+    if (shouldRetryOnce("circadium.autoReloadedAt", 20_000)) {
       setAutoReloading(true);
       window.location.reload();
     }

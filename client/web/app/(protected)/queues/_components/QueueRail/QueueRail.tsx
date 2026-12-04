@@ -1,6 +1,7 @@
 "use client";
 
 import type { Queue } from "@/types/prisma";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
   rowInsertIndex,
   useRowDragReorder,
@@ -51,12 +52,7 @@ export function QueueRail({
             data-drag-over={dropZone ?? undefined}
             {...rowDragProps(queue.id)}
             onClick={() => onSelect(queue.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onSelect(queue.id);
-              }
-            }}
+            onKeyDown={activateOnEnterOrSpace(() => onSelect(queue.id))}
           >
             <span className={railRowLabel}>{queue.title || "Untitled"}</span>
             <span className={railRowCount}>{queue.members.length}</span>

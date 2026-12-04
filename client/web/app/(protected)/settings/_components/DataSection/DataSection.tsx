@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Download, Shield, Upload } from "lucide-react";
 import { Button, SegmentedControl, ConfirmModal } from "@/components/ui";
+import { downloadJson } from "@/utils/download";
 import {
   exportUserData,
   importUserData,
@@ -43,17 +44,8 @@ export function DataSection() {
       setStatus({ kind: "error", message: result.error });
       return;
     }
-    const json = JSON.stringify(result.data, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 10);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `circadium-data-${stamp}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    downloadJson(result.data, `circadium-data-${stamp}.json`);
     setStatus({ kind: "done" });
   }
 

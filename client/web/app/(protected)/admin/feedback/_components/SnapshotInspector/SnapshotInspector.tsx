@@ -5,7 +5,9 @@ import { format } from "date-fns";
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { capitalize } from "@/utils/renderEngineMessage";
 import { groupByParent } from "@circadium/shared/domain/groupByParent";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import {
   inspector,
   section,
@@ -173,7 +175,7 @@ function PlannerChips({
       {node.splitting && <span className={chip}>split</span>}
       {node.linkedItemId && <span className={chip}>detour link</span>}
       {node.isReady === false && <span className={chip}>not ready</span>}
-      {typeof node.priority === "number" && node.priority !== 4 && (
+      {typeof node.priority === "number" && node.priority !== PRIORITY_DEFAULT && (
         <span className={chip}>priority {node.priority}</span>
       )}
       {categoryName && <span className={chip}>{categoryName}</span>}
@@ -429,7 +431,7 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
                 {(templatesByDay.get(day) ?? []).map((template) => (
                   <div key={template.id} className={plainRow}>
                     <span className={rowKicker}>
-                      {day.charAt(0).toUpperCase() + day.slice(1)}
+                      {capitalize(day)}
                     </span>
                     {template.startTime} ·{" "}
                     {formatMinutes(template.duration) ?? "?"} ·{" "}

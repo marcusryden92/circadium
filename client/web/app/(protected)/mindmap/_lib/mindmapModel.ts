@@ -2,7 +2,7 @@ import type { Category, Planner } from "@/types/prisma";
 import { buildCategoryTree, type CategoryNode } from "@circadium/shared/domain/categoryTree";
 import { categoryColor } from "@/lib/theme";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
-import { getSortedTreeBottomLayer } from "@circadium/shared/domain/goalPageHandlers";
+import { getDescendantLeaves } from "@circadium/shared/domain/goalPageHandlers";
 
 export const MINDMAP_ROOT_ID = "mindmap:root";
 export const MINDMAP_UNCATEGORIZED_ID = "mindmap:uncategorized";
@@ -101,12 +101,8 @@ export function buildMindmapTree({
   // and detour links are not followed). The goal itself is the sole "leaf" of
   // a childless goal — filter it out so nothing expands into itself.
   const goalLeaves = (goal: Planner, branchColor: string | null) =>
-    getSortedTreeBottomLayer(planner, goal.id)
-      .filter(
-        (leaf) =>
-          leaf.id !== goal.id &&
-          (showCompleted || !plannerIsCompleted(leaf)),
-      )
+    getDescendantLeaves(planner, goal.id)
+      .filter((leaf) => showCompleted || !plannerIsCompleted(leaf))
       .map((leaf) => leafNode(leaf, branchColor));
 
   const itemNode = (

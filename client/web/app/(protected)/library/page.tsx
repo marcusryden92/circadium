@@ -74,6 +74,7 @@ import {
   demoteRootIntoGoal,
 } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
 import { GoalPickerList } from "@/components/GoalPickerList";
 import {
   page,
@@ -411,12 +412,7 @@ export default function LibraryPage() {
   }, [nestNotice]);
 
   const toggleExpand = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setExpanded((prev) => toggleSetMember(prev, id));
   };
 
   // Selected rows that get deleted elsewhere (another tab, the AI assistant)
@@ -443,12 +439,7 @@ export default function LibraryPage() {
   }, [selectedIds.size]);
 
   const toggleSelect = useCallback((id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    setSelectedIds((prev) => toggleSetMember(prev, id));
   }, []);
 
   const allVisibleSelected =

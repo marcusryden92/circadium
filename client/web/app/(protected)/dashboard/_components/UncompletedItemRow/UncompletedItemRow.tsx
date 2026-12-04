@@ -1,6 +1,7 @@
 import { Redo, Check } from "lucide-react";
 import { Button, Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import type { UncompletedItem } from "../../_data/types";
 import type { FlashTone } from "../../_hooks/useFlashAction";
 import {
@@ -58,12 +59,7 @@ export function UncompletedItemRow({
       role="button"
       tabIndex={0}
       onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      }}
+      onKeyDown={activateOnEnterOrSpace(open)}
     >
       <div className={agendaTimeCol}>
         <div className={`${agendaTime} ${uncompletedDaysLabel}`}>
