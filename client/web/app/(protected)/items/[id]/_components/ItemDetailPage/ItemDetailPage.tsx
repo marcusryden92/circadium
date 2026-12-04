@@ -18,6 +18,7 @@ import {
   setSplitCompletedMinutes,
 } from "@circadium/shared/domain/taskSplitting";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { percentOf } from "@circadium/shared/domain/plannerStatus";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
@@ -76,10 +77,9 @@ export default function ItemOverviewPage() {
   // inert there.
   const isSplitTask = taskIsSplittable(item) && !showProgress;
   const splitCompleted = isSplitTask ? splitCompletedMinutes(item) : 0;
-  const splitPct =
-    isSplitTask && item.duration > 0
-      ? Math.min(100, Math.round((splitCompleted / item.duration) * 100))
-      : 0;
+  const splitPct = isSplitTask
+    ? Math.min(100, percentOf(splitCompleted, item.duration))
+    : 0;
 
   // A repeating task is never wholesale-completed — completion lives per
   // occurrence in the log (check off each one on the calendar), so its row-level

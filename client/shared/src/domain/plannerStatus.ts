@@ -167,3 +167,20 @@ export function getNextScheduledForGoal(
   }
   return best?.event;
 }
+
+/**
+ * True when the item itself or anything beneath it has completed work.
+ * Un-readying is refused while this holds.
+ */
+export function subtreeHasCompletedWork(
+  planner: Planner[],
+  rootId: string,
+): boolean {
+  const treeIds = new Set(getTaskTreeIds(planner, rootId));
+  return planner.some((p) => treeIds.has(p.id) && !!plannerCompletedEnd(p));
+}
+
+/** Rounded whole-number percentage of `part` in `total`; 0 when total is 0. */
+export function percentOf(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}

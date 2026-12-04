@@ -10,11 +10,8 @@ import {
   Loader,
   usePreviousPathname,
 } from "@/components/ui";
-import { NAV_ITEMS } from "@/components/ui/shell/nav";
+import { NAV_ITEMS, isPathWithin } from "@/components/ui/shell/nav";
 import { space, vars, interactiveTransition } from "@/lib/theme";
-import { useSelector } from "react-redux";
-import type { RootState } from "@circadium/shared/state/store";
-import { useFlashValue } from "@/hooks/useFlashAnimation";
 import {
   useCalendarActions,
   useCalendarLookups,
@@ -26,37 +23,15 @@ import {
   useIsCalendarLoaded,
 } from "@/hooks/useCalendarData";
 import { DraggableContextProvider } from "@/components/draggable/DraggableContext";
-import {
-  getEffectiveCategoryId,
-  getSubtasksById,
-  getTaskTreeIds,
-} from "@circadium/shared/domain/goalPageHandlers";
-import {
-  dependencyReadyBlockers,
-  readyDependents,
-} from "@circadium/shared/domain/precedence/readinessBlockers";
-import { setGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
-import {
-  dependencyEdgeLabel,
-  removeDependencyEdge,
-} from "@circadium/shared/domain/precedence/dependencyEdges";
-import { historyMessages } from "@circadium/shared/domain/historyMessages";
-import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
-import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
-import type { Planner } from "@/types/prisma";
-import { DependencyGatePopover, type GateEntry } from "./DependencyGatePopover";
-import {
-  getGoalLeafCounts,
-  getLeafDurationTotals,
-} from "@circadium/shared/domain/plannerStatus";
-import { joinWithAnd } from "@/utils/joinList";
+import { DependencyGatePopover } from "./DependencyGatePopover";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
+import { useItemRollups } from "../../_hooks/useItemRollups";
+import { useReadinessGate } from "../../_hooks/useReadinessGate";
 import type { PlannerType } from "@/types/prisma";
 
 import { ItemProvider } from "../ItemContext";
 import { ItemTabs } from "../ItemTabs";
 import { ConfirmModal } from "@/components/ui";
-import { READY_MESSAGE_MS } from "../../_constants";
 import {
   page,
   scrollArea,
@@ -107,10 +82,7 @@ export default function ItemDetailLayout({
   const backTarget = useMemo(() => {
     if (previousPathname && !previousPathname.startsWith("/items")) {
       const nav = NAV_ITEMS.find(
-        (n) =>
-          n.href !== null &&
-          (previousPathname === n.href ||
-            previousPathname.startsWith(`${n.href}/`)),
+        (n) => n.href !== null && isPathWithin(previousPathname, n.href),
       );
       if (nav) return { href: previousPathname, label: nav.label };
     }
@@ -122,37 +94,16 @@ export default function ItemDetailLayout({
     [planner, itemId],
   );
 
-  const subtasks = useMemo(() => {
-    if (!item || item.plannerType !== "goal") return [];
-    return getSubtasksById(planner, item.id);
-  }, [planner, item]);
-
-  const { totalDuration, completedDuration } = useMemo(() => {
-    if (!item) return { totalDuration: 0, completedDuration: 0 };
-    if (item.plannerType === "goal") {
-      const { total, completed } = getLeafDurationTotals(item.id, planner);
-      return { totalDuration: total, completedDuration: completed };
-    }
-    return {
-      totalDuration: item.duration,
-      completedDuration: plannerCompletedEnd(item) ? item.duration : 0,
-    };
-  }, [item, planner]);
-
-  // Subitems inherit their category from the nearest ancestor that has one —
-  // resolve the effective id, not the row's own (usually null on children).
-  // Queue membership contributes the queue's category as an inherited
-  // default so the badge matches the engine.
-  const category = useMemo(() => {
-    if (!item) return null;
-    const effectiveId = getEffectiveCategoryId(
-      planner,
-      item.id,
-      queueCategoryByRootId,
-    );
-    if (!effectiveId) return null;
-    return categories.find((c) => c.id === effectiveId) ?? null;
-  }, [item, planner, categories, queueCategoryByRootId]);
+  const {
+    subtasks,
+    totalDuration,
+    completedDuration,
+    pct,
+    category,
+    completedSubtasks,
+    totalSubtasks,
+    loggedHistoryCount,
+  } = useItemRollups(item, planner, categories, queueCategoryByRootId);
   const categoryHasLocation = !!category?.locationId;
 
   const handlers = useItemHandlers(
@@ -187,39 +138,23 @@ export default function ItemDetailLayout({
     router.push("/library");
   };
 
-  // "Subtasks" in the item detail view refers to actionable (leaf) descendants —
-  // intermediate branches aren't work you check off, so they don't count.
-  const { done: completedSubtasks, total: totalSubtasks } = useMemo(
-    () =>
-      item && item.plannerType === "goal"
-        ? getGoalLeafCounts(item, planner)
-        : { done: 0, total: 0 },
-    [item, planner],
-  );
-  const pct =
-    totalDuration > 0
-      ? Math.round((completedDuration / totalDuration) * 100)
-      : 0;
-
-  // Recurring completion history lives in the occurrence log (keyed on the
-  // item's tree), and deleting the item cascade-removes it. Surface the count
-  // so the delete confirm can warn that history goes with it.
-  const completionRows = useSelector(
-    (state: RootState) => state.occurrenceCompletions.rows,
-  );
-  const loggedHistoryCount = useMemo(() => {
-    if (!item || !plannerHasFlexibleRecurrence(item)) return 0;
-    const treeIds = new Set(getTaskTreeIds(planner, item.id));
-    return completionRows.filter((r) => treeIds.has(r.plannerId)).length;
-  }, [item, planner, completionRows]);
-
-  // Transient hint shown under the Ready button — only set when the user
-  // attempts a blocked toggle. Declared up here so the hook order stays stable
-  // across the early returns below.
-  const [readyMessage, flashReadyMessage] = useFlashValue<string | null>(
-    READY_MESSAGE_MS,
-    null,
-  );
+  const {
+    showReadyToggle,
+    readyMessage,
+    dependencyBlockerEntries,
+    readyDependentEntries,
+    onReadyClick,
+    applyReadyShortcut,
+    applyUnreadyShortcut,
+    disconnectDependency,
+  } = useReadinessGate({
+    item,
+    planner,
+    dependencies,
+    updatePlannerArray,
+    updateDependencyArray,
+    toggleReady: handleToggleReady,
+  });
 
   if (!isCalendarLoaded) {
     return (
@@ -280,166 +215,6 @@ export default function ItemDetailLayout({
   };
 
   const isGoal = item.plannerType === "goal";
-  const isTask = item.plannerType === "task";
-
-  // Readiness is the scheduling gate for both goals and standalone tasks, so
-  // the toggle appears on either (root items only — readiness is a whole-tree
-  // property). A goal has prerequisites before it can be readied; a task has
-  // none — it is freely held on or off the calendar.
-  const showReadyToggle = !item.parentId && (isGoal || isTask);
-  const readyBlockers: string[] = [];
-  if (isGoal) {
-    if (subtasks.length === 0) readyBlockers.push("at least one subtask");
-    // A repeat rule stands in for the deadline: each period's end bounds that
-    // period's occurrence, so a recurring goal needs no date of its own.
-    if (!item.deadline && !plannerHasFlexibleRecurrence(item)) {
-      readyBlockers.push("a deadline or a repeat rule");
-    }
-  }
-  const canMarkReady = readyBlockers.length === 0;
-
-  // Dependency gate: a prerequisite under an unready goal root blocks
-  // readying; a READY goal depending on this one (or any node in its
-  // subtree) blocks un-readying. Node-level edges resolve through the
-  // endpoint's containing root — interior endpoints render "part of <root>"
-  // and withhold the shortcut (readiness cascades from roots only). Entries
-  // carry the edge id so the popover's Disconnect removes the exact row.
-  const toGateEntry = (entry: {
-    edgeId: string;
-    endpoint: Planner;
-    root: Planner;
-  }): GateEntry => ({
-    edgeId: entry.edgeId,
-    goal: entry.root,
-    viaNode: entry.endpoint.id !== entry.root.id ? entry.endpoint : undefined,
-  });
-  const dependencyBlockerEntries: GateEntry[] = dependencyReadyBlockers(
-    item.id,
-    dependencies,
-    planner,
-  ).map(toGateEntry);
-
-  const readyDependentEntries: GateEntry[] = readyDependents(
-    item.id,
-    dependencies,
-    planner,
-  ).map(toGateEntry);
-
-  // Block un-readying when the item already has completed work — either the
-  // root itself or anything in its subtree.
-  const hasCompletedActivity = (() => {
-    if (plannerCompletedEnd(item)) return true;
-    if (isGoal) {
-      const treeIds = new Set(getTaskTreeIds(planner, item.id));
-      return planner.some(
-        (p) =>
-          treeIds.has(p.id) && p.id !== item.id && !!plannerCompletedEnd(p),
-      );
-    }
-    return false;
-  })();
-
-  const onReadyClick = () => {
-    if (
-      !item.isReady &&
-      (!canMarkReady || dependencyBlockerEntries.length > 0)
-    ) {
-      const parts: string[] = [];
-      if (!canMarkReady) {
-        parts.push(`Needs ${joinWithAnd(readyBlockers)}.`);
-      }
-      for (const entry of dependencyBlockerEntries) {
-        parts.push(
-          entry.viaNode
-            ? `Awaiting "${entry.viaNode.title || "Untitled"}" (part of "${entry.goal.title || "Untitled"}").`
-            : `Awaiting "${entry.goal.title || "Untitled"}".`,
-        );
-      }
-      flashReadyMessage(parts.join(" "));
-      return;
-    }
-    if (item.isReady && hasCompletedActivity) {
-      flashReadyMessage("Has completed work — cannot un-ready.");
-      return;
-    }
-    if (item.isReady && readyDependentEntries.length > 0) {
-      flashReadyMessage(
-        `Required by ${readyDependentEntries
-          .map((entry) =>
-            entry.viaNode
-              ? `"${entry.viaNode.title || "Untitled"}" (part of "${entry.goal.title || "Untitled"}")`
-              : `"${entry.goal.title || "Untitled"}"`,
-          )
-          .join(", ")}.`,
-      );
-      return;
-    }
-    flashReadyMessage(null);
-    handleToggleReady();
-  };
-
-  // Shortcut actions on the gate popover. Each is itself gated — a blocked
-  // target shows its blockers in place rather than cascading.
-  const applyReadyShortcut = (goal: Planner): string | null => {
-    const missing: string[] = [];
-    if (!planner.some((p) => p.parentId === goal.id)) {
-      missing.push("at least one subtask");
-    }
-    if (!goal.deadline) missing.push("a deadline");
-    const ownBlockers = dependencyReadyBlockers(goal.id, dependencies, planner);
-    if (missing.length > 0 || ownBlockers.length > 0) {
-      const parts: string[] = [];
-      if (missing.length > 0) parts.push(`needs ${joinWithAnd(missing)}`);
-      if (ownBlockers.length > 0) {
-        parts.push(
-          `awaiting ${ownBlockers.map((b) => `"${b.endpoint.title || "Untitled"}"`).join(", ")}`,
-        );
-      }
-      return `"${goal.title || "Untitled"}" ${parts.join("; ")}.`;
-    }
-    setGoalIsReady(
-      updatePlannerArray,
-      goal.id,
-      true,
-      historyMessages.item.ready(goal.title, true),
-    );
-    return null;
-  };
-
-  const applyUnreadyShortcut = (goal: Planner): string | null => {
-    const treeIds = new Set(getTaskTreeIds(planner, goal.id));
-    const hasCompleted =
-      !!plannerCompletedEnd(goal) ||
-      planner.some(
-        (p) =>
-          treeIds.has(p.id) && p.id !== goal.id && !!plannerCompletedEnd(p),
-      );
-    if (hasCompleted) {
-      return `"${goal.title || "Untitled"}" has completed work — cannot un-ready.`;
-    }
-    const dependents = readyDependents(goal.id, dependencies, planner);
-    if (dependents.length > 0) {
-      return `"${goal.title || "Untitled"}" is required by ${dependents
-        .map((d) => `"${d.root.title || "Untitled"}"`)
-        .join(", ")}.`;
-    }
-    setGoalIsReady(
-      updatePlannerArray,
-      goal.id,
-      false,
-      historyMessages.item.ready(goal.title, false),
-    );
-    return null;
-  };
-
-  const disconnectDependency = (edgeId: string) => {
-    updateDependencyArray(
-      (prev) => removeDependencyEdge(prev, edgeId),
-      historyMessages.dependency.remove(
-        dependencyEdgeLabel(edgeId, dependencies, planner),
-      ),
-    );
-  };
 
   return (
     <DraggableContextProvider>

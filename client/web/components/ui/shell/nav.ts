@@ -115,10 +115,13 @@ export const NAV_ITEMS: NavItem[] = [
 // so the canvas keeps the vertical space.
 const CANVAS_ROUTES = ["/graph", "/mindmap"];
 
+// True when pathname is href itself or any route beneath it.
+export function isPathWithin(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function isCanvasRoute(pathname: string): boolean {
-  return CANVAS_ROUTES.some(
-    (href) => pathname === href || pathname.startsWith(`${href}/`),
-  );
+  return CANVAS_ROUTES.some((href) => isPathWithin(pathname, href));
 }
 
 export type MobileTab = {
