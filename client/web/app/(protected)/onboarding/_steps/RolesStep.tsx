@@ -3,6 +3,11 @@
 import { useState, type CSSProperties } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, FieldStack, Input } from "@/components/ui";
+import {
+  rowInsertIndex,
+  useRowDragReorder,
+  type RowDropZone,
+} from "@/components/draggable/useRowDragReorder";
 import { StepFrame } from "../_components/StepFrame";
 import {
   STARTER_ROLE_PRESETS,
@@ -30,8 +35,6 @@ import {
   footerActions,
 } from "../onboarding.css";
 
-type DragZone = "before" | "after";
-
 type RolesStepProps = {
   stepIndex: number;
   totalSteps: number;
@@ -49,17 +52,6 @@ function roleColorVar(color: string): CSSProperties {
   return { ["--role-color"]: color } as CSSProperties;
 }
 
-// Transparent 1x1 GIF used as the drag image so the browser doesn't paint its
-// default row screenshot; the dragging row's own dimmed styling signals the
-// source. Matches the categories rail.
-const TRANSPARENT_DRAG_IMAGE: HTMLImageElement | null = (() => {
-  if (typeof document === "undefined") return null;
-  const img = new Image();
-  img.src =
-    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-  return img;
-})();
-
 export function RolesStep({
   stepIndex,
   totalSteps,
@@ -71,11 +63,6 @@ export function RolesStep({
   continueDisabled = false,
 }: RolesStepProps) {
   const [customName, setCustomName] = useState("");
-  const [draggedKey, setDraggedKey] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<{
-    key: string;
-    zone: DragZone;
-  } | null>(null);
 
   const selectedKeys = new Set(selections.map((s) => s.key));
   // Dedupe by normalized name, not key: the preset "Self" (key `self`) and a
@@ -89,27 +76,31 @@ export function RolesStep({
   // Reorder relative to a target row: pull the source out first, then insert
   // before/after the target in the remaining list so the math is correct in
   // both drag directions.
+  // Reorder relative to a target row: pull the source out first, then insert
+  // before/after the target in the remaining list so the math is correct in
+  // both drag directions.
   const moveRelative = (
     sourceKey: string,
     targetKey: string,
-    zone: DragZone,
+    zone: RowDropZone,
   ) => {
-    if (sourceKey === targetKey) return;
+    const insertIdx = rowInsertIndex(
+      selections.map((s) => s.key),
+      sourceKey,
+      targetKey,
+      zone,
+    );
+    if (insertIdx === null) return;
     const moved = selections.find((s) => s.key === sourceKey);
     if (!moved) return;
-    const without = selections.filter((s) => s.key !== sourceKey);
-    const targetIdx = without.findIndex((s) => s.key === targetKey);
-    if (targetIdx === -1) return;
-    const insertIdx = zone === "before" ? targetIdx : targetIdx + 1;
-    const next = [...without];
+    const next = selections.filter((s) => s.key !== sourceKey);
     next.splice(insertIdx, 0, moved);
     onChange(next);
   };
 
-  const endDrag = () => {
-    setDraggedKey(null);
-    setDragOver(null);
-  };
+  const { draggedId, dropZoneFor, rowDragProps } = useRowDragReorder({
+    onMove: moveRelative,
+  });
 
   const addPreset = (key: string, name: string, color: string) => {
     if (selectedKeys.has(key) || hasName(name)) return;
@@ -192,13 +183,12 @@ export function RolesStep({
             ) : (
               <div className={roleSelectedList}>
                 {selections.map((sel) => {
-                  const dropZone =
-                    dragOver?.key === sel.key ? dragOver.zone : null;
+                  const dropZone = dropZoneFor(sel.key);
                   return (
                     <div
                       key={sel.key}
                       className={`${roleSelectedRow} ${
-                        draggedKey === sel.key ? roleRowDragging : ""
+                        draggedId === sel.key ? roleRowDragging : ""
                       } ${
                         dropZone === "before"
                           ? roleRowDropBefore
@@ -207,54 +197,7 @@ export function RolesStep({
                             : ""
                       }`}
                       style={roleColorVar(sel.color)}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = "move";
-                        // Firefox needs data set or the drag won't start; the
-                        // value is unused (source comes from draggedKey state).
-                        e.dataTransfer.setData("text/plain", sel.key);
-                        if (TRANSPARENT_DRAG_IMAGE) {
-                          e.dataTransfer.setDragImage(
-                            TRANSPARENT_DRAG_IMAGE,
-                            0,
-                            0,
-                          );
-                        }
-                        setDraggedKey(sel.key);
-                      }}
-                      onDragEnd={endDrag}
-                      onDragOver={(e) => {
-                        if (!draggedKey) return;
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "move";
-                        if (draggedKey === sel.key) {
-                          if (dragOver?.key === sel.key) setDragOver(null);
-                          return;
-                        }
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const zone: DragZone =
-                          e.clientY - rect.top < rect.height / 2
-                            ? "before"
-                            : "after";
-                        if (
-                          dragOver?.key !== sel.key ||
-                          dragOver.zone !== zone
-                        ) {
-                          setDragOver({ key: sel.key, zone });
-                        }
-                      }}
-                      onDragLeave={(e) => {
-                        const next = e.relatedTarget as Node | null;
-                        if (next && e.currentTarget.contains(next)) return;
-                        if (dragOver?.key === sel.key) setDragOver(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        if (draggedKey && dragOver && draggedKey !== sel.key) {
-                          moveRelative(draggedKey, sel.key, dragOver.zone);
-                        }
-                        endDrag();
-                      }}
+                      {...rowDragProps(sel.key)}
                     >
                       <span className={roleDot} aria-hidden />
                       <span className={roleRowLabel}>{sel.name}</span>

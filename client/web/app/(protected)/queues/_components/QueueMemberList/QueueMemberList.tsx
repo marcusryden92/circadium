@@ -10,6 +10,10 @@ import {
   plannerCompletedEnd,
   plannerIsCompleted,
 } from "@circadium/shared/domain/plannerCompletion";
+import {
+  rowInsertIndex,
+  useRowDragReorder,
+} from "@/components/draggable/useRowDragReorder";
 import { formatDurationCompact } from "@/utils/timeFormatting";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import {
@@ -31,16 +35,6 @@ import {
   historyRemove,
 } from "./QueueMemberList.css";
 
-type DragZone = "before" | "after";
-
-const TRANSPARENT_DRAG_IMAGE: HTMLImageElement | null = (() => {
-  if (typeof document === "undefined") return null;
-  const img = new Image();
-  img.src =
-    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-  return img;
-})();
-
 type QueueMemberListProps = {
   queue: Queue;
   planner: Planner[];
@@ -57,11 +51,6 @@ export function QueueMemberList({
   onReorder,
   onRemove,
 }: QueueMemberListProps) {
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<{
-    id: string;
-    zone: DragZone;
-  } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyRef = useRef<HTMLDivElement>(null);
 
@@ -95,20 +84,17 @@ export function QueueMemberList({
     if (panel) panel.scrollTop = panel.scrollHeight;
   }, [historyOpen, completedRows.length]);
 
-  const endDrag = () => {
-    setDraggedId(null);
-    setDragOver(null);
-  };
-
-  const handleDrop = (targetPlannerId: string, zone: DragZone) => {
-    const sourceId = draggedId;
-    endDrag();
-    if (!sourceId || sourceId === targetPlannerId) return;
-    const without = rows.filter((p) => p.id !== sourceId);
-    const targetIdx = without.findIndex((p) => p.id === targetPlannerId);
-    if (targetIdx === -1) return;
-    onReorder(sourceId, zone === "before" ? targetIdx : targetIdx + 1);
-  };
+  const { draggedId, dropZoneFor, rowDragProps } = useRowDragReorder({
+    onMove: (sourceId, targetId, zone) => {
+      const insertIdx = rowInsertIndex(
+        rows.map((p) => p.id),
+        sourceId,
+        targetId,
+        zone,
+      );
+      if (insertIdx !== null) onReorder(sourceId, insertIdx);
+    },
+  });
 
   if (rows.length === 0) {
     return (
@@ -178,7 +164,7 @@ export function QueueMemberList({
             : undefined;
           const shownCategory = ownCategory ?? queueCategory;
           const isInherited = !ownCategory && !!queueCategory;
-          const dropZone = dragOver?.id === item.id ? dragOver.zone : null;
+          const dropZone = dropZoneFor(item.id);
 
           return (
             <div
@@ -186,45 +172,7 @@ export function QueueMemberList({
               className={memberRow}
               data-dragging={draggedId === item.id || undefined}
               data-drag-over={dropZone ?? undefined}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                // Firefox needs data set or the drag won't start.
-                e.dataTransfer.setData("text/plain", item.id);
-                if (TRANSPARENT_DRAG_IMAGE) {
-                  e.dataTransfer.setDragImage(TRANSPARENT_DRAG_IMAGE, 0, 0);
-                }
-                setDraggedId(item.id);
-              }}
-              onDragEnd={endDrag}
-              onDragOver={(e) => {
-                if (!draggedId) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (draggedId === item.id) {
-                  if (dragOver?.id === item.id) setDragOver(null);
-                  return;
-                }
-                const rect = e.currentTarget.getBoundingClientRect();
-                const zone: DragZone =
-                  e.clientY - rect.top < rect.height / 2 ? "before" : "after";
-                if (dragOver?.id !== item.id || dragOver.zone !== zone) {
-                  setDragOver({ id: item.id, zone });
-                }
-              }}
-              onDragLeave={(e) => {
-                const next = e.relatedTarget as Node | null;
-                if (next && e.currentTarget.contains(next)) return;
-                if (dragOver?.id === item.id) setDragOver(null);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (draggedId && dragOver && draggedId !== item.id) {
-                  handleDrop(item.id, dragOver.zone);
-                } else {
-                  endDrag();
-                }
-              }}
+              {...rowDragProps(item.id)}
             >
               <span className={orderNumber}>{index + 1}</span>
               <TypeBadge size="sm">{item.plannerType}</TypeBadge>
