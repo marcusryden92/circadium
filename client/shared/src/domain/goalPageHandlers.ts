@@ -493,6 +493,23 @@ export function getEffectiveCategoryId(
   return queueCategoryByRootId?.get(rootId) ?? null;
 }
 
+// The category object behind getEffectiveCategoryId, for callers that render
+// the name or color. Null when nothing in the chain (or the queue default)
+// resolves to a known category.
+export function getEffectiveCategory(
+  planner: Planner[],
+  id: string,
+  categoryById: ReadonlyMap<string, Category>,
+  queueCategoryByRootId?: Map<string, string>,
+): Category | null {
+  const categoryId = getEffectiveCategoryId(
+    planner,
+    id,
+    queueCategoryByRootId,
+  );
+  return categoryId ? (categoryById.get(categoryId) ?? null) : null;
+}
+
 export interface InheritedLocationInfo {
   locationName: string;
   fromLabel: string;

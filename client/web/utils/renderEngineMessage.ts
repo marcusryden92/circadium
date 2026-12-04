@@ -32,7 +32,7 @@ import {
   parseAllowedTimes,
   rangeMinutes,
 } from "@circadium/shared/domain/allowedTimes";
-import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
 import { buildQueueCategoryByRootId } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDurationWithZero, formatShortDate } from "@/utils/timeFormatting";
@@ -509,18 +509,6 @@ function allowedTimesPhrase(sources: AllowedSource[]): string | null {
     .join(" and ");
 }
 
-function effectiveCategoryFor(
-  planner: Planner,
-  lookups: EngineMessageLookups,
-): Category | null {
-  const categoryId = getEffectiveCategoryId(
-    [...lookups.plannerById.values()],
-    planner.id,
-    buildQueueCategoryByRootId([...lookups.queueById.values()]),
-  );
-  return categoryId ? (lookups.categoryById.get(categoryId) ?? null) : null;
-}
-
 // Window-bearing categories whose windows the planner may occupy — the
 // engine's eligibility walk (own effective category + non-confined
 // ancestors), filtered to those that actually constrain geometry.
@@ -528,7 +516,12 @@ function eligibleWindowCategoriesFor(
   planner: Planner,
   lookups: EngineMessageLookups,
 ): Category[] {
-  const effective = effectiveCategoryFor(planner, lookups);
+  const effective = getEffectiveCategory(
+    [...lookups.plannerById.values()],
+    planner.id,
+    lookups.categoryById,
+    buildQueueCategoryByRootId([...lookups.queueById.values()]),
+  );
   if (!effective) return [];
   const categories = [...lookups.categoryById.values()];
   const eligibleIds = buildCategoryEligibilityMap(categories).get(effective.id);

@@ -1,6 +1,8 @@
 import { format } from "date-fns";
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { PlannerType } from "@/types/prisma";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
 import {
   getGoalDurationProgress,
   getGoalLeafCounts,
@@ -15,15 +17,25 @@ export function buildPriorityGoals(args: {
   categories: Category[];
   calendar: SimpleEvent[];
   plannerScores: Record<string, number>;
+  queueCategoryByRootId?: Map<string, string>;
   limit?: number;
 }): DashboardGoal[] {
-  const { now, planners, categories, calendar, plannerScores, limit = 3 } =
-    args;
+  const {
+    now,
+    planners,
+    categories,
+    calendar,
+    plannerScores,
+    queueCategoryByRootId,
+    limit = 3,
+  } = args;
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
   const rootGoals = planners.filter(
     (p) =>
-      p.plannerType === PlannerType.goal && !p.parentId && !p.completedEndTime,
+      p.plannerType === PlannerType.goal &&
+      !p.parentId &&
+      !plannerIsCompleted(p),
   );
 
   const hasScores = Object.keys(plannerScores).length > 0;
@@ -43,9 +55,12 @@ export function buildPriorityGoals(args: {
     const pctRaw = getGoalDurationProgress(goal, planners);
     const pct = pctRaw == null ? 0 : Math.round(pctRaw * 100);
     const { done, total } = getGoalLeafCounts(goal, planners);
-    const category = goal.categoryId
-      ? categoryById.get(goal.categoryId)
-      : undefined;
+    const category = getEffectiveCategory(
+      planners,
+      goal.id,
+      categoryById,
+      queueCategoryByRootId,
+    );
     const upcoming = getNextScheduledForGoal(goal, planners, calendar, now);
 
     const nextLabel = upcoming

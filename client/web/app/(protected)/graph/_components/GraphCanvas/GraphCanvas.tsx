@@ -17,7 +17,7 @@ import {
   categoryColor,
 } from "@/components/ui";
 import {
-  getEffectiveCategoryId,
+  getEffectiveCategory,
   getRootParentId,
 } from "@circadium/shared/domain/goalPageHandlers";
 import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
@@ -384,12 +384,12 @@ export function GraphCanvas({
       const row = laid.node.planner;
       let color: string | null = row.color ?? null;
       if (!color) {
-        const categoryId = getEffectiveCategoryId(
+        const category = getEffectiveCategory(
           planner,
           row.id,
+          categoryById,
           queueCategoryByRootId,
         );
-        const category = categoryId ? categoryById.get(categoryId) : undefined;
         if (category) color = categoryColor(category, dark ? "dark" : "light");
       }
       map.set(row.id, color);

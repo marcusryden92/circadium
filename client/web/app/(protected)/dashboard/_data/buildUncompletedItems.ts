@@ -1,14 +1,24 @@
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { EventType, PlannerType } from "@/types/prisma";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
-import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import {
+  isRecurrenceOccurrenceId,
+  plannerIdFromEventId,
+} from "@circadium/shared/domain/planRecurrence";
+import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
 import type { UncompletedItem } from "./types";
 
 // Scheduled calendar events whose end is in the past AND whose underlying
 // planner isn't marked complete. Distinct from "overdue" (deadline-based) —
 // these are events the engine placed on the calendar that the user never
 // finished. Sorted most-recently-missed first.
+//
+// A split task or a recurring item places several events for one planner row.
+// The list is per item: each item contributes one row for its most recently
+// missed event, so the same thing never appears twice. Completing that row
+// moves the next-most-recent miss up.
 export function buildUncompletedItems(args: {
   now: Date;
   planners: Planner[];
@@ -18,19 +28,32 @@ export function buildUncompletedItems(args: {
 }): UncompletedItem[] {
   const { now, planners, categories, calendar, queueCategoryByRootId } = args;
   const nowMs = now.getTime();
-  const dayStart = dateTimeService.startOfDay(now);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const plannerById = new Map(planners.map((p) => [p.id, p]));
 
-  const rows: UncompletedItem[] = [];
+  const latestByPlannerId = new Map<
+    string,
+    { event: SimpleEvent; end: Date }
+  >();
   for (const event of calendar) {
     if (event.extendedProps?.eventType !== EventType.planner) continue;
     const end = new Date(event.end);
     if (end.getTime() > nowMs) continue;
 
-    const planner = plannerById.get(event.id);
+    // A frozen segment is time already credited to the task.
+    if (isCompletedSegmentEventId(event.id)) continue;
+    // A completed occurrence carries its completion on the event; the
+    // recurring row itself is never wholesale-completed.
+    if (
+      isRecurrenceOccurrenceId(event.id) &&
+      event.extendedProps?.completedEndTime
+    ) {
+      continue;
+    }
+
+    const planner = plannerById.get(plannerIdFromEventId(event.id));
     if (!planner) continue;
-    if (planner.completedEndTime) continue;
+    if (plannerIsCompleted(planner)) continue;
     // Plans are excluded: they are fixed-time anchors, not completable items.
     if (
       planner.plannerType !== PlannerType.task &&
@@ -39,23 +62,25 @@ export function buildUncompletedItems(args: {
       continue;
     }
 
-    const start = new Date(event.start);
-    const daysAgo = Math.max(
-      0,
-      Math.floor(
-        (dayStart.getTime() - dateTimeService.startOfDay(end).getTime()) /
-          TIME_CONSTANTS.MS_PER_DAY,
-      ),
-    );
+    const current = latestByPlannerId.get(planner.id);
+    if (!current || end.getTime() > current.end.getTime()) {
+      latestByPlannerId.set(planner.id, { event, end });
+    }
+  }
 
-    const effectiveCategoryId = getEffectiveCategoryId(
+  const rows: UncompletedItem[] = [];
+  for (const [plannerId, { event, end }] of latestByPlannerId) {
+    const planner = plannerById.get(plannerId);
+    if (!planner) continue;
+    const start = new Date(event.start);
+    const daysAgo = Math.max(0, dateTimeService.getDaysDifference(end, now));
+
+    const category = getEffectiveCategory(
       planners,
       planner.id,
+      categoryById,
       queueCategoryByRootId,
     );
-    const category = effectiveCategoryId
-      ? categoryById.get(effectiveCategoryId)
-      : undefined;
 
     rows.push({
       id: `uncompleted-${event.id}`,

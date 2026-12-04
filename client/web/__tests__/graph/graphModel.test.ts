@@ -107,6 +107,7 @@ const makeCategory = (
     parentId,
     sortOrder,
     color: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
   }) as Category;
 
 describe("buildRootSpans", () => {
@@ -423,6 +424,64 @@ describe("buildGraphLanes", () => {
     const itemLane = layout.lanes[2];
     expect(headerLane.height).toBeLessThan(itemLane.height);
     expect(headerLane.nodes).toHaveLength(0);
+  });
+
+  it("orders category lanes by name rather than sortOrder, at every depth", () => {
+    const categories = [
+      makeCategory("Week 10", null, 0),
+      makeCategory("Week 2", null, 5),
+      makeCategory("Beta", "Week 2", 0),
+      makeCategory("Alpha", "Week 2", 9),
+    ];
+    const planner = [
+      makePlanner({ id: "g-10", plannerType: "goal", categoryId: "Week 10" }),
+      makePlanner({ id: "g-beta", plannerType: "goal", categoryId: "Beta" }),
+      makePlanner({ id: "g-alpha", plannerType: "goal", categoryId: "Alpha" }),
+    ];
+
+    const lanes = buildGraphLanes({
+      planner,
+      queues: [],
+      dependencies: [],
+      categories,
+      spans,
+      showCompleted: false,
+    });
+
+    expect(lanes.map((l) => l.key)).toEqual([
+      "category:Week 2",
+      "category:Alpha",
+      "category:Beta",
+      "category:Week 10",
+    ]);
+  });
+
+  it("lists a category whose parent is missing at top level, in name order with the other top-level categories", () => {
+    const categories = [
+      makeCategory("Zed", null, 0),
+      makeCategory("Orphan", "Deleted", 0),
+      makeCategory("Mid", null, 0),
+    ];
+    const planner = [
+      makePlanner({ id: "g-zed", plannerType: "goal", categoryId: "Zed" }),
+      makePlanner({ id: "g-orphan", plannerType: "goal", categoryId: "Orphan" }),
+      makePlanner({ id: "g-mid", plannerType: "goal", categoryId: "Mid" }),
+    ];
+
+    const lanes = buildGraphLanes({
+      planner,
+      queues: [],
+      dependencies: [],
+      categories,
+      spans,
+      showCompleted: false,
+    });
+
+    expect(lanes.map((l) => ({ key: l.key, depth: l.depth }))).toEqual([
+      { key: "category:Mid", depth: 0 },
+      { key: "category:Orphan", depth: 0 },
+      { key: "category:Zed", depth: 0 },
+    ]);
   });
 
   it("nests a category-attached queue under its category like a subcategory, keeping unattached queues on top", () => {

@@ -37,6 +37,18 @@ import type {
   UncompletedItem,
 } from "../_data/types";
 import { useTickingNow } from "@/hooks/useTickingNow";
+import { useOccurrenceCompletion } from "@/app/(protected)/items/[id]/_components/RecurringCompletion/useOccurrenceCompletion";
+import { handlePostponeTask } from "@/utils/calendarEventHandlers";
+import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
+import {
+  isRecurrenceOccurrenceId,
+  occurrenceKeyFromEventId,
+} from "@circadium/shared/domain/planRecurrence";
+import {
+  isChunkEventId,
+  parseCompletedSegments,
+  serializeCompletedSegments,
+} from "@circadium/shared/domain/taskSplitting";
 
 type DashboardData = {
   isLoaded: boolean;
@@ -63,6 +75,7 @@ export function useDashboardData(): DashboardData {
   const travelEvents = useTravelEvents();
   const locations = useLocations();
   const { updateAll } = useCalendarActions();
+  const setOccurrenceCompleted = useOccurrenceCompletion(updateAll);
   const { inheritedLocationMap, queueCategoryByRootId } = useCalendarLookups();
 
   const plannerScores = useSelector(
@@ -124,8 +137,9 @@ export function useDashboardData(): DashboardData {
         categories,
         calendar,
         plannerScores,
+        queueCategoryByRootId,
       }),
-    [now, planner, categories, calendar, plannerScores],
+    [now, planner, categories, calendar, plannerScores, queueCategoryByRootId],
   );
 
   const agendaRows = useMemo(() => groupAgenda(agenda), [agenda]);
@@ -138,41 +152,60 @@ export function useDashboardData(): DashboardData {
     [router],
   );
 
-  // Mirrors the past-window branch of getPlannerAndCalendarForCompletedTask
-  // (@circadium/shared/domain/goal-handlers/completeFromTile): stamps the
-  // originally-scheduled window (the uncompleted row is by definition past)
-  // and removes the calendar instance so the next regen leaves the slot free.
+  // The row's own past window is what gets credited. A split chunk adds that
+  // window to the task's completed segments, a recurring occurrence logs its
+  // completion, and any other task takes the shared tile-completion rule; the
+  // missed calendar instance is removed so the next regen leaves the slot free.
   const completeUncompleted = useCallback(
     (item: UncompletedItem) => {
       const startIso = item.scheduledStart.toISOString();
       const endIso = item.scheduledEnd.toISOString();
+
+      const occurrenceKey = occurrenceKeyFromEventId(item.eventId);
+      if (isRecurrenceOccurrenceId(item.eventId) && occurrenceKey) {
+        setOccurrenceCompleted(item.plannerId, occurrenceKey, {
+          start: startIso,
+          end: endIso,
+        });
+        return;
+      }
+
+      if (isChunkEventId(item.eventId)) {
+        updateAll(
+          (prev) =>
+            prev.map((p) =>
+              p.id === item.plannerId
+                ? {
+                    ...p,
+                    completedSegments: serializeCompletedSegments([
+                      ...parseCompletedSegments(p.completedSegments),
+                      { start: startIso, end: endIso },
+                    ]),
+                  }
+                : p,
+            ),
+          (prev) => prev.filter((e) => e.id !== item.eventId),
+        );
+        return;
+      }
+
       updateAll(
         (prev) =>
-          prev.map((p) =>
-            p.id === item.plannerId
-              ? {
-                  ...p,
-                  completedStartTime: startIso,
-                  completedEndTime: endIso,
-                }
-              : p,
-          ),
+          getPlannerAndCalendarForCompletedTask(prev, [], {
+            id: item.plannerId,
+            start: item.scheduledStart,
+            end: item.scheduledEnd,
+          })?.manuallyUpdatedTaskArray ?? prev,
         (prev) => prev.filter((e) => e.id !== item.eventId),
       );
     },
-    [updateAll],
+    [updateAll, setOccurrenceCompleted],
   );
 
-  // Mirrors handlePostponeTask: strip the scheduled instance and let the
-  // next regen reschedule. The planner row stays untouched.
   const postponeUncompleted = useCallback(
-    (item: UncompletedItem) => {
-      updateAll(
-        (prev) => prev,
-        (prev) => prev.filter((e) => e.id !== item.eventId),
-      );
-    },
-    [updateAll],
+    (item: UncompletedItem) =>
+      handlePostponeTask({ id: item.eventId }, calendar, updateAll),
+    [calendar, updateAll],
   );
 
   return {

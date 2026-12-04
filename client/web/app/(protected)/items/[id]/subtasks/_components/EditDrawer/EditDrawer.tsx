@@ -30,7 +30,10 @@ import {
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { canLinkAsDetour } from "@circadium/shared/domain/precedence/detourLinks";
 import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
-import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import {
+  plannerCompletedEnd,
+  plannerIsCompleted,
+} from "@circadium/shared/domain/plannerCompletion";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   SplittingFields,
@@ -43,7 +46,10 @@ import {
   splitCompletedMinutes,
   type TaskSplittingSettings,
 } from "@circadium/shared/domain/taskSplitting";
-import { useCalendarActions } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
 import {
   usePlanner,
   useCategories,
@@ -55,7 +61,7 @@ import {
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
 import { deleteGoal, duplicateSubtree } from "@circadium/shared/domain/goalPageHandlers";
-import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
 import { promoteSubtree } from "@circadium/shared/domain/goal-handlers/promoteSubtree";
 import { NEW_SUBTASK_TITLE } from "@/components/tasks/task-item-subcomponents/TaskHeader";
 import {
@@ -107,6 +113,7 @@ export function EditDrawer() {
   const weekStartDay = useWeekStartDay();
   const locations = useLocations();
   const { updatePlannerArray, updateAll } = useCalendarActions();
+  const { queueCategoryByRootId } = useCalendarLookups();
   const router = useRouter();
   const { focusedTask, setFocusedTask } = useDraggableContext();
 
@@ -223,8 +230,11 @@ export function EditDrawer() {
   const splitSettings = parseTaskSplitting(task.splitting);
   const splitCompleted = splitCompletedMinutes(task);
 
-  const effectiveCategory = categories.find(
-    (c) => c.id === getEffectiveCategoryId(planner, task.id),
+  const effectiveCategory = getEffectiveCategory(
+    planner,
+    task.id,
+    new Map(categories.map((c) => [c.id, c])),
+    queueCategoryByRootId,
   );
   const progressColor = effectiveCategory?.color ?? vars.accent.primary;
 
@@ -384,7 +394,7 @@ export function EditDrawer() {
   };
 
   const dateValue = formatDatetimeLocal(task.deadline);
-  const completedValue = formatDatetimeLocal(task.completedEndTime);
+  const completedValue = formatDatetimeLocal(plannerCompletedEnd(task));
 
   const onCompletedAtChange = (value: string) => {
     if (completionLocked) {
@@ -405,13 +415,13 @@ export function EditDrawer() {
     }
     updatePlannerArray(
       (prev) => toggleSubtaskCompletion(prev, task.id),
-      task.completedEndTime
+      plannerIsCompleted(task)
         ? historyMessages.item.uncomplete(task.title)
         : historyMessages.item.complete(task.title),
     );
   };
 
-  const isCompleted = !!task.completedEndTime;
+  const isCompleted = plannerIsCompleted(task);
 
   const locationOptions = [
     { value: null, label: <Caption>Anywhere</Caption> },

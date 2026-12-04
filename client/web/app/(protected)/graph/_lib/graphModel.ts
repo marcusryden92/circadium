@@ -10,6 +10,8 @@ import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { logRange } from "@/utils/logScale";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
+import { groupByParent } from "@circadium/shared/domain/groupByParent";
+import { compareCategoryNames } from "@circadium/shared/domain/categoryTree";
 import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
@@ -384,21 +386,16 @@ export function buildGraphLanes({
     else nodesByCategoryId.set(categoryId, [node]);
   }
 
-  const childrenByParent = new Map<string | null, Category[]>();
-  for (const category of [...categories].sort(
-    (a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.name.localeCompare(b.name) ||
-      a.id.localeCompare(b.id),
-  )) {
-    const parentKey =
-      category.parentId && knownCategoryIds.has(category.parentId)
-        ? category.parentId
-        : null;
-    const list = childrenByParent.get(parentKey);
-    if (list) list.push(category);
-    else childrenByParent.set(parentKey, [category]);
+  const childrenByParent = groupByParent(categories, compareCategoryNames);
+  // A category whose parent is gone is listed at top level rather than dropped.
+  const topLevel = childrenByParent.get(null) ?? [];
+  for (const [parentKey, group] of childrenByParent) {
+    if (parentKey === null || knownCategoryIds.has(parentKey)) continue;
+    topLevel.push(...group);
+    childrenByParent.delete(parentKey);
   }
+  topLevel.sort(compareCategoryNames);
+  childrenByParent.set(null, topLevel);
 
   const subtreeHasContentCache = new Map<string, boolean>();
   const subtreeHasContent = (categoryId: string): boolean => {

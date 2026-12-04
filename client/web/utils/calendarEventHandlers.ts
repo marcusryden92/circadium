@@ -221,7 +221,7 @@ export const handleClickCompleteTask = (
 };
 
 export const handlePostponeTask = (
-  event: TileEvent,
+  event: Pick<TileEvent, "id">,
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {

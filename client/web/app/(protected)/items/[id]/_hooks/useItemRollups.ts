@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@circadium/shared/state/store";
 import {
-  getEffectiveCategoryId,
+  getEffectiveCategory,
   getSubtasksById,
   getTaskTreeIds,
 } from "@circadium/shared/domain/goalPageHandlers";
@@ -47,13 +47,12 @@ export function useItemRollups(
   // default so the badge matches the engine.
   const category = useMemo(() => {
     if (!item) return null;
-    const effectiveId = getEffectiveCategoryId(
+    return getEffectiveCategory(
       planner,
       item.id,
+      new Map(categories.map((c) => [c.id, c])),
       queueCategoryByRootId,
     );
-    if (!effectiveId) return null;
-    return categories.find((c) => c.id === effectiveId) ?? null;
   }, [item, planner, categories, queueCategoryByRootId]);
 
   // "Subtasks" in the item detail view refers to actionable (leaf) descendants —
