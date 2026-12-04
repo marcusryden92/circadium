@@ -110,6 +110,7 @@ root. "(private)" means not exported.
 - `transportModes.tsx`: constant `TRANSPORT_MODES` (mode, label, icon for
   driving, transit, cycling, walking); constant `TRANSPORT_MODE_OPTIONS`, the
   same table as segmented-control options with a compact icon label.
+  `transportModeLabel`: a mode's display label.
 
 ### Single-purpose files
 - `engineTones.ts` `worstUnresolved`: the most severe fail or warn tone in a
@@ -220,7 +221,11 @@ root. "(private)" means not exported.
   `fetchMissing`, `status`, `isPending`.
 - `useTransportModeSetting`: the default transport mode and its setter; the
   store updates at once, a failed save restores the previous mode and sets
-  an error `status`.
+  an error `status`. Built on `useOptimisticSetting`.
+- `useOptimisticSetting`: a setting applied to the store at once and then
+  saved; a failed save puts the previous value back and leaves its error in
+  `status`. Returns `change`, `status`, `isPending`. Also behind the week
+  start setting.
 - `useCanvasGestures.ts` `wheelZoomDelta`: the additive 0-100 slider delta
   of one wheel event; line-mode wheels count 16px per line.
 
