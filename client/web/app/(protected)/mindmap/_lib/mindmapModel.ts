@@ -287,7 +287,7 @@ export const MINDMAP_LAYOUT_DEFAULTS: MindmapLayoutOptions = {
   leafWrap: 1,
 };
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 const CANVAS_PADDING = 160;
 const BRANCH_SPREAD_MIN = 0.3;
 

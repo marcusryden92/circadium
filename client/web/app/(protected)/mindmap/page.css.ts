@@ -92,19 +92,6 @@ export const headerControls = style({
   },
 });
 
-export const controlGroup = style({
-  display: "flex",
-  alignItems: "center",
-  gap: space["2"],
-});
-
-export const controlLabel = style([
-  fieldLabel,
-  {
-    transition: themeTransition,
-  },
-]);
-
 // Mobile-only header chrome: canvas routes hide the shell tab bar, so the
 // header carries a back button and a settings trigger instead.
 const headerIconButton = style({
@@ -132,14 +119,6 @@ export const settingsButton = style([
   headerIconButton,
   { marginLeft: "auto" },
 ]);
-
-export const zoomTrack = style({
-  width: 280,
-  "@media": {
-    [media.tablet]: { width: 200 },
-    [media.mobile]: { width: 150 },
-  },
-});
 
 export const legendRow = style([
   caption,
@@ -242,28 +221,6 @@ export const sheetSection = style([
     padding: `${space["3"]}px ${space["2"]}px ${space["1"]}px`,
   },
 ]);
-
-export const sheetRow = style({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: space["4"],
-  minHeight: 44,
-  padding: `0 ${space["2"]}px`,
-});
-
-export const sheetRowLabel = style([
-  text.body,
-  {
-    color: vars.ink,
-    fontWeight: 500,
-  },
-]);
-
-export const sheetZoomTrack = style({
-  flex: 1,
-  maxWidth: 320,
-});
 
 export const sheetHint = style([
   caption,
