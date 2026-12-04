@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
 import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
+import { groupBy } from "@circadium/shared/domain/groupBy";
 import type { Habit, HabitBucket } from "@/types/prisma";
 import { habitColor } from "./_utils/habitColor";
 import { HabitCard } from "./_components/HabitCard/HabitCard";
@@ -75,16 +76,9 @@ export function HabitsClient() {
   // Every bucket renders (a fresh one must be visible even before it holds
   // habits); unsorted habits collect in a trailing section.
   const sectionsData = useMemo(() => {
-    const byBucket = new Map<string | null, Habit[]>();
-    for (const habit of habits) {
-      const key =
-        habit.bucketId && bucketById.has(habit.bucketId)
-          ? habit.bucketId
-          : null;
-      const group = byBucket.get(key);
-      if (group) group.push(habit);
-      else byBucket.set(key, [habit]);
-    }
+    const byBucket = groupBy(habits, (habit) =>
+      habit.bucketId && bucketById.has(habit.bucketId) ? habit.bucketId : null,
+    );
     const ordered: { bucket: HabitBucket | null; habits: Habit[] }[] =
       buckets.map((bucket) => ({
         bucket,
