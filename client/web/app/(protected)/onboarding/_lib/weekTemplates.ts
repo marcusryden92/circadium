@@ -9,7 +9,7 @@ import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 
 export const ALL_WEEK_DAYS: WeekDayIntegers[] = orderedWeekDays(0);
-export const WEEKDAYS: WeekDayIntegers[] = [1, 2, 3, 4, 5];
+export const WORKDAYS: WeekDayIntegers[] = [1, 2, 3, 4, 5];
 
 // All drawn from the calendar palette (@circadium/shared/domain/calendarColors).
 const SLEEP_COLOR = "#1D3557"; // navy — deep blue for night
@@ -49,7 +49,7 @@ export const DEFAULT_WEEK: WeekUIState = {
   workEnabled: false,
   workStart: "09:00",
   workEnd: "17:00",
-  workDays: [1, 2, 3, 4, 5],
+  workDays: [...WORKDAYS],
   workLocationId: null,
   exerciseEnabled: false,
   exerciseStart: "18:00",

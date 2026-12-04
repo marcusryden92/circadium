@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import clsx from "clsx";
 import { Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
@@ -42,16 +43,14 @@ export function AgendaItemRow({ item, onClick }: Props) {
   const interactive = plannerId !== undefined;
   const handleClick = plannerId ? () => onClick?.(plannerId) : undefined;
 
-  const rowClass = [
+  const rowClass = clsx(
     listRow(),
     agendaRow,
-    item.now ? agendaRowNow : "",
-    item.next ? agendaRowNext : "",
-    item.travel ? agendaRowTravel : "",
+    item.now && agendaRowNow,
+    item.next && agendaRowNext,
+    item.travel && agendaRowTravel,
     agendaRowGrouped,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
   const showFixedCaption = item.kind === "plan";
   const hasMetaRow =
@@ -96,7 +95,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
 
       <div>
         <div
-          className={`${agendaTitle} ${item.travel ? agendaTitleTravel : ""}`}
+          className={clsx(agendaTitle, item.travel && agendaTitleTravel)}
         >
           {item.title}
         </div>

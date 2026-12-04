@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import clsx from "clsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -17,7 +18,7 @@ import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "../../ThemeProvider";
 import { Logo } from "../../Logo";
 import { useAssistant } from "../AssistantContext";
-import { NAV_ITEMS } from "../nav";
+import { NAV_ITEMS, isPathWithin } from "../nav";
 import {
   sidebar,
   brand,
@@ -67,9 +68,9 @@ export function Sidebar({ userName = "User", userInitial = "U" }: Props) {
 
       {NAV_ITEMS.map((item, i) => {
         const isActive = item.href
-          ? pathname === item.href || pathname.startsWith(`${item.href}/`)
+          ? isPathWithin(pathname, item.href)
           : false;
-        const className = `${navItem} ${isActive ? navItemActive : ""}`;
+        const className = clsx(navItem, isActive && navItemActive);
         const Icon = item.icon;
 
         return (

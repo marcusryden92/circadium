@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronRight, MoreHorizontal, Trash2 } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
+import clsx from "clsx";
 import { CategoryDot, TypeBadge, vars } from "@/components/ui";
 import { iconBtn, popover as popoverRecipe } from "@/lib/theme";
 import { isItemOverdue } from "@circadium/shared/domain/plannerStatus";
@@ -117,7 +118,7 @@ export function ItemRow({
 
     return (
       <div
-        className={`${card} ${selected ? cardSelected : ""}`}
+        className={clsx(card, selected && cardSelected)}
         onClick={onClick}
         role="button"
       >
@@ -145,7 +146,7 @@ export function ItemRow({
             )}
             {deadlineLabel && (
               <span
-                className={`${cardMetaItem} ${isOverdue ? cardMetaOverdue : ""}`}
+                className={clsx(cardMetaItem, isOverdue && cardMetaOverdue)}
               >
                 {deadlineLabel}
               </span>
@@ -173,7 +174,7 @@ export function ItemRow({
 
   return (
     <div
-      className={`${tableRow} ${selected ? tableRowSelected : ""}`}
+      className={clsx(tableRow, selected && tableRowSelected)}
       onClick={onClick}
       role="button"
     >
@@ -202,7 +203,7 @@ export function ItemRow({
         {itemDurationLabel(item, remainingDuration, false)}
       </div>
       <div className={cellMuted}>{item.priority}</div>
-      <div className={`${cellMuted} ${isOverdue ? cellOverdue : ""}`}>
+      <div className={clsx(cellMuted, isOverdue && cellOverdue)}>
         {itemDeadlineLabel(item, false, now)}
       </div>
       <div className={cellLocation}>

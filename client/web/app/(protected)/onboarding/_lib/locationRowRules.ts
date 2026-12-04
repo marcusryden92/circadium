@@ -1,4 +1,5 @@
 import type { LocationRow } from "../_components/LocationRows";
+import { pluralize } from "@/utils/pluralize";
 
 // A row the user started but that can't be created yet: an address typed or
 // picked without both a name and a selected suggestion. Continuing would
@@ -29,5 +30,5 @@ export function incompleteRowsMessage(rows: LocationRow[]): string | null {
   if (labels.length === 0) {
     return "A location needs both a name and an address picked from the suggestions — finish or clear the row to continue.";
   }
-  return `${labels.join(", ")} ${labels.length === 1 ? "needs" : "need"} both a name and an address picked from the suggestions — finish or clear the row to continue.`;
+  return `${labels.join(", ")} ${pluralize(labels.length, "needs", "need")} both a name and an address picked from the suggestions — finish or clear the row to continue.`;
 }

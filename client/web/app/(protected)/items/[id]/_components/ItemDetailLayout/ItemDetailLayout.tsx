@@ -52,6 +52,7 @@ import {
   deleteDock,
 } from "./ItemDetailLayout.css";
 import { DeleteRow } from "../DeleteRow";
+import { pluralize } from "@/utils/pluralize";
 
 export default function ItemDetailLayout({
   children,
@@ -366,16 +367,16 @@ export default function ItemDetailLayout({
                 {isGoal && totalSubtasks > 0 && (
                   <>
                     {" "}
-                    This will also delete {totalSubtasks} subtask
-                    {totalSubtasks !== 1 ? "s" : ""}.
+                    This will also delete {totalSubtasks}{" "}
+                    {pluralize(totalSubtasks, "subtask")}.
                   </>
                 )}
                 {loggedHistoryCount > 0 && (
                   <>
                     {" "}
-                    Its {loggedHistoryCount} completed instance
-                    {loggedHistoryCount !== 1 ? "s" : ""} of history will be
-                    erased too.
+                    Its {loggedHistoryCount} completed{" "}
+                    {pluralize(loggedHistoryCount, "instance")} of history will
+                    be erased too.
                   </>
                 )}
               </>
@@ -389,8 +390,8 @@ export default function ItemDetailLayout({
 
           <ConfirmModal
             open={showResetLocationsConfirm}
-            title="Reset sub-goal places"
-            body="Reset all sub-goal places to inherited? This will remove any custom location overrides on descendant items."
+            title="Reset sub-goal locations"
+            body="Reset all sub-goal locations to inherited? This will remove any custom location overrides on descendant items."
             confirmLabel="Reset all"
             cancelLabel="Cancel"
             onCancel={() => setShowResetLocationsConfirm(false)}

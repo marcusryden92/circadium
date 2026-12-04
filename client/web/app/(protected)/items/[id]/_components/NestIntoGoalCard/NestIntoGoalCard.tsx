@@ -18,6 +18,7 @@ import {
 import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { joinQuoted } from "@/utils/joinList";
+import { pluralize } from "@/utils/pluralize";
 import { useItem } from "../ItemContext";
 import { card, cardError } from "../SideCard/SideCard.css";
 import { nestActionRow, nestModalBody } from "./NestIntoGoalCard.css";
@@ -130,9 +131,13 @@ export function NestIntoGoalCard() {
                 )}
                 {manifest.requiredByTitles.length > 0 && (
                   <div>
-                    {joinQuoted(manifest.requiredByTitles)} still wait
-                    {manifest.requiredByTitles.length === 1 ? "s" : ""} for it,
-                    now as part of the new goal.
+                    {joinQuoted(manifest.requiredByTitles)} still{" "}
+                    {pluralize(
+                      manifest.requiredByTitles.length,
+                      "waits",
+                      "wait",
+                    )}{" "}
+                    for it, now as part of the new goal.
                   </div>
                 )}
                 {manifest.inboundHostTitles.length > 0 && (

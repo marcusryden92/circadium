@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import type { Queue } from "@/types/prisma";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
@@ -45,7 +46,7 @@ export function QueueRail({
         return (
           <div
             key={queue.id}
-            className={`${railRow} ${selectedId === queue.id ? railRowActive : ""}`}
+            className={clsx(railRow, selectedId === queue.id && railRowActive)}
             role="button"
             tabIndex={0}
             data-dragging={draggedId === queue.id || undefined}

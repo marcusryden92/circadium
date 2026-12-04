@@ -82,6 +82,7 @@ import {
   edgeChipLabel,
   edgeChipRemove,
 } from "./GraphCanvas.css";
+import { pluralize } from "@/utils/pluralize";
 
 type GraphCanvasProps = {
   layout: GraphLayout;
@@ -580,7 +581,7 @@ export function GraphCanvas({
                 {!laidLane.lane.headerOnly && (
                   <span className={laneCount}>
                     {laidLane.nodes.length}{" "}
-                    {laidLane.nodes.length === 1 ? "item" : "items"}
+                    {pluralize(laidLane.nodes.length, "item")}
                   </span>
                 )}
                 {laidLane.lane.queue && laidLane.nodes.length === 0 && (

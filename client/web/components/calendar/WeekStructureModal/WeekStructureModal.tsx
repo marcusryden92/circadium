@@ -70,6 +70,7 @@ import {
   a11yHiddenTitle,
   discardConfirmBody,
 } from "./WeekStructureModal.css";
+import { pluralize } from "@/utils/pluralize";
 
 type Mode = "templates" | "windows";
 
@@ -455,8 +456,8 @@ export function WeekStructureModal({
           </div>
           <span className={bannerSummary}>
             {mode === "templates"
-              ? `${tplCount} template${tplCount === 1 ? "" : "s"}`
-              : `${winCount} window${winCount === 1 ? "" : "s"}`}
+              ? `${tplCount} ${pluralize(tplCount, "template")}`
+              : `${winCount} ${pluralize(winCount, "window")}`}
           </span>
           <span className={bannerSpacer} />
           <Button
@@ -478,7 +479,7 @@ export function WeekStructureModal({
               ? "Saving…"
               : changeCount === 0
                 ? "Save"
-                : `Save · ${changeCount} change${changeCount === 1 ? "" : "s"}`}
+                : `Save · ${changeCount} ${pluralize(changeCount, "change")}`}
           </Button>
         </div>
 
@@ -582,8 +583,8 @@ export function WeekStructureModal({
           title="Discard unsaved changes?"
           body={
             <p className={discardConfirmBody}>
-              You have {changeCount} unsaved change
-              {changeCount === 1 ? "" : "s"}. Closing now will lose them.
+              You have {changeCount} unsaved{" "}
+              {pluralize(changeCount, "change")}. Closing now will lose them.
             </p>
           }
           confirmLabel="Discard"

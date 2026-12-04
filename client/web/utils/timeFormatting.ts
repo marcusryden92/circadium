@@ -158,3 +158,7 @@ export function formatLastRun(iso: string | null): string {
   if (hours < HOURS_PER_DAY) return `${hours}h ago`;
   return `${Math.floor(hours / HOURS_PER_DAY)}d ago`;
 }
+
+export function padTwo(n: number): string {
+  return String(n).padStart(2, "0");
+}

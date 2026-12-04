@@ -37,6 +37,7 @@ import { buildQueueCategoryByRootId } from "@circadium/shared/domain/queue-handl
 import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDurationWithZero, formatShortDate } from "@/utils/timeFormatting";
 import { joinQuoted } from "@/utils/joinList";
+import { pluralize } from "@/utils/pluralize";
 
 export type RenderedEngineMessage = {
   id: string;
@@ -188,7 +189,7 @@ export function renderEngineMessage(
     case "SCHEDULED_LATE": {
       const planner = lookups.plannerById.get(payload.plannerId);
       const label = planner?.title ?? "Task";
-      const title = `"${label}" scheduled ${payload.daysLate} day${payload.daysLate === 1 ? "" : "s"} after deadline`;
+      const title = `"${label}" scheduled ${payload.daysLate} ${pluralize(payload.daysLate, "day")} after deadline`;
       const scheduledLabel = formatDateLabel(payload.scheduledStart);
       const dueLabel = formatDateLabel(payload.deadline);
       return {
@@ -373,7 +374,7 @@ export function renderEngineMessage(
     }
 
     case "SCHEDULED_OK": {
-      const label = payload.placedCount === 1 ? "item" : "items";
+      const label = pluralize(payload.placedCount, "item");
       const title = `${payload.placedCount} ${label} successfully scheduled!`;
       return {
         id: message.id,

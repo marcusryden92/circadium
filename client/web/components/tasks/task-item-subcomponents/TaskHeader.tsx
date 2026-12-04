@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Plus, Link2, Scissors } from "lucide-react";
+import clsx from "clsx";
 
 import TaskDisplay from "./TaskDisplay";
 import { TaskHeaderProps } from "@/lib/taskItem";
@@ -81,10 +82,10 @@ export const TaskHeader = ({
 
   return (
     <div
-      className={`${headerRow} ${draggedSelf ? headerRowDragged : ""}`}
+      className={clsx(headerRow, draggedSelf && headerRowDragged)}
       onClick={handleSetFocusedTask}
     >
-      <div className={`${headerInner} ${dimInner ? headerInnerDim : ""}`}>
+      <div className={clsx(headerInner, dimInner && headerInnerDim)}>
         <TaskDisplay task={task} itemIsFocused={itemIsFocused} />
         {linkedTargetTitle !== null && (
           <span

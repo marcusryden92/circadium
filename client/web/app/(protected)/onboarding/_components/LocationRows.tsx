@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { MapPin, Loader2 } from "lucide-react";
+import clsx from "clsx";
 import { usePlaceSearch, type Prediction } from "@/hooks/usePlaceSearch";
 import { usePredictionsList } from "@/components/locations/PredictionsList";
 import { Input } from "@/components/ui";
@@ -141,7 +142,10 @@ function LocationRowItem({
           </span>
           <Input
             scale="lg"
-            className={`${addressInput} ${row.selected || created ? addressSelected : ""}`}
+            className={clsx(
+              addressInput,
+              (row.selected || created) && addressSelected,
+            )}
             placeholder="Search address…"
             value={row.query}
             autoComplete="off"

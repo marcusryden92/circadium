@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
+import clsx from "clsx";
 import { refreshAllTravelTimes } from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
@@ -123,7 +124,7 @@ export function SchedulingSection() {
               <button
                 key={mode}
                 type="button"
-                className={`${transportBtn} ${active ? transportBtnActive : ""}`}
+                className={clsx(transportBtn, active && transportBtnActive)}
                 onClick={() => changeTransportMode(mode)}
                 disabled={transportPending}
               >

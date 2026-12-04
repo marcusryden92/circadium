@@ -1,4 +1,5 @@
 import React from "react";
+import clsx from "clsx";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import {
   dragDisableWrap,
@@ -16,7 +17,7 @@ export default function DragDisableListWrapper({
   const dragged =
     taskId === currentlyClickedItem?.taskId && displayDragBox;
   return (
-    <div className={`${dragDisableWrap} ${dragged ? dragDisableWrapDragged : ""}`}>
+    <div className={clsx(dragDisableWrap, dragged && dragDisableWrapDragged)}>
       {children}
     </div>
   );

@@ -4,13 +4,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Settings, Moon, Sun, LogOut, Search, Sparkles } from "lucide-react";
+import clsx from "clsx";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useShellOverlayOpen } from "../ShellOverlayContext";
 import { useSearch } from "../SearchContext";
 import { useAssistant } from "../AssistantContext";
 import { useTheme } from "../../ThemeProvider";
 import { BottomSheet } from "../../BottomSheet";
-import { MOBILE_TABS, NAV_ITEMS, isCanvasRoute } from "../nav";
+import {
+  MOBILE_TABS,
+  NAV_ITEMS,
+  isCanvasRoute,
+  isPathWithin,
+} from "../nav";
 import {
   itemLabel,
   tabBar,
@@ -90,7 +96,7 @@ export function MobileTabs() {
               <button
                 key={item.key}
                 type="button"
-                className={`${tab} ${isActive || moreOpen ? tabActive : ""}`}
+                className={clsx(tab, (isActive || moreOpen) && tabActive)}
                 onClick={() => setMoreOpen(true)}
                 aria-haspopup="menu"
                 aria-expanded={moreOpen}
@@ -101,18 +107,19 @@ export function MobileTabs() {
                 </span>
                 <span
                   aria-hidden
-                  className={`${tabUnderline} ${isActive ? tabUnderlineActive : ""}`}
+                  className={clsx(tabUnderline, isActive && tabUnderlineActive)}
                 />
               </button>
             );
           }
-          const isActive =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isActive = item.href
+            ? isPathWithin(pathname, item.href)
+            : false;
           return (
             <Link
               key={item.key}
               href={item.href ?? "#"}
-              className={`${tab} ${isActive ? tabActive : ""}`}
+              className={clsx(tab, isActive && tabActive)}
               aria-current={isActive ? "page" : undefined}
             >
               <span className={tabGlyph}>
@@ -121,7 +128,7 @@ export function MobileTabs() {
 
                 <span
                   aria-hidden
-                  className={`${tabUnderline} ${isActive ? tabUnderlineActive : ""}`}
+                  className={clsx(tabUnderline, isActive && tabUnderlineActive)}
                 />
               </span>
             </Link>
@@ -142,12 +149,12 @@ export function MobileTabs() {
         {MORE_ROUTES.map((item) => {
           const Icon = item.icon;
           const href = item.href as string;
-          const isActive = pathname === href || pathname.startsWith(`${href}/`);
+          const isActive = isPathWithin(pathname, href);
           return (
             <Link
               key={item.key}
               href={href}
-              className={`${sheetItem} ${isActive ? sheetItemActive : ""}`}
+              className={clsx(sheetItem, isActive && sheetItemActive)}
               aria-current={isActive ? "page" : undefined}
               onClick={() => setMoreOpen(false)}
             >

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 import { v4 as uuidv4 } from "uuid";
 import { CornerDownLeft, Plus, Sparkles } from "lucide-react";
+import clsx from "clsx";
 import {
   BottomSheet,
   Caption,
@@ -415,7 +416,11 @@ export default function CapturePage() {
                   <button
                     key={item.id}
                     type="button"
-                    className={`${listRow({ selected: active })} ${queueRow} ${active ? queueRowActive : ""}`}
+                    className={clsx(
+                      listRow({ selected: active }),
+                      queueRow,
+                      active && queueRowActive,
+                    )}
                     onClick={() => {
                       setSelectedId(item.id);
                       if (isMobile) setSheetOpen(true);

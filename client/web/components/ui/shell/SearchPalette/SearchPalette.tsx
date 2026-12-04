@@ -22,6 +22,7 @@ import {
   CornerDownLeft,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import clsx from "clsx";
 import { useSearch } from "../SearchContext";
 import {
   usePlanner,
@@ -31,6 +32,7 @@ import {
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { matchScore, rankByMatch } from "@/utils/matchScore";
+import { capitalize } from "@/utils/renderEngineMessage";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { Planner, Category, Location } from "@/types/prisma";
 import { Input, Kbd } from "@/components/ui";
@@ -75,7 +77,7 @@ const PLANNER_ICONS: Record<Planner["plannerType"], LucideIcon> = {
 };
 
 function plannerSub(p: Planner): string {
-  const type = p.plannerType.charAt(0).toUpperCase() + p.plannerType.slice(1);
+  const type = capitalize(p.plannerType);
   if (p.plannerType === "task" && p.duration)
     return `${type} · ${formatDurationWithZero(p.duration)}`;
   if (p.plannerType === "plan" && p.starts) {
@@ -257,7 +259,7 @@ export function SearchPalette() {
                   <button
                     key={`${r.kind}-${r.id}`}
                     type="button"
-                    className={`${item} ${isActive ? itemActive : ""}`}
+                    className={clsx(item, isActive && itemActive)}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => activate(r)}
                   >

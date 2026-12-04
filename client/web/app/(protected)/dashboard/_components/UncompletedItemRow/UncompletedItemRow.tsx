@@ -1,4 +1,5 @@
 import { Redo, Check } from "lucide-react";
+import clsx from "clsx";
 import { Button, Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
@@ -40,16 +41,14 @@ export function UncompletedItemRow({
   onComplete,
   onPostpone,
 }: Props) {
-  const rowClass = [
+  const rowClass = clsx(
     listRow(),
     agendaRow,
     agendaRowGrouped,
     uncompletedRow,
-    flash === "success" ? uncompletedRowFlashSuccess : "",
-    flash === "info" ? uncompletedRowFlashInfo : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    flash === "success" && uncompletedRowFlashSuccess,
+    flash === "info" && uncompletedRowFlashInfo,
+  );
 
   const open = () => onOpen(item.plannerId);
 

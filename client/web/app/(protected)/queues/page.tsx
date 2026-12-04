@@ -17,6 +17,7 @@ import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { space } from "@/lib/theme";
 import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { categoryOptions } from "@/utils/categoryUtils";
+import { pluralize } from "@/utils/pluralize";
 import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { useQueueActions } from "./_hooks/useQueueActions";
 import { QueueRail } from "./_components/QueueRail";
@@ -100,8 +101,9 @@ export default function QueuesPage() {
         title="Queues"
         summary={
           <>
-            {orderedQueues.length} queue{orderedQueues.length === 1 ? "" : "s"}{" "}
-            · {memberCount} item{memberCount === 1 ? "" : "s"} in line
+            {orderedQueues.length}{" "}
+            {pluralize(orderedQueues.length, "queue")} · {memberCount}{" "}
+            {pluralize(memberCount, "item")} in line
           </>
         }
       />

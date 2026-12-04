@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, type Dispatch, type SetStateAction } from "react";
+import clsx from "clsx";
 import { Button, DateTimePicker, Input } from "@/components/ui";
 import type { Planner, Category } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
@@ -75,7 +76,11 @@ export function TriageCard({
             <button
               key={opt.key}
               type="button"
-              className={`${typeCard} ${active ? typeCardActive : ""} ${focused ? typeCardFocused : ""}`}
+              className={clsx(
+                typeCard,
+                active && typeCardActive,
+                focused && typeCardFocused,
+              )}
               onClick={() => {
                 setDraft((d) => ({ ...d, type: opt.key }));
                 setTypeCursor(idx);
@@ -89,7 +94,11 @@ export function TriageCard({
         })}
         <button
           type="button"
-          className={`${typeCard} ${typeCardDanger} ${typeCursor === TYPE_OPTIONS.length ? typeCardFocused : ""}`}
+          className={clsx(
+            typeCard,
+            typeCardDanger,
+            typeCursor === TYPE_OPTIONS.length && typeCardFocused,
+          )}
           onClick={onTrash}
           title="Delete this item"
         >

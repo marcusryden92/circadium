@@ -8,6 +8,7 @@ import { bucketEventsByDay, eventsForItem } from "@/utils/calendarUtils";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { formatDurationCompact, relativeDayLabel } from "@/utils/timeFormatting";
+import { pluralize } from "@/utils/pluralize";
 import { Button } from "@/components/ui";
 import { useItem } from "../_components/ItemContext";
 import { RecurringInstances } from "../_components/RecurringCompletion";
@@ -132,7 +133,7 @@ export default function ItemSchedulePage() {
               size="sm"
               onClick={() => setShowPast(true)}
             >
-              Show {past.length} past event{past.length === 1 ? "" : "s"}
+              Show {past.length} past {pluralize(past.length, "event")}
             </Button>
           )}
         </section>

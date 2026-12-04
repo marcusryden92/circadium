@@ -1,4 +1,5 @@
 import { logSliderToValue, valueToLogSlider } from "@/utils/logScale";
+import { clamp } from "@/utils/clamp";
 import {
   ZOOM_MIN_PX_PER_DAY,
   ZOOM_MAX_PX_PER_DAY,
@@ -18,7 +19,7 @@ export const DEFAULT_MARKERS: GraphTickUnits = {
   month: true,
 };
 
-export const clampZoom = (t: number): number => Math.max(0, Math.min(100, t));
+export const clampZoom = (t: number): number => clamp(t, 0, 100);
 
 export const zoomToPxPerDay = (t: number): number =>
   Math.round(logSliderToValue(t, ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY));

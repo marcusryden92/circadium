@@ -124,7 +124,7 @@ export function LocationSection() {
                 strokeWidth={2.2}
                 style={{ marginRight: space["1"] }}
               />
-              {" Reset sub-goal places"}{" "}
+              {" Reset sub-goal locations"}{" "}
             </span>
           </Button>
         </div>

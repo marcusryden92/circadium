@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ChevronLeft,
-  ChevronRight,
   ChevronDown,
   ArrowLeft,
   ArrowRight,
   GraduationCap,
 } from "lucide-react";
-import { listRow } from "@/lib/theme";
 import { PageHeader, BottomSheet } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { usePersistedFlag } from "@/hooks/usePersistedFlag";
@@ -19,6 +17,7 @@ import {
   findArticleIndex,
 } from "./_lib/tutorials";
 import { ArticleBody } from "./_components/ArticleBody";
+import { ArticleRow } from "./_components/ArticleRow";
 import {
   page,
   mainGrid,
@@ -29,10 +28,6 @@ import {
   railScroll,
   railSection,
   railSectionHead,
-  railRow,
-  railRowActive,
-  railRowNumber,
-  railRowLabel,
   mainCard,
   articleScroll,
   articleInner,
@@ -51,9 +46,6 @@ import {
   scopePillChevron,
   sheetList,
   sheetSectionHead,
-  sheetRow,
-  sheetRowActive,
-  sheetRowNumber,
 } from "./page.css";
 
 const RAIL_COLLAPSE_KEY = "circadium.tutorials.railCollapsed";
@@ -155,17 +147,14 @@ export default function TutorialsPage() {
                   {section.articles.map((a) => {
                     const active = a.slug === activeSlug;
                     return (
-                      <button
+                      <ArticleRow
                         key={a.slug}
-                        className={`${listRow()} ${railRow} ${active ? railRowActive : ""}`}
-                        onClick={() => goTo(a.slug)}
-                        aria-current={active ? "true" : undefined}
-                      >
-                        <span className={railRowNumber}>
-                          {ORDINAL_BY_SLUG.get(a.slug)}
-                        </span>
-                        <span className={railRowLabel}>{a.title}</span>
-                      </button>
+                        variant="rail"
+                        title={a.title}
+                        ordinal={ORDINAL_BY_SLUG.get(a.slug)}
+                        active={active}
+                        onSelect={() => goTo(a.slug)}
+                      />
                     );
                   })}
                 </div>
@@ -253,18 +242,14 @@ export default function TutorialsPage() {
                 {section.articles.map((a) => {
                   const active = a.slug === activeSlug;
                   return (
-                    <button
+                    <ArticleRow
                       key={a.slug}
-                      className={`${sheetRow} ${active ? sheetRowActive : ""}`}
-                      onClick={() => goTo(a.slug)}
-                      aria-current={active ? "true" : undefined}
-                    >
-                      <span className={sheetRowNumber}>
-                        {ORDINAL_BY_SLUG.get(a.slug)}
-                      </span>
-                      {a.title}
-                      {active && <ChevronRight size={15} strokeWidth={2} />}
-                    </button>
+                      variant="sheet"
+                      title={a.title}
+                      ordinal={ORDINAL_BY_SLUG.get(a.slug)}
+                      active={active}
+                      onSelect={() => goTo(a.slug)}
+                    />
                   );
                 })}
               </div>

@@ -24,6 +24,8 @@ import {
   logSliderToValue,
   valueToLogSlider,
 } from "@/utils/logScale";
+import { pluralize } from "@/utils/pluralize";
+import { clamp } from "@/utils/clamp";
 import type { RootState } from "@circadium/shared/state/store";
 import {
   buildMindmapTree,
@@ -119,7 +121,7 @@ export default function MindmapPage() {
   const itemsCount = tree.itemCount;
 
   const handleZoomDelta = useCallback((delta: number) => {
-    setZoom((prev) => Math.max(0, Math.min(100, prev + delta)));
+    setZoom((prev) => clamp(prev + delta, 0, 100));
   }, []);
 
   const layoutRef = useRef(layout);
@@ -134,7 +136,7 @@ export default function MindmapPage() {
         viewportWidth / current.width,
         viewportHeight / current.height,
       ) * 0.92;
-    const clamped = Math.max(MINDMAP_ZOOM_MIN_SCALE, Math.min(1.1, fit));
+    const clamped = clamp(fit, MINDMAP_ZOOM_MIN_SCALE, 1.1);
     setZoom(
       valueToLogSlider(clamped, MINDMAP_ZOOM_MIN_SCALE, MINDMAP_ZOOM_MAX_SCALE),
     );
@@ -172,8 +174,8 @@ export default function MindmapPage() {
         <div className={titleGroup}>
           <h1 className={pageTitle}>Mindmap</h1>
           <span className={titleSummary}>
-            {rolesCount} role{rolesCount === 1 ? "" : "s"} · {itemsCount} item
-            {itemsCount === 1 ? "" : "s"}
+            {rolesCount} {pluralize(rolesCount, "role")} · {itemsCount}{" "}
+            {pluralize(itemsCount, "item")}
           </span>
         </div>
         {isMobile ? (

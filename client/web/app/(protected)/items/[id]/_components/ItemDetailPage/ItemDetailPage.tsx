@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import clsx from "clsx";
 import {
   formatDurationWithZero,
   formatPickerDateTime,
@@ -138,7 +139,7 @@ export default function ItemOverviewPage() {
   return (
     <div className={overviewRoot}>
       <div
-        className={`${progressBlock} ${isSplitTask ? progressBlockTight : ""}`}
+        className={clsx(progressBlock, isSplitTask && progressBlockTight)}
       >
         {showProgress && (
           <>

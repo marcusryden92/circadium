@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api/client";
+import { pluralize } from "@/utils/pluralize";
 
 /**
  * A sentence to show the user for a failed API call. Java's 4xx `detail`
@@ -26,8 +27,8 @@ export function describeApiError(error: unknown): string {
 function tryAgainLater(seconds: number | undefined): string {
   if (seconds === undefined) return "Too many attempts. Try again later.";
   if (seconds < 60) {
-    return `Too many attempts. Try again in ${seconds} second${seconds === 1 ? "" : "s"}.`;
+    return `Too many attempts. Try again in ${seconds} ${pluralize(seconds, "second")}.`;
   }
   const minutes = Math.ceil(seconds / 60);
-  return `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+  return `Too many attempts. Try again in ${minutes} ${pluralize(minutes, "minute")}.`;
 }

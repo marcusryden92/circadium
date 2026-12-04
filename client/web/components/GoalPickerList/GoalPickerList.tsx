@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Check, Search, Target } from "lucide-react";
+import clsx from "clsx";
 import { Input } from "@/components/ui";
 import type { NestTarget } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import {
@@ -131,9 +132,11 @@ export function GoalPickerList({
                 type="button"
                 role="option"
                 aria-selected={isSelected}
-                className={`${option} ${isSelected ? optionActive : ""} ${
-                  completed ? optionCompleted : ""
-                }`}
+                className={clsx(
+                  option,
+                  isSelected && optionActive,
+                  completed && optionCompleted,
+                )}
                 onClick={() => setSelectedId(g.id)}
               >
                 <span className={optionIcon} aria-hidden>

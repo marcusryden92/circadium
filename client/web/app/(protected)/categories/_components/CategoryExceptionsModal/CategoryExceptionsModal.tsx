@@ -34,6 +34,12 @@ import {
   empty,
 } from "./CategoryExceptionsModal.css";
 
+type TimeSlot = Category["timeSlots"][number];
+
+function windowRangeLabel(w: TimeSlot): string {
+  return `${WEEKDAY_SHORT_LABELS[w.day]} ${w.startTime}–${w.endTime}`;
+}
+
 interface CategoryExceptionsModalProps {
   open: boolean;
   onClose: () => void;
@@ -129,7 +135,7 @@ export function CategoryExceptionsModal({
                   >
                     <span className={dot} style={{ background: color }} />
                     <span className={windowLabel}>
-                      {WEEKDAY_SHORT_LABELS[w.day]} {w.startTime}–{w.endTime}
+                      {windowRangeLabel(w)}
                     </span>
                     {count > 0 && <span className={countBadge}>{count}</span>}
                   </button>
@@ -142,8 +148,7 @@ export function CategoryExceptionsModal({
                 <>
                   <div className={panelHeading}>
                     <span className={dot} style={{ background: color }} />
-                    {WEEKDAY_SHORT_LABELS[selectedWindow.day]} {selectedWindow.startTime}–
-                    {selectedWindow.endTime}
+                    {windowRangeLabel(selectedWindow)}
                   </div>
                   <WindowExceptionEditor
                     window={selectedWindow}

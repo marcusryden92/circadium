@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { FieldStack, TimePicker } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import { WEEKDAY_NAMES } from "@circadium/shared/engine/constants";
@@ -104,7 +105,7 @@ export function AllowedTimesSection() {
                   <button
                     key={day}
                     type="button"
-                    className={`${dayToggle} ${on ? dayToggleOn : ""}`}
+                    className={clsx(dayToggle, on && dayToggleOn)}
                     aria-pressed={on}
                     aria-label={WEEKDAY_NAMES[day]}
                     onClick={() => toggleDay(day)}

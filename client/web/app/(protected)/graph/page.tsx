@@ -86,6 +86,7 @@ import {
   sheetColumns,
   sheetColumn,
 } from "./page.css";
+import { pluralize } from "@/utils/pluralize";
 
 export default function GraphPage() {
   const userId = useCalendarUserId();
@@ -302,10 +303,10 @@ export default function GraphPage() {
         <div className={titleGroup}>
           <h1 className={pageTitle}>Graph</h1>
           <span className={titleSummary}>
-            {queues.length} queue{queues.length === 1 ? "" : "s"} ·{" "}
-            {dependencies.length} dependenc
-            {dependencies.length === 1 ? "y" : "ies"} · {nodeCount} item
-            {nodeCount === 1 ? "" : "s"}
+            {queues.length} {pluralize(queues.length, "queue")} ·{" "}
+            {dependencies.length}{" "}
+            {pluralize(dependencies.length, "dependency", "dependencies")} ·{" "}
+            {nodeCount} {pluralize(nodeCount, "item")}
           </span>
         </div>
         {isMobile ? (

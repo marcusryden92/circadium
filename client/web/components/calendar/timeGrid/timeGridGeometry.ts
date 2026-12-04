@@ -19,6 +19,7 @@ import type {
   CalendarEvent,
   CalendarRange,
 } from "@circadium/shared/calendar-core/model";
+import { padTwo } from "@/utils/timeFormatting";
 
 // Renderer-generic geometry for the own time grids (the main calendar and the
 // WeekStructure reference week): spans from hits, drag intents, tile boxes.
@@ -204,7 +205,7 @@ export function spanSegments(
 export function hourLabels(): { hour: number; label: string }[] {
   return Array.from({ length: 24 }, (_, hour) => ({
     hour,
-    label: `${String(hour).padStart(2, "0")}:00`,
+    label: `${padTwo(hour)}:00`,
   }));
 }
 

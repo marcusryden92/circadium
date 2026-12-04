@@ -13,6 +13,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
+import clsx from "clsx";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   dismissEngineMessage,
@@ -92,12 +93,12 @@ function renderDayHeader(arg: { date: Date; isToday: boolean }) {
   return (
     <div className={dayHeaderStack}>
       <span
-        className={`${dayHeaderLabel} ${arg.isToday ? dayHeaderLabelToday : ""}`}
+        className={clsx(dayHeaderLabel, arg.isToday && dayHeaderLabelToday)}
       >
         {WEEKDAY_SHORT_LABELS[arg.date.getDay()]}
       </span>
       <span
-        className={`${dayHeaderNum} ${arg.isToday ? dayHeaderNumToday : ""}`}
+        className={clsx(dayHeaderNum, arg.isToday && dayHeaderNumToday)}
       >
         {arg.date.getDate()}
       </span>

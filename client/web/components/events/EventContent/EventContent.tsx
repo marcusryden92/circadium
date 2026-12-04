@@ -16,6 +16,7 @@ import {
   handleClickDelete,
   handlePostponeTask,
 } from "@/utils/calendarEventHandlers";
+import { pluralize } from "@/utils/pluralize";
 import {
   applyOccurrenceDelete,
   applySeriesDelete,
@@ -522,8 +523,8 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
             {deletedSubtaskCount > 0 && (
               <>
                 {" "}
-                This will also delete {deletedSubtaskCount} subtask
-                {deletedSubtaskCount !== 1 ? "s" : ""}.
+                This will also delete {deletedSubtaskCount}{" "}
+                {pluralize(deletedSubtaskCount, "subtask")}.
               </>
             )}
           </>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import clsx from "clsx";
 import {
   frameWrap,
   card,
@@ -49,7 +50,7 @@ export function StepFrame({
             {Array.from({ length: totalSteps }).map((_, i) => (
               <span
                 key={i}
-                className={`${segment} ${i <= stepIndex ? segmentFilled : ""}`}
+                className={clsx(segment, i <= stepIndex && segmentFilled)}
               />
             ))}
           </div>

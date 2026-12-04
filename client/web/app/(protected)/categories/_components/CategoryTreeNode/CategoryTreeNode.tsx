@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, GripVertical, Plus } from "lucide-react";
+import clsx from "clsx";
 import type { CategoryNode } from "@circadium/shared/domain/categoryTree";
 import {
   railRow,
@@ -73,7 +74,7 @@ export function CategoryTreeNode({
     <>
       <button
         type="button"
-        className={`${railRow} ${active ? railRowActive : ""}`}
+        className={clsx(railRow, active && railRowActive)}
         onClick={() => onSelect(node.id)}
         style={{ paddingLeft: 8 + depth * 14 }}
         data-category-id={node.id}

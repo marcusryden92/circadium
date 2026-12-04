@@ -31,6 +31,8 @@ import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import { joinWithAnd } from "@/utils/joinList";
+import { pluralize } from "@/utils/pluralize";
+import { clamp } from "@/utils/clamp";
 import { JsonForestView } from "@/components/draft/JsonTreeView";
 import { TemplateWeekView } from "@/components/draft/TemplateWeekView";
 import { ChatPane } from "@/components/draft/ChatPane";
@@ -260,7 +262,7 @@ export function AIDraftModal({
         const deltaX = ev.clientX - startX;
         const deltaPct = (deltaX / bodyWidth) * 100;
         // Clamp to keep both panes usable; matches the CSS minWidth on each.
-        setChatBasisPct(Math.max(20, Math.min(80, startPct + deltaPct)));
+        setChatBasisPct(clamp(startPct + deltaPct, 20, 80));
       };
       const onUp = () => {
         setIsDraggingDivider(false);
@@ -279,7 +281,7 @@ export function AIDraftModal({
     const step = e.key === "ArrowLeft" ? -4 : e.key === "ArrowRight" ? 4 : null;
     if (step === null) return;
     e.preventDefault();
-    setChatBasisPct((prev) => Math.max(20, Math.min(80, prev + step)));
+    setChatBasisPct((prev) => clamp(prev + step, 20, 80));
   }, []);
 
   const canonical = useMemo(() => plannerForestToJson(planner), [planner]);
@@ -773,7 +775,7 @@ export function AIDraftModal({
                                   : tool === "delete_time_windows"
                                     ? `deleting ${count} window${plural}…`
                                     : tool === "update_categories"
-                                      ? `updating ${count} categor${count === 1 ? "y" : "ies"}…`
+                                      ? `updating ${count} ${pluralize(count, "category", "categories")}…`
                                       : tool === "add_queues"
                                         ? `creating ${count} queue${plural}…`
                                         : tool === "update_queues"
@@ -788,10 +790,10 @@ export function AIDraftModal({
                                                     "remove_queue_members"
                                                   ? `unqueueing ${count} item${plural}…`
                                                   : tool === "add_dependencies"
-                                                    ? `linking ${count} dependenc${count === 1 ? "y" : "ies"}…`
+                                                    ? `linking ${count} ${pluralize(count, "dependency", "dependencies")}…`
                                                     : tool ===
                                                         "remove_dependencies"
-                                                      ? `unlinking ${count} dependenc${count === 1 ? "y" : "ies"}…`
+                                                      ? `unlinking ${count} ${pluralize(count, "dependency", "dependencies")}…`
                                                       : tool === "promote_item"
                                                         ? "promoting an item…"
                                                         : tool === "demote_item"
@@ -831,9 +833,7 @@ export function AIDraftModal({
           ].filter((t): t is string => t !== null);
           const fallback =
             touchedTabs.length > 0
-              ? `Proposed changes — review the ${touchedTabs.join(" and ")} tab${
-                  touchedTabs.length === 1 ? "" : "s"
-                }.`
+              ? `Proposed changes — review the ${touchedTabs.join(" and ")} ${pluralize(touchedTabs.length, "tab")}.`
               : sawShow
                 ? "Brought them into view in the items pane."
                 : "Done.";
@@ -1395,8 +1395,8 @@ export function AIDraftModal({
                       className={headerActionButton}
                       onClick={() => setShowAll(true)}
                     >
-                      Show all · {hiddenCount} more item
-                      {hiddenCount === 1 ? "" : "s"}
+                      Show all · {hiddenCount} more{" "}
+                      {pluralize(hiddenCount, "item")}
                     </button>
                   </span>
                 ) : showAll && visibleGoals.length > 0 ? (

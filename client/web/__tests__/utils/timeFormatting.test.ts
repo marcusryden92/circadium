@@ -3,6 +3,7 @@ import {
   formatPickerDateTime,
   formatShortDate,
   formatShortDateTime,
+  padTwo,
 } from "@/utils/timeFormatting";
 
 // Local-time constructors keep the expected strings independent of the
@@ -87,5 +88,17 @@ describe("formatDateRange", () => {
   it("returns the fallback when either end is invalid", () => {
     expect(formatDateRange(bad, jan5, { fallback: "" })).toBe("");
     expect(formatDateRange(jan5, bad, { fallback: "" })).toBe("");
+  });
+});
+
+describe("padTwo", () => {
+  it("left-pads single digits with a zero", () => {
+    expect(padTwo(0)).toBe("00");
+    expect(padTwo(7)).toBe("07");
+  });
+
+  it("leaves two-digit and longer numbers as they are", () => {
+    expect(padTwo(10)).toBe("10");
+    expect(padTwo(123)).toBe("123");
   });
 });

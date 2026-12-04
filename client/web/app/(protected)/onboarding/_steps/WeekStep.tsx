@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
+import clsx from "clsx";
 import { Switch, Combobox, TimePicker } from "@/components/ui";
 import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
@@ -28,6 +29,7 @@ import {
   previewNote,
   locationOption,
 } from "../onboarding.css";
+import { pluralize } from "@/utils/pluralize";
 
 export type { WeekUIState } from "../_lib/weekTemplates";
 
@@ -80,7 +82,7 @@ export function WeekStep({
           <button
             key={day}
             type="button"
-            className={`${dayToggle} ${on ? dayToggleOn : ""}`}
+            className={clsx(dayToggle, on && dayToggleOn)}
             onClick={() => toggleDayIn(key, day)}
           >
             {label}
@@ -265,7 +267,7 @@ export function WeekStep({
 
       {totalBlocks > 0 && (
         <span className={previewNote}>
-          This adds {totalBlocks} weekly block{totalBlocks === 1 ? "" : "s"} —
+          This adds {totalBlocks} weekly {pluralize(totalBlocks, "block")} —
           refine anytime in Calendar.
         </span>
       )}

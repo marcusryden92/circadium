@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import clsx from "clsx";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { getLeafDurationTotals } from "@circadium/shared/domain/plannerStatus";
@@ -27,7 +28,7 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
 
   return (
     <span
-      className={`${durationText} ${itemIsFocused ? durationTextFocused : ""}`}
+      className={clsx(durationText, itemIsFocused && durationTextFocused)}
     >
       {formatDurationWithZero(
         subtasksLength === 0 ? task.duration || 0 : totalTaskDuration,

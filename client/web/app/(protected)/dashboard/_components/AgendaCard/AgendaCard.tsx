@@ -25,6 +25,7 @@ import {
   agendaGroupHeader,
   agendaGroupHeaderText,
 } from "./AgendaCard.css";
+import { pluralize } from "@/utils/pluralize";
 
 type Props = {
   isLoaded: boolean;
@@ -81,7 +82,7 @@ export function AgendaCard({
                     <span className={agendaSectionHeaderText}>Uncompleted</span>
                     <span className={agendaSectionHeaderCount}>
                       {uncompleted.length}{" "}
-                      {uncompleted.length === 1 ? "item" : "items"}
+                      {pluralize(uncompleted.length, "item")}
                     </span>
                   </div>
                   {uncompleted.map((item) => (
@@ -116,7 +117,7 @@ export function AgendaCard({
                     <span className={agendaSectionHeaderText}>Today</span>
                     <span className={agendaSectionHeaderCount}>
                       {summary.itemCount}{" "}
-                      {summary.itemCount === 1 ? "item" : "items"}
+                      {pluralize(summary.itemCount, "item")}
                     </span>
                   </div>
                   {agendaRows.map((row, i) => {

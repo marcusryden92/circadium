@@ -228,7 +228,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
             kind: "p",
             text: "If your day moves between places — home, the office, the gym, the shops — the time spent getting there is real. A plan that ignores it looks tidy on screen and falls apart in life. Circadium can account for travel so your schedule is one you could actually follow.",
           },
-          { kind: "h", text: "Places you go" },
+          { kind: "h", text: "Locations you go" },
           {
             kind: "p",
             text: "You can save **locations** you visit regularly, then attach a location to a task, a category, or a role: \"this errand is at the shops,\" \"all my gym sessions are at the gym,\" \"anything under my Professional role happens at the office.\"",

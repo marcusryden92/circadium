@@ -529,7 +529,7 @@ export const previewNote = style([
   },
 ]);
 
-// Places — multi-row location editor
+// Locations — multi-row location editor
 export const locationRows = style({
   display: "flex",
   flexDirection: "column",

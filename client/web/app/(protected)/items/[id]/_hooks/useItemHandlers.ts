@@ -127,7 +127,8 @@ export function useItemHandlers(
 
   // No cascade prompt: subtasks default to inheriting via the parent-chain
   // walk, so a root change flows down by itself; deliberate child overrides
-  // are left alone ("Reset sub-goal places" is the explicit tree-wide reset).
+  // are left alone ("Reset sub-goal locations" is the explicit tree-wide
+  // reset).
   //
   // Picking a location from the item's own picker is an explicit choice, so it
   // must also stop inheriting from the category (clear useParentLocation) —

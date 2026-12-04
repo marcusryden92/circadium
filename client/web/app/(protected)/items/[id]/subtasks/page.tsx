@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import clsx from "clsx";
 import TaskList from "@/components/tasks/TaskList";
 import RootTaskListWrapper from "@/components/tasks/task-item-subcomponents/RootTaskListWrapper";
 import AddSubtask from "@/components/tasks/task-item-subcomponents/AddSubtask";
@@ -90,7 +91,7 @@ export default function ItemSubtasksPage() {
           <div className={drawerSheetFill}>{drawerOpen && <EditDrawer />}</div>
         </BottomSheet>
       ) : (
-        <div className={`${drawerSlot} ${drawerOpen ? drawerSlotOpen : ""}`}>
+        <div className={clsx(drawerSlot, drawerOpen && drawerSlotOpen)}>
           {drawerOpen && <EditDrawer />}
         </div>
       )}

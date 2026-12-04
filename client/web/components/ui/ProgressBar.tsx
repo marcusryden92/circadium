@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import { radii, progressTrack, categoryGradient, progressTransition } from "@/lib/theme";
+import { clamp } from "@/utils/clamp";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
   value: number;
@@ -23,7 +24,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, Props>(
     },
     ref,
   ) {
-    const pct = Math.max(0, Math.min(100, (value / max) * 100));
+    const pct = clamp((value / max) * 100, 0, 100);
     const cls = progressTrack({ size });
     return (
       <div
@@ -46,7 +47,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, Props>(
           }}
         />
         {ticks?.map((t) => {
-          const pos = Math.max(0, Math.min(100, (t / max) * 100));
+          const pos = clamp((t / max) * 100, 0, 100);
           return (
             <span
               key={t}

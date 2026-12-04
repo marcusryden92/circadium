@@ -146,9 +146,9 @@ export function toWeekState(value: unknown): WeekUIState | null {
 // Normalizes any persisted payload to the current schema.
 //
 // A versionless (v1) payload predates the brain-dump step: its step order was
-// Welcome(0) Areas(1) Places(2) Week(3) AI(4), so its AI step (index >= 4) maps
-// to the new AI step at index 5, and the brain-dump / area-tracking fields
-// default empty.
+// Welcome(0) Areas(1) Locations(2) Week(3) AI(4), so its AI step (index >= 4)
+// maps to the new AI step at index 5, and the brain-dump / area-tracking
+// fields default empty.
 //
 // A v2 payload predates role-commit reconciliation and per-dump snapshots: it
 // carried `dumpCommittedIds: string[]` instead of `dumpCommitted`. We rebuild

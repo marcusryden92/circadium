@@ -19,6 +19,7 @@ import type { SerializedLocation } from "@circadium/shared/state/slices/scheduli
 import { parseRecurrenceExceptions } from "@circadium/shared/domain/planRecurrence";
 import { canReparentCategory } from "@circadium/shared/domain/categoryTree";
 import { categoryOptions } from "@/utils/categoryUtils";
+import { pluralize } from "@/utils/pluralize";
 import {
   categoryNoun,
   categoryNounTitle,
@@ -166,7 +167,7 @@ export function CategoryEditor({
     ? categories.find((c) => c.id === category.parentId)
     : undefined;
   const summary = [
-    `${itemCount} item${itemCount === 1 ? "" : "s"}`,
+    `${itemCount} ${pluralize(itemCount, "item")}`,
     subCategories.length > 0
       ? `${subCategories.length} ${childCountLabel}`
       : null,
@@ -393,7 +394,7 @@ export function CategoryEditor({
                   />
                   <span className={subCategoryName}>{s.name}</span>
                   <span className={subCategoryMeta}>
-                    {count} item{count === 1 ? "" : "s"}
+                    {count} {pluralize(count, "item")}
                   </span>
                   <ChevronRight
                     size={14}

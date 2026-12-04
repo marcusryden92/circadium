@@ -8,6 +8,7 @@ import { useSession } from "@/lib/session/SessionProvider";
 import { isAdminSession } from "@/lib/session/isAdminSession";
 import { startInspection } from "@/utils/inspection";
 import { downloadJson } from "@/utils/download";
+import { pluralize } from "@/utils/pluralize";
 import {
   clearFeedbackSnapshot,
   deleteFeedbackReport,
@@ -138,7 +139,7 @@ export default function AdminFeedbackPage() {
         title="Feedback reports"
         summary={
           reports
-            ? `${reports.length} report${reports.length === 1 ? "" : "s"}`
+            ? `${reports.length} ${pluralize(reports.length, "report")}`
             : undefined
         }
       />

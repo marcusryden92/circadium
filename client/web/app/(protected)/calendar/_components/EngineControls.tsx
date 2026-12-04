@@ -20,6 +20,7 @@ import {
   controlValue,
   controlSlider,
 } from "../page.css";
+import { clamp } from "@/utils/clamp";
 
 const BUFFER_MIN = 0;
 const BUFFER_MAX = 30;
@@ -72,7 +73,7 @@ export function EngineControls() {
       setBufferDraft(String(reduxBuffer));
       return;
     }
-    const clamped = Math.max(BUFFER_MIN, Math.min(BUFFER_MAX, parsed));
+    const clamped = clamp(parsed, BUFFER_MIN, BUFFER_MAX);
     setBufferDraft(String(clamped));
     if (clamped === reduxBuffer) return;
     dispatch(setBufferTimeMinutesAction(clamped));

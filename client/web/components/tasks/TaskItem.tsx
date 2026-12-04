@@ -7,6 +7,7 @@ import {
   Check,
   GripVertical,
 } from "lucide-react";
+import clsx from "clsx";
 
 import { TaskItemProps } from "@/lib/taskItem";
 import { iconBtn } from "@/lib/theme";
@@ -165,7 +166,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
 
   return (
     <div
-      className={`${itemRow} ${hasSubtasks ? itemRowWithSubtasks : ""}`}
+      className={clsx(itemRow, hasSubtasks && itemRowWithSubtasks)}
     >
       <DragDisableListWrapper taskId={task.id}>
         <DraggableItem
@@ -280,7 +281,11 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
           {hasSubtasks ? (
             <button
               type="button"
-              className={`${iconBtn({ size: "sm" })} ${chevronBtn} ${itemIsFocused ? chevronBtnFocused : ""}`}
+              className={clsx(
+                iconBtn({ size: "sm" }),
+                chevronBtn,
+                itemIsFocused && chevronBtnFocused,
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 setSubtasksMinimized((prev) => !prev);

@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { ChevronDown } from "lucide-react";
+import clsx from "clsx";
 import { CategoryDot } from "@/components/ui";
 import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
 import useClickOutside from "@/hooks/useClickOutside";
@@ -117,9 +118,10 @@ export function CategoryPicker({
           <CategoryDot color={selected.color} size={10} glow={false} />
         )}
         <span
-          className={`${categoryTriggerLabel} ${
-            isEmpty ? categoryTriggerEmpty : ""
-          }`}
+          className={clsx(
+            categoryTriggerLabel,
+            isEmpty && categoryTriggerEmpty,
+          )}
         >
           {triggerLabel}
         </span>
@@ -140,9 +142,11 @@ export function CategoryPicker({
                 key={opt.id || "none"}
                 type="button"
                 data-knav-index={i}
-                className={`${categoryDropdownItem} ${
-                  active ? categoryDropdownItemActive : ""
-                } ${isNone ? categoryDropdownItemMuted : ""}`}
+                className={clsx(
+                  categoryDropdownItem,
+                  active && categoryDropdownItemActive,
+                  isNone && categoryDropdownItemMuted,
+                )}
                 onMouseEnter={() => keyboardNav.setActiveIndex(i)}
                 onClick={() => handleSelect(opt)}
               >

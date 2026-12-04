@@ -105,6 +105,7 @@ import {
   emptyState,
   emptyStateTitle,
 } from "./page.css";
+import { pluralize } from "@/utils/pluralize";
 
 const RAIL_COLLAPSE_KEY = "circadium.library.railCollapsed";
 
@@ -406,8 +407,9 @@ export default function LibraryPage() {
         title="Library"
         summary={
           <>
-            {planner.length} items · {categories.length} categor
-            {categories.length === 1 ? "y" : "ies"}
+            {planner.length} {pluralize(planner.length, "item")} ·{" "}
+            {categories.length}{" "}
+            {pluralize(categories.length, "category", "categories")}
           </>
         }
       >

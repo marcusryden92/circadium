@@ -44,6 +44,7 @@ import {
 } from "./_lib/onboardingProgress";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
+import { clamp } from "@/utils/clamp";
 import {
   makeEmptyRow,
   rowFromLocation,
@@ -76,7 +77,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   // is harmless.
   const [stepIndex, setStepIndex] = useState<number>(() => {
     if (initialProgress && typeof initialProgress.stepIndex === "number") {
-      return Math.min(Math.max(initialProgress.stepIndex, 0), TOTAL_STEPS - 1);
+      return clamp(initialProgress.stepIndex, 0, TOTAL_STEPS - 1);
     }
     return 0;
   });

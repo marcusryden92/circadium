@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import clsx from "clsx";
 import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { overlay, overlayHidden, logo } from "./AppLoadingScreen.css";
 
@@ -24,7 +25,7 @@ export function AppLoadingScreen() {
 
   return (
     <div
-      className={`${overlay} ${phase === "fading" ? overlayHidden : ""}`}
+      className={clsx(overlay, phase === "fading" && overlayHidden)}
       role="status"
       aria-busy="true"
       aria-label="Loading Circadium"

@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { TaskDisplayProps } from "@/lib/taskItem";
 import {
   taskTitle,
@@ -14,9 +15,11 @@ export const TaskDisplay: React.FC<TaskDisplayProps> = ({
   const completed = !!task.completedEndTime;
   return (
     <span
-      className={`${taskTitle} ${itemIsFocused ? taskTitleFocused : ""} ${
-        completed ? taskTitleCompleted : ""
-      }`}
+      className={clsx(
+        taskTitle,
+        itemIsFocused && taskTitleFocused,
+        completed && taskTitleCompleted,
+      )}
     >
       {task.title}
     </span>

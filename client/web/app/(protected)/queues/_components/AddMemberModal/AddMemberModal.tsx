@@ -6,6 +6,7 @@ import { srOnly } from "@/components/ui/srOnly";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
+import clsx from "clsx";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -110,7 +111,7 @@ export function AddMemberModal({
               key={p.id}
               type="button"
               data-knav-index={idx}
-              className={`${item} ${idx === activeIndex ? itemActive : ""}`}
+              className={clsx(item, idx === activeIndex && itemActive)}
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => pick(p.id)}
             >

@@ -1,5 +1,6 @@
 import type { Planner, Queue } from "@/types/prisma";
 import { nextDenseSortOrder } from "@circadium/shared/domain/categoryTree";
+import { clamp } from "@/utils/clamp";
 
 export const NEW_QUEUE_TITLE = "New queue";
 
@@ -39,7 +40,7 @@ export function reorderedQueues(
   const moved = orderedQueues.find((q) => q.id === queueId);
   if (!moved) return null;
   const without = orderedQueues.filter((q) => q.id !== queueId);
-  without.splice(Math.max(0, Math.min(toIndex, without.length)), 0, moved);
+  without.splice(clamp(toIndex, 0, without.length), 0, moved);
   return without;
 }
 

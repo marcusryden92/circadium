@@ -10,7 +10,7 @@ import {
   expandDailyRange,
   reconcileWeekTemplateRows,
   ALL_WEEK_DAYS,
-  WEEKDAYS,
+  WORKDAYS,
   DEFAULT_WEEK,
   type WeekFormInput,
 } from "@/app/(protected)/onboarding/_lib/weekTemplates";
@@ -109,7 +109,7 @@ describe("buildRoleCategories", () => {
 
 describe("expandDailyRange", () => {
   it("keeps a within-day range as one block per day", () => {
-    const blocks = expandDailyRange(WEEKDAYS, "09:00", "17:00");
+    const blocks = expandDailyRange(WORKDAYS, "09:00", "17:00");
     expect(blocks).toHaveLength(5);
     for (const block of blocks) {
       expect(block.startTime).toBe("09:00");
@@ -180,7 +180,7 @@ describe("buildWeekTemplates", () => {
       work: {
         start: "09:00",
         end: "17:00",
-        days: WEEKDAYS,
+        days: WORKDAYS,
         locationId: "loc-work",
       },
     };
@@ -233,7 +233,7 @@ describe("applyWorkCategory", () => {
   const work = {
     start: "09:00",
     end: "17:00",
-    days: WEEKDAYS,
+    days: WORKDAYS,
     locationId: "loc-work",
   };
 
@@ -360,7 +360,7 @@ describe("clearWorkCategoryWindows", () => {
   const work = {
     start: "09:00",
     end: "17:00",
-    days: WEEKDAYS,
+    days: WORKDAYS,
     locationId: null,
   };
 
@@ -587,7 +587,7 @@ describe("reconcileRoleCategories", () => {
     );
     const withWork = applyWorkCategory(
       first.categories,
-      { start: "09:00", end: "17:00", days: WEEKDAYS, locationId: null },
+      { start: "09:00", end: "17:00", days: WORKDAYS, locationId: null },
       USER_ID,
       NOW,
     );
@@ -656,7 +656,7 @@ describe("reconcileRoleCategories", () => {
     );
     const withWork = applyWorkCategory(
       first.categories,
-      { start: "09:00", end: "17:00", days: WEEKDAYS, locationId: null },
+      { start: "09:00", end: "17:00", days: WORKDAYS, locationId: null },
       USER_ID,
       NOW,
     );

@@ -3,6 +3,7 @@ import { buildCategoryTree, type CategoryNode } from "@circadium/shared/domain/c
 import { categoryColor } from "@/lib/theme";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { getDescendantLeaves } from "@circadium/shared/domain/goalPageHandlers";
+import { clamp } from "@/utils/clamp";
 
 export const MINDMAP_ROOT_ID = "mindmap:root";
 export const MINDMAP_UNCATEGORIZED_ID = "mindmap:uncategorized";
@@ -859,7 +860,7 @@ function layoutRadial(
   thetas = sectorAngles(roughBreadths);
 
   const clearance = Math.max(0, options.armClearance);
-  const spread = Math.min(1, Math.max(BRANCH_SPREAD_MIN, options.branchSpread));
+  const spread = clamp(options.branchSpread, BRANCH_SPREAD_MIN, 1);
   // Narrowing each fan by `spread` while growing the radius by its reciprocal
   // keeps every tier's arc length (hence its spacing) identical, so tighter
   // spokes never collide — they just sit further out with wider gaps between.

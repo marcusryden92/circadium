@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import clsx from "clsx";
 import { srOnly } from "../srOnly";
 import {
   sheetOverlay,
@@ -166,7 +167,7 @@ export function BottomSheet({
         <Dialog.Overlay className={sheetOverlay} />
         <Dialog.Content
           ref={contentRef}
-          className={`${sheet} ${flush ? sheetFlush : ""}`}
+          className={clsx(sheet, flush && sheetFlush)}
           aria-describedby={undefined}
           onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={onEscapeKeyDown}

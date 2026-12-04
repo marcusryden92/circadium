@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
+import { Copyright } from "@/components/landing/Copyright";
 import { themeLight } from "@/lib/theme";
 import {
   page,
@@ -327,7 +328,7 @@ export default function PrivacyPage() {
       </div>
 
       <footer className={footer}>
-        <span>© {new Date().getFullYear()} Circadium</span>
+        <Copyright />
         <Link href="/" className={navLink}>
           circadium
         </Link>

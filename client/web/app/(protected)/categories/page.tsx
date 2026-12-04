@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { v4 as uuidv4 } from "uuid";
 import { Plus } from "lucide-react";
+import clsx from "clsx";
 import {
   BottomSheet,
   Button,
@@ -60,6 +61,7 @@ import {
   emptyMain,
   errorBanner,
 } from "./page.css";
+import { pluralize } from "@/utils/pluralize";
 
 export default function CategoriesPage() {
   const dispatch = useDispatch<AppDispatch>();
@@ -351,7 +353,7 @@ export default function CategoriesPage() {
         title="Roles"
         summary={
           <>
-            {tree.length} role{tree.length === 1 ? "" : "s"} ·{" "}
+            {tree.length} {pluralize(tree.length, "role")} ·{" "}
             {planner.filter((i) => !i.parentId && i.categoryId).length}{" "}
             categorized
           </>
@@ -367,7 +369,7 @@ export default function CategoriesPage() {
           data-drag-over-root={dragOver?.kind === "root" ? "true" : undefined}
         >
           <div className={railHead}>Roles</div>
-          <div className={`${railBody} ${draggedId ? railBodyDragActive : ""}`}>
+          <div className={clsx(railBody, draggedId && railBodyDragActive)}>
             {!isLoaded ? (
               <div
                 style={{
