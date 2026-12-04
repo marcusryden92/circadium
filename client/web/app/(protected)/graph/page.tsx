@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { v4 as uuidv4 } from "uuid";
 import { ArrowLeft, Sliders } from "lucide-react";
 import {
   BottomSheet,
@@ -33,7 +32,12 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
 import { reorderQueueMember } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
-import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import {
+  appendDependencyEdge,
+  dependencyEdgeLabel,
+  removeDependencyEdge,
+} from "@circadium/shared/domain/precedence/dependencyEdges";
+import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import {
   buildRootSpans,
@@ -300,7 +304,7 @@ export default function GraphPage() {
     );
     if (cycle) {
       setCycleError(
-        `That link would create a loop: ${describeCycle(cycle, planner, queues)}`,
+        describeCycleRefusal("link", cycle, planner, queues),
       );
       return;
     }
@@ -308,22 +312,7 @@ export default function GraphPage() {
     const nowIso = new Date().toISOString();
     updateDependencyArray(
       (prev) =>
-        prev.some(
-          (d) =>
-            d.predecessorId === predecessorId && d.successorId === successorId,
-        )
-          ? prev
-          : [
-              ...prev,
-              {
-                id: uuidv4(),
-                predecessorId,
-                successorId,
-                userId,
-                createdAt: nowIso,
-                updatedAt: nowIso,
-              },
-            ],
+        appendDependencyEdge(prev, predecessorId, successorId, userId, nowIso),
       historyMessages.dependency.add(
         planner.find((p) => p.id === predecessorId)?.title,
       ),
@@ -333,13 +322,9 @@ export default function GraphPage() {
   const handleRemoveDependency = (edgeId: string) => {
     setCycleError(null);
     updateDependencyArray(
-      (prev) => prev.filter((d) => d.id !== edgeId),
+      (prev) => removeDependencyEdge(prev, edgeId),
       historyMessages.dependency.remove(
-        planner.find(
-          (p) =>
-            p.id ===
-            dependencies.find((d) => d.id === edgeId)?.predecessorId,
-        )?.title,
+        dependencyEdgeLabel(edgeId, dependencies, planner),
       ),
     );
   };
@@ -359,7 +344,7 @@ export default function GraphPage() {
     });
     if (!result.ok) {
       setCycleError(
-        `That order would create a loop: ${describeCycle(result.cycle, planner, queues)}`,
+        describeCycleRefusal("order", result.cycle, planner, queues),
       );
       return;
     }

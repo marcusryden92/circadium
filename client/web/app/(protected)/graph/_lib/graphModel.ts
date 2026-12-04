@@ -9,6 +9,7 @@ import type {
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
+import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
@@ -269,12 +270,7 @@ export function buildGraphLanes({
 }): GraphLane[] {
   const plannerById = new Map(planner.map((p) => [p.id, p]));
   const knownCategoryIds = new Set(categories.map((c) => c.id));
-  const orderedQueues = [...queues].sort(
-    (a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
-  );
+  const orderedQueues = [...queues].sort(compareBySortOrder);
 
   const toLeaves = (rootId: string): GraphLeaf[] => {
     const bucket = leafSpans?.get(rootId);

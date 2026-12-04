@@ -6,6 +6,7 @@ import {
   contractPrecedenceEdges,
   subtreeBoundaryLeaves,
 } from "./validationEdges";
+import { compareBySortOrder } from "../queue-handlers/sortOrderKeys";
 import { getRootParentId } from "../goalPageHandlers";
 
 // Cycle detection over the merged validation graph (queue logical order +
@@ -208,12 +209,7 @@ export function validateSubtreeOrder(
 }
 
 const sortMembers = (members: QueueMember[]): QueueMember[] =>
-  [...members].sort(
-    (a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
-  );
+  [...members].sort(compareBySortOrder);
 
 function edgesWithQueueOrder(
   queues: Queue[],

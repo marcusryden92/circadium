@@ -33,7 +33,12 @@ import {
   removeQueueMember,
   reorderQueueMember,
 } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
-import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import {
+  describeCycle,
+  describeCycleRefusal,
+} from "@circadium/shared/domain/precedence/describeCycle";
+import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
+import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { QueueRail } from "./_components/QueueRail";
 import { QueueMemberList } from "./_components/QueueMemberList";
@@ -58,14 +63,6 @@ import {
   addMemberButton,
 } from "./page.css";
 
-const sortQueues = (queues: Queue[]): Queue[] =>
-  [...queues].sort(
-    (a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
-  );
-
 export default function QueuesPage() {
   const userId = useCalendarUserId();
   const isLoaded = useIsCalendarLoaded();
@@ -81,7 +78,10 @@ export default function QueuesPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [cycleError, setCycleError] = useState<string | null>(null);
 
-  const orderedQueues = useMemo(() => sortQueues(queues), [queues]);
+  const orderedQueues = useMemo(
+    () => [...queues].sort(compareBySortOrder),
+    [queues],
+  );
 
   const effectiveSelectedId =
     selectedId ?? (orderedQueues.length > 0 ? orderedQueues[0].id : null);
@@ -98,6 +98,10 @@ export default function QueuesPage() {
     [queues],
   );
 
+  const categoryById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories],
+  );
   const categoryOptions = useMemo<ComboboxOption<string | null>[]>(
     () => [
       { value: null, label: "None" },
@@ -144,7 +148,7 @@ export default function QueuesPage() {
     });
     if (!result.ok) {
       setCycleError(
-        `That order would create a loop: ${describeCycle(result.cycle, planner, queues)}`,
+        describeCycleRefusal("order", result.cycle, planner, queues),
       );
       return;
     }
@@ -337,15 +341,9 @@ export default function QueuesPage() {
                 <div className={headerControls}>
                   <PopoverColorPicker
                     currentColor={
-                      selected.color ??
-                      categoryColor(
-                        selected.categoryId
-                          ? categories.find(
-                              (c) => c.id === selected.categoryId,
-                            )
-                          : null,
-                        dark ? "dark" : "light",
-                      )
+                      queueAccentColor(selected, categoryById, (category) =>
+                      categoryColor(category, dark ? "dark" : "light"),
+                    )
                     }
                     onChange={handleChangeColor}
                   />

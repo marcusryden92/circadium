@@ -4,6 +4,7 @@ import {
   isValidDependencyEndpoint,
   isValidPrecedenceEndpoint,
 } from "../../../domain/precedence/endpoints";
+import { compareBySortOrder } from "../../../domain/queue-handlers/sortOrderKeys";
 import { plannerIsCompleted } from "../../../domain/plannerCompletion";
 
 // GATED graph builder — deliberately distinct from the validation builder
@@ -32,12 +33,7 @@ export function buildPrecedenceEdges(
 
   for (const queue of queues) {
     const flowing = [...queue.members]
-      .sort(
-        (a, b) =>
-          a.sortOrder - b.sortOrder ||
-          a.createdAt.localeCompare(b.createdAt) ||
-          a.id.localeCompare(b.id),
-      )
+      .sort(compareBySortOrder)
       .map((m) => plannerById.get(m.plannerId))
       .filter(isEligibleEndpoint)
       .filter((p) => !plannerIsCompleted(p) && !isUnreadyGoal(p));

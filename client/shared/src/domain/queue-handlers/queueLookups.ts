@@ -1,4 +1,4 @@
-import type { Queue } from "../../contracts";
+import type { Category, Queue } from "../../contracts";
 
 // Shared lookup seam for queue-derived display facts, used by every surface
 // that renders queue membership or effective category (queues page, item
@@ -30,4 +30,18 @@ export function buildQueueByPlannerId(queues: Queue[]): Map<string, Queue> {
     }
   }
   return map;
+}
+
+// Accent for a queue: its own color, else its category's. The last fallback
+// is the caller's: it receives the queue's category (or undefined) and
+// decides what an uncolored queue shows.
+export function queueAccentColor<F = null>(
+  queue: Queue,
+  categoryById: Map<string, Category>,
+  fallback: (category: Category | undefined) => F = () => null as F,
+): string | F {
+  const category = queue.categoryId
+    ? categoryById.get(queue.categoryId)
+    : undefined;
+  return queue.color ?? category?.color ?? fallback(category);
 }

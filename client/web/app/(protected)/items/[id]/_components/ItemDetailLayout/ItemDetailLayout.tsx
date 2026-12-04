@@ -36,6 +36,10 @@ import {
   readyDependents,
 } from "@circadium/shared/domain/precedence/readinessBlockers";
 import { setGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
+import {
+  dependencyEdgeLabel,
+  removeDependencyEdge,
+} from "@circadium/shared/domain/precedence/dependencyEdges";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
@@ -430,13 +434,9 @@ export default function ItemDetailLayout({
 
   const disconnectDependency = (edgeId: string) => {
     updateDependencyArray(
-      (prev) => prev.filter((d) => d.id !== edgeId),
+      (prev) => removeDependencyEdge(prev, edgeId),
       historyMessages.dependency.remove(
-        planner.find(
-          (p) =>
-            p.id ===
-            dependencies.find((d) => d.id === edgeId)?.predecessorId,
-        )?.title,
+        dependencyEdgeLabel(edgeId, dependencies, planner),
       ),
     );
   };

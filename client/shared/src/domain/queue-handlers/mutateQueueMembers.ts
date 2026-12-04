@@ -5,6 +5,7 @@ import type {
   PlannerDependency,
   Planner,
 } from "../../contracts";
+import { compareBySortOrder } from "./sortOrderKeys";
 import type { PrecedenceEdge } from "../precedence/types";
 import {
   wouldCreateCycleAddingQueueMember,
@@ -22,12 +23,7 @@ export type QueueMutationResult =
   | { ok: false; cycle: PrecedenceEdge[] };
 
 export function sortQueueMembers(members: QueueMember[]): QueueMember[] {
-  return [...members].sort(
-    (a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.createdAt.localeCompare(b.createdAt) ||
-      a.id.localeCompare(b.id),
-  );
+  return [...members].sort(compareBySortOrder);
 }
 
 export function addQueueMember({

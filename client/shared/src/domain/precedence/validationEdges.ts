@@ -1,5 +1,6 @@
 import type { Queue, PlannerDependency, Planner } from "../../contracts";
 import type { PrecedenceEdge } from "./types";
+import { compareBySortOrder } from "../queue-handlers/sortOrderKeys";
 import {
   getRootParentId,
   getSortedTreeBottomLayer,
@@ -45,12 +46,7 @@ export function collectValidationEdges(
   const boundary = (id: string) => subtreeBoundaryLeaves(planner, id);
 
   for (const queue of queues) {
-    const ordered = [...queue.members].sort(
-      (a, b) =>
-        a.sortOrder - b.sortOrder ||
-        a.createdAt.localeCompare(b.createdAt) ||
-        a.id.localeCompare(b.id),
-    );
+    const ordered = [...queue.members].sort(compareBySortOrder);
     for (let i = 1; i < ordered.length; i++) {
       const fromNodeId = ordered[i - 1].plannerId;
       const toNodeId = ordered[i].plannerId;

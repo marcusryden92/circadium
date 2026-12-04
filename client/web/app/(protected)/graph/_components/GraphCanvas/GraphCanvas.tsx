@@ -22,7 +22,8 @@ import {
   getRootParentId,
 } from "@circadium/shared/domain/goalPageHandlers";
 import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
-import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueLookups";
+import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import type { PrecedenceEdge } from "@circadium/shared/domain/precedence/types";
 import { formatDurationCompact } from "@/utils/timeFormatting";
 import {
@@ -367,10 +368,7 @@ export function GraphCanvas({
         map.set(laidLane.lane.key, null);
         continue;
       }
-      const category = queue.categoryId
-        ? categoryById.get(queue.categoryId)
-        : undefined;
-      map.set(laidLane.lane.key, queue.color ?? category?.color ?? null);
+      map.set(laidLane.lane.key, queueAccentColor(queue, categoryById));
     }
     return map;
   }, [layout, categoryById]);
@@ -693,7 +691,7 @@ export function GraphCanvas({
         onAddDependency(predecessorId, successorId);
       } else if (linkDrag.cycle) {
         onLinkRefused(
-          `That link would create a loop: ${describeCycle(linkDrag.cycle, planner, queues)}`,
+          describeCycleRefusal("link", linkDrag.cycle, planner, queues),
         );
       }
     }

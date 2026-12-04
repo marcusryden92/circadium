@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { v4 as uuidv4 } from "uuid";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronRight, CornerDownRight, Plus, X } from "lucide-react";
 import {
@@ -35,7 +34,12 @@ import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { wouldCreateCycleAddingNodeDependency } from "@circadium/shared/domain/precedence/findCycle";
-import { describeCycle } from "@circadium/shared/domain/precedence/describeCycle";
+import {
+  appendDependencyEdge,
+  dependencyEdgeLabel,
+  removeDependencyEdge,
+} from "@circadium/shared/domain/precedence/dependencyEdges";
+import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { PlannerDependency } from "@/types/prisma";
@@ -223,7 +227,7 @@ export function ConnectionsCard() {
     }
     if (refusal) {
       setError(
-        `That link would create a loop: ${describeCycle(refusal, planner, queues)}`,
+        describeCycleRefusal("link", refusal, planner, queues),
       );
       return;
     }
@@ -231,22 +235,7 @@ export function ConnectionsCard() {
     const now = new Date().toISOString();
     updateDependencyArray(
       (prev) =>
-        prev.some(
-          (d) =>
-            d.predecessorId === predecessorId && d.successorId === item.id,
-        )
-          ? prev
-          : [
-              ...prev,
-              {
-                id: uuidv4(),
-                predecessorId,
-                successorId: item.id,
-                userId,
-                createdAt: now,
-                updatedAt: now,
-              },
-            ],
+        appendDependencyEdge(prev, predecessorId, item.id, userId, now),
       historyMessages.dependency.add(
         planner.find((p) => p.id === predecessorId)?.title,
       ),
@@ -256,13 +245,9 @@ export function ConnectionsCard() {
   const handleRemove = (edgeId: string) => {
     setError(null);
     updateDependencyArray(
-      (prev) => prev.filter((d) => d.id !== edgeId),
+      (prev) => removeDependencyEdge(prev, edgeId),
       historyMessages.dependency.remove(
-        planner.find(
-          (p) =>
-            p.id ===
-            dependencies.find((d) => d.id === edgeId)?.predecessorId,
-        )?.title,
+        dependencyEdgeLabel(edgeId, dependencies, planner),
       ),
     );
   };
