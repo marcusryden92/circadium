@@ -1,6 +1,7 @@
 import { addDays, addMinutes } from "date-fns";
 import {
   enumerateDays,
+  layoutEvents,
   sliceEventIntoDays,
   minutesToPx,
   atWallMinute,
@@ -205,4 +206,37 @@ export function hourLabels(): { hour: number; label: string }[] {
     hour,
     label: `${String(hour).padStart(2, "0")}:00`,
   }));
+}
+
+// The laid-out tiles bucketed into the range's day columns, in day order.
+export function layoutEventsByDay(
+  events: CalendarEvent[],
+  range: CalendarRange,
+  days: Date[],
+  hourHeight: number,
+): TileGeometry[][] {
+  const byDay: TileGeometry[][] = days.map(() => []);
+  for (const tile of layoutEvents(
+    events,
+    range,
+    hourHeight,
+    compareSegments,
+    EVENT_MIN_HEIGHT,
+  )) {
+    const index = days.findIndex((d) => d.getTime() === tile.day.getTime());
+    if (index >= 0) byDay[index].push(tile);
+  }
+  return byDay;
+}
+
+// Where the drag mirror sits: the live move / resize span, or the dragged
+// event's own span while the pointer is on a create target.
+export function mirrorSpanFor(
+  draggedEvent: TimeSpan | null,
+  liveIntent: DragIntent | null,
+): TimeSpan | null {
+  if (!draggedEvent) return null;
+  return liveIntent && liveIntent.type !== "create"
+    ? liveIntent.span
+    : draggedEvent;
 }

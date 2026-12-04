@@ -1,6 +1,7 @@
 import {
   HOUR_HEIGHT_DESKTOP,
   HOUR_HEIGHT_MOBILE,
+  anchorForView,
   dayIndexForDate,
   hourHeightFor,
   nowLinePosition,
@@ -14,6 +15,8 @@ import {
   createSpan,
   dragIntent,
   hourLabels,
+  layoutEventsByDay,
+  mirrorSpanFor,
   moveSpan,
   resizeSpan,
   sliceEdges,
@@ -31,6 +34,7 @@ import type {
   TileGeometry,
 } from "@circadium/shared/calendar-core/layout";
 import { EventType } from "@/types/prisma";
+import { enumerateDays } from "@circadium/shared/calendar-core/layout";
 
 // Monday June 8 2026 .. Sunday June 14 2026, local time.
 const at = (day: number, h = 0, m = 0) => new Date(2026, 5, day, h, m);
@@ -88,6 +92,57 @@ describe("view type", () => {
       start: at(10),
       end: at(13),
     });
+  });
+});
+
+describe("view anchor", () => {
+  it("the week view anchors on the week start, the 3-day view on the date", () => {
+    // Wednesday June 10, Monday-start week.
+    expect(anchorForView("week", at(10, 15), 1)).toEqual(at(8));
+    expect(anchorForView("threeDay", at(10, 15), 1)).toEqual(at(10, 15));
+  });
+
+  it("the 3-day range starts on the anchor day itself", () => {
+    expect(viewRange("threeDay", at(10, 15), 1)).toEqual({
+      start: at(10),
+      end: at(13),
+    });
+  });
+});
+
+describe("tiles by day", () => {
+  it("buckets laid-out tiles into their day columns", () => {
+    const days = enumerateDays(week);
+    const byDay = layoutEventsByDay(
+      [planner("a", at(8, 9), at(8, 10)), planner("b", at(10, 9), at(10, 10))],
+      week,
+      days,
+      HOUR_HEIGHT_DESKTOP,
+    );
+    expect(byDay).toHaveLength(7);
+    expect(byDay[0].map((t) => t.event.id)).toEqual(["a"]);
+    expect(byDay[2].map((t) => t.event.id)).toEqual(["b"]);
+    expect(byDay[1]).toEqual([]);
+  });
+});
+
+describe("mirror span", () => {
+  const dragged = { start: at(8, 9), end: at(8, 10) };
+
+  it("is null without a dragged event", () => {
+    expect(mirrorSpanFor(null, null)).toBeNull();
+  });
+
+  it("follows a live move or resize span", () => {
+    const span = { start: at(9, 9), end: at(9, 10) };
+    expect(
+      mirrorSpanFor(dragged, { type: "move", event: planner("a", dragged.start, dragged.end), span }),
+    ).toBe(span);
+  });
+
+  it("stays on the dragged event for a create target or no intent", () => {
+    expect(mirrorSpanFor(dragged, null)).toBe(dragged);
+    expect(mirrorSpanFor(dragged, { type: "create", span: week })).toBe(dragged);
   });
 });
 

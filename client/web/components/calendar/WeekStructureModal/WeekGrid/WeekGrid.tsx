@@ -15,14 +15,13 @@ import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   enumerateDays,
-  layoutEvents,
   minutesToPx,
-  type TileGeometry,
 } from "@circadium/shared/calendar-core/layout";
 import type { CommittedState } from "@circadium/shared/calendar-core/interaction";
 import {
   EVENT_MIN_HEIGHT,
-  compareSegments,
+  layoutEventsByDay,
+  mirrorSpanFor,
   sliceEdges,
   tileBox,
   type TileBox,
@@ -176,20 +175,11 @@ export function WeekGrid({
     [events],
   );
 
-  const tilesByDay = useMemo(() => {
-    const byDay: TileGeometry[][] = days.map(() => []);
-    for (const tile of layoutEvents(
-      events.flatMap(ringCopies),
-      range,
-      hourHeight,
-      compareSegments,
-      EVENT_MIN_HEIGHT,
-    )) {
-      const index = days.findIndex((d) => d.getTime() === tile.day.getTime());
-      if (index >= 0) byDay[index].push(tile);
-    }
-    return byDay;
-  }, [events, range, hourHeight, days]);
+  const tilesByDay = useMemo(
+    () =>
+      layoutEventsByDay(events.flatMap(ringCopies), range, days, hourHeight),
+    [events, range, hourHeight, days],
+  );
 
   const [handleTileId, setHandleTileId] = useState<string | null>(null);
 
@@ -253,11 +243,7 @@ export function WeekGrid({
   const liveIntent = dragging ? weekGridIntent(dragging) : null;
   const draggedEvent = (dragging?.event ?? null) as WeekGridEvent | null;
   const invalid = dragging ? !dragging.allowed : false;
-  const mirrorSpan: TimeSpan | null = draggedEvent
-    ? liveIntent && liveIntent.type !== "create"
-      ? liveIntent.span
-      : draggedEvent
-    : null;
+  const mirrorSpan = mirrorSpanFor(draggedEvent, liveIntent);
   const createSpan = liveIntent?.type === "create" ? liveIntent.span : null;
   const mirrorSegments = mirrorSpan
     ? ringSegments(mirrorSpan, range, hourHeight)

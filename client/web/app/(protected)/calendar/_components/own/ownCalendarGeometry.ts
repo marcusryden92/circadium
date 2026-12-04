@@ -1,4 +1,4 @@
-import { addDays, startOfDay } from "date-fns";
+import { startOfDay } from "date-fns";
 import {
   computeVisibleRange,
   enumerateDays,
@@ -6,14 +6,15 @@ import {
   dateToMinutes,
   type FirstDay,
 } from "@circadium/shared/calendar-core/layout";
+import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { CalendarRange } from "@circadium/shared/calendar-core/model";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 
 // The main calendar's geometry: 30-minute slots of 2.4rem
-// (2.8rem on mobile), 5-minute snap, opened scrolled to 05:00. The rem is the
+// (2.8rem on mobile), opened scrolled to 05:00. The rem is the
 // root 16px, so an hour is 76.8 / 89.6px.
 export const HOUR_HEIGHT_DESKTOP = 2 * 2.4 * 16;
 export const HOUR_HEIGHT_MOBILE = 2 * 2.8 * 16;
-export const SNAP_MINUTES = 5;
 export const SCROLL_TIME_MINUTES = 5 * 60;
 
 export type OwnViewType = "week" | "threeDay";
@@ -26,6 +27,18 @@ export function selectViewType(isMobile: boolean): OwnViewType {
 
 export function viewDayCount(view: OwnViewType): number {
   return view === "week" ? 7 : 3;
+}
+
+// The date a view is anchored on: the week view on the week start, the 3-day
+// view on the date itself.
+export function anchorForView(
+  view: OwnViewType,
+  date: Date,
+  weekStartDay: WeekDayIntegers,
+): Date {
+  return view === "week"
+    ? dateTimeService.getWeekFirstDate(date, weekStartDay)
+    : date;
 }
 
 // The week view snaps to the week containing the anchor; the 3-day view
@@ -42,12 +55,11 @@ export function viewRange(
       dayCount: 7,
     });
   }
-  const start = startOfDay(anchor);
-  return { start, end: addDays(start, 3) };
-}
-
-export function rangeDays(range: CalendarRange): Date[] {
-  return enumerateDays(range);
+  return computeVisibleRange({
+    anchor,
+    firstDay: anchor.getDay() as FirstDay,
+    dayCount: 3,
+  });
 }
 
 // The column index a date falls in, or -1 outside the range.

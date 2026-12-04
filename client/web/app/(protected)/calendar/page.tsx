@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import {
@@ -12,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCw,
-  Settings,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
@@ -41,10 +39,17 @@ import {
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import OwnCalendar from "./_components/own/OwnCalendar";
+import {
+  anchorForView,
+  selectViewType,
+  viewDayCount,
+} from "./_components/own/ownCalendarGeometry";
 import { worstUnresolved } from "@/utils/engineTones";
 
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
-import { EngineConsole, toneColor } from "./_components/EngineConsole";
+import { useHoverWindowLabel } from "./_hooks/useHoverWindowLabel";
+import { EngineConsole } from "./_components/EngineConsole";
+import { EngineCogButton } from "./_components/EngineCogButton/EngineCogButton";
 import {
   page,
   subHeader,
@@ -58,8 +63,6 @@ import {
   headerActionBtn,
   headerIconBtn,
   headerEngineLabel,
-  engineCogBtn,
-  engineCogAlertDot,
   calendarRegion,
   mainGrid,
   calendarCard,
@@ -75,7 +78,6 @@ import {
   rangeTitleLandscape,
 } from "./page.css";
 
-import clsx from "clsx";
 import { desktopGuard, mobileGuard } from "@/lib/theme";
 import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
@@ -159,18 +161,15 @@ export default function CalendarPage() {
   // Mobile renders a 3-day window anchored on any date; desktop renders the
   // full week anchored on the week start. Navigation steps match the window.
   const isMobile = useIsMobile();
+  const view = selectViewType(isMobile);
   const handleGoToDate = useCallback(
     (iso: string) => {
       const target = new Date(iso);
       if (Number.isNaN(target.getTime())) return;
-      setInitialDate(
-        isMobile
-          ? target
-          : dateTimeService.getWeekFirstDate(target, weekStartDay),
-      );
+      setInitialDate(anchorForView(view, target, weekStartDay));
       setMobileConsoleOpen(false);
     },
-    [weekStartDay, isMobile],
+    [weekStartDay, view],
   );
   const [initialDate, setInitialDate] = useState<Date>(() =>
     dateTimeService.getWeekFirstDate(new Date(), weekStartDay),
@@ -180,11 +179,8 @@ export default function CalendarPage() {
     // week start can put today outside a 3-day window), back to the week
     // start of whatever was in view on desktop.
     if (isMobile) setInitialDate(new Date());
-    else
-      setInitialDate((d) =>
-        dateTimeService.getWeekFirstDate(d, weekStartDay),
-      );
-  }, [isMobile, weekStartDay]);
+    else setInitialDate((d) => anchorForView(view, d, weekStartDay));
+  }, [isMobile, view, weekStartDay]);
   // Suppresses the engineCol transition during the first frame so syncing
   // collapsed state from localStorage doesn't animate width 340 → 0 on mount.
   const [consoleCollapsed, setConsoleCollapsed, transitionsReady] =
@@ -193,60 +189,16 @@ export default function CalendarPage() {
   // bottom sheet instead of toggling the (persisted) collapse state.
   const [mobileConsoleOpen, setMobileConsoleOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
-  const [hoveredCategory, setHoveredCategory] = useState<{
-    name: string;
-    color: string | null;
-  } | null>(null);
-  // The header chip reflects the category window physically under the cursor,
-  // resolved by hit-testing the DOM stack rather than relying on each element's
-  // own mouseenter. A foreground tile no longer hides the background window it
-  // sits on; a travel tile still wins over a window it is painted on top of
-  // (elementsFromPoint returns topmost-first, and the tiles carry data-hover-*
-  // markers). Guarded by a serialized ref so a move that doesn't change the
-  // label never re-renders the page (the pointer moves continuously during
-  // drags).
-  const lastHoverKeyRef = useRef<string>("");
-  const applyHoverLabel = useCallback(
-    (next: { name: string; color: string | null } | null) => {
-      const key = next ? `${next.name}\u0000${next.color ?? ""}` : "";
-      if (key === lastHoverKeyRef.current) return;
-      lastHoverKeyRef.current = key;
-      setHoveredCategory(next);
-    },
-    [],
-  );
-  const handleCalendarPointerMove = useCallback(
-    (e: React.MouseEvent) => {
-      const stack = document.elementsFromPoint(e.clientX, e.clientY);
-      let next: { name: string; color: string | null } | null = null;
-      for (const el of stack) {
-        if (!(el instanceof HTMLElement)) continue;
-        if (el.dataset.hoverTravel !== undefined) {
-          next = { name: el.dataset.hoverName ?? "Travel", color: null };
-          break;
-        }
-        if (el.dataset.hoverWindow !== undefined) {
-          next = {
-            name: el.dataset.hoverName ?? "",
-            color: el.dataset.hoverColor || null,
-          };
-          break;
-        }
-      }
-      applyHoverLabel(next);
-    },
-    [applyHoverLabel],
-  );
-  const handleCalendarPointerLeave = useCallback(
-    () => applyHoverLabel(null),
-    [applyHoverLabel],
-  );
+  const { hoveredCategory, handleCalendarPointerMove, handleCalendarPointerLeave } =
+    useHoverWindowLabel();
 
   const toggleConsole = () => setConsoleCollapsed((c) => !c);
+  const onCogClick = () =>
+    isMobile ? setMobileConsoleOpen(true) : toggleConsole();
 
   const alertTone = worstUnresolved(renderedMessages);
 
-  const windowDays = isMobile ? 3 : 7;
+  const windowDays = viewDayCount(view);
   const finalDate = dateTimeService.shiftDays(initialDate, windowDays - 1);
   const range = `${format(initialDate, "MMM d")} – ${format(finalDate, "MMM d")}`;
 
@@ -255,11 +207,7 @@ export default function CalendarPage() {
   const goNext = () =>
     setInitialDate((d) => dateTimeService.shiftDays(d, windowDays));
   const goToday = () =>
-    setInitialDate(
-      isMobile
-        ? new Date()
-        : dateTimeService.getWeekFirstDate(new Date(), weekStartDay),
-    );
+    setInitialDate(anchorForView(view, new Date(), weekStartDay));
 
   return (
     <div
@@ -268,32 +216,13 @@ export default function CalendarPage() {
       data-no-transitions={transitionsReady ? undefined : "true"}
     >
       <div className={calendarRegion}>
-        <button
-          type="button"
-          className={clsx(engineCogBtn, mobileGuard)}
-          onClick={() =>
-            isMobile ? setMobileConsoleOpen(true) : toggleConsole()
-          }
-          aria-pressed={isMobile ? undefined : !consoleCollapsed}
-          aria-label={
-            consoleCollapsed || isMobile
-              ? "Open engine console"
-              : "Collapse engine console"
-          }
-          title={
-            consoleCollapsed || isMobile
-              ? "Open engine console"
-              : "Collapse engine console"
-          }
-        >
-          <Settings size={isMobile ? 18 : 16} strokeWidth={1.8} />
-          {alertTone && (
-            <span
-              className={engineCogAlertDot}
-              style={{ background: toneColor(alertTone) }}
-            />
-          )}
-        </button>
+        <EngineCogButton
+          className={mobileGuard}
+          isMobile={isMobile}
+          consoleCollapsed={consoleCollapsed}
+          alertTone={alertTone}
+          onClick={onCogClick}
+        />
         <div className={mainGrid}>
           <div className={subHeader}>
             <h1 className={rangeTitle}>{range}</h1>
@@ -353,32 +282,13 @@ export default function CalendarPage() {
                 <RotateCw size={13} strokeWidth={2.4} />
                 <span className={actionLabel}>Regenerate</span>
               </Button>
-              <button
-                type="button"
-                className={clsx(engineCogBtn, desktopGuard)}
-                onClick={() =>
-                  isMobile ? setMobileConsoleOpen(true) : toggleConsole()
-                }
-                aria-pressed={isMobile ? undefined : !consoleCollapsed}
-                aria-label={
-                  consoleCollapsed || isMobile
-                    ? "Open engine console"
-                    : "Collapse engine console"
-                }
-                title={
-                  consoleCollapsed || isMobile
-                    ? "Open engine console"
-                    : "Collapse engine console"
-                }
-              >
-                <Settings size={isMobile ? 18 : 16} strokeWidth={1.8} />
-                {alertTone && (
-                  <span
-                    className={engineCogAlertDot}
-                    style={{ background: toneColor(alertTone) }}
-                  />
-                )}
-              </button>
+              <EngineCogButton
+                className={desktopGuard}
+                isMobile={isMobile}
+                consoleCollapsed={consoleCollapsed}
+                alertTone={alertTone}
+                onClick={onCogClick}
+              />
             </div>
           </div>
           <div className={calendarCard}>

@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { isSameDay, startOfDay } from "date-fns";
+import { isSameDay } from "date-fns";
 
 import {
   useCalendarUserId,
@@ -32,16 +32,7 @@ import {
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
-import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import {
-  applyCompletedWindowEdit,
-  applyEventResize,
-  applyEventStartEdit,
-  applyOccurrenceMove,
-  applyTemplateOccurrenceMove,
-  applyTemplateOccurrenceResize,
-  createPlanFromSelection,
-} from "@circadium/shared/calendar-core/eventHandlers";
+import { createPlanFromSelection } from "@circadium/shared/calendar-core/eventHandlers";
 import {
   tileEventFromCalendarEvent,
   type TileEvent,
@@ -53,32 +44,26 @@ import {
   type CalendarEvent,
 } from "@circadium/shared/calendar-core/model";
 import {
-  layoutEvents,
+  enumerateDays,
   minutesToPx,
-  dateToMinutes,
-  type TileGeometry,
 } from "@circadium/shared/calendar-core/layout";
 import type { CommittedState } from "@circadium/shared/calendar-core/interaction";
-import {
-  decideEdit,
-  type AskScopeResult,
-  type EditKind,
-  type EditContext,
-  type PendingEdit,
-} from "@circadium/shared/calendar-core/edit";
+import type { EditContext } from "@circadium/shared/calendar-core/edit";
 
-import { buildEditContext, completedLeafRow } from "../editRouting";
+import { buildEditContext } from "../editRouting";
+import { useCalendarEdits } from "./_hooks/useCalendarEdits";
 import {
   ScopeModals,
-  type PendingOccurrenceMove,
   type PendingTemplateScope,
 } from "../ScopeModals";
 import { TileContent } from "../TileContent";
 import {
   EVENT_MIN_HEIGHT,
-  compareSegments,
+  DEFAULT_SNAP_MINUTES,
   commitIntent,
   dragIntent,
+  layoutEventsByDay,
+  mirrorSpanFor,
   sliceEdges,
   spanSegments,
   tileBox,
@@ -96,10 +81,8 @@ import {
 import * as styles from "@/components/calendar/timeGrid/timeGrid.css";
 import {
   SCROLL_TIME_MINUTES,
-  SNAP_MINUTES,
   hourHeightFor,
   nowLinePosition,
-  rangeDays,
   selectViewType,
   viewDayCount,
   viewRange,
@@ -114,15 +97,6 @@ export interface DayHeaderArg {
 interface OwnCalendarProps {
   initialDate: Date;
   dayHeaderContent: (arg: DayHeaderArg) => ReactNode;
-}
-
-// A tile held at its drop position while the scope prompt is open. The core's
-// PendingEdit carries the decision; start/end carry the dropped span, which
-// may cross midnight where PendingEdit's day + minutes cannot.
-interface HeldEdit {
-  pending: PendingEdit;
-  start: Date;
-  end: Date;
 }
 
 const NOW_TICK_MS = 60_000;
@@ -200,8 +174,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
   const externalEvents = useExternalEvents();
   const planner = usePlanner();
   const locations = useLocations();
-  const { updateTemplateArray, updatePlannerArray, updateAll } =
-    useCalendarActions();
+  const { updatePlannerArray } = useCalendarActions();
   const isMobile = useIsMobile();
   const coarsePointer = useCoarsePointer();
 
@@ -223,7 +196,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     () => viewRange(view, new Date(anchorTime), weekStartDay),
     [view, anchorTime, weekStartDay],
   );
-  const days = useMemo(() => rangeDays(range), [range]);
+  const days = useMemo(() => enumerateDays(range), [range]);
   const hourHeight = hourHeightFor(isMobile);
 
   const calendarEvents = useMemo(
@@ -252,7 +225,15 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     ],
   );
 
-  const [held, setHeld] = useState<HeldEdit | null>(null);
+  const {
+    held,
+    pendingOccurrenceMove,
+    pendingTemplateScope,
+    resolveOccurrenceMove,
+    resolveTemplateScope,
+    commitMove,
+    commitResize,
+  } = useCalendarEdits(getEditContext, plannerRef);
   const displayEvents = useMemo(
     () =>
       held
@@ -285,20 +266,10 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     return { foreground: fg, background: bg };
   }, [displayEvents]);
 
-  const foregroundByDay = useMemo(() => {
-    const byDay: TileGeometry[][] = days.map(() => []);
-    for (const tile of layoutEvents(
-      foreground,
-      range,
-      hourHeight,
-      compareSegments,
-      EVENT_MIN_HEIGHT,
-    )) {
-      const index = days.findIndex((d) => d.getTime() === tile.day.getTime());
-      if (index >= 0) byDay[index].push(tile);
-    }
-    return byDay;
-  }, [foreground, range, hourHeight, days]);
+  const foregroundByDay = useMemo(
+    () => layoutEventsByDay(foreground, range, days, hourHeight),
+    [foreground, range, hourHeight, days],
+  );
 
   const backgroundByDay = useMemo(() => {
     const byDay: { event: CalendarEvent; segment: PreviewSegment }[][] =
@@ -311,198 +282,12 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     return byDay;
   }, [background, range, hourHeight, days]);
 
-  const [pendingOccurrenceMove, setPendingOccurrenceMove] =
-    useState<PendingOccurrenceMove | null>(null);
-  const [pendingTemplateScope, setPendingTemplateScope] =
-    useState<PendingTemplateScope | null>(null);
   const [pendingPlan, setPendingPlan] = useState<TimeSpan | null>(null);
   const [selectedTileId, setSelectedTileId] = useState<string | null>(null);
 
-  // Resolving a scope prompt either way releases the held tile: an apply has
-  // already rewritten the data under it, a cancel snaps it back.
-  const resolveOccurrenceMove = useCallback(
-    (next: PendingOccurrenceMove | null) => {
-      setPendingOccurrenceMove(next);
-      if (!next) setHeld(null);
-    },
-    [],
-  );
-  const resolveTemplateScope = useCallback(
-    (next: PendingTemplateScope | null) => {
-      setPendingTemplateScope(next);
-      if (!next) setHeld(null);
-    },
-    [],
-  );
-
-  const release = useCallback(() => setHeld(null), []);
-  const hold = useCallback(
-    (
-      event: CalendarEvent,
-      editKind: EditKind,
-      decision: AskScopeResult,
-      span: TimeSpan,
-    ) => {
-      setHeld({
-        pending: {
-          event,
-          editKind,
-          decision,
-          previewDay: startOfDay(span.start),
-          previewStartMinute: dateToMinutes(span.start),
-          previewEndMinute: dateToMinutes(span.end),
-          revert: release,
-        },
-        start: span.start,
-        end: span.end,
-      });
-    },
-    [release],
-  );
-
-  // A scope prompt keeps the tile held at its drop position until it resolves;
-  // every other decision applies (or drops) at once.
-  const commitMove = useCallback(
-    (event: CalendarEvent, span: TimeSpan) => {
-      const decision = decideEdit(event, "move", getEditContext(), event.start);
-      if (decision.action === "askScope" && decision.entityType === "template") {
-        hold(event, "move", decision, span);
-        setPendingTemplateScope({
-          mode: "move",
-          templateId: decision.entityId,
-          templateTitle: decision.entityTitle,
-          occurrenceKey: decision.occurrenceKey,
-          newStart: span.start,
-          revert: release,
-        });
-        return;
-      }
-      if (
-        decision.action === "apply" &&
-        decision.scope === "single" &&
-        decision.entityType === "template"
-      ) {
-        applyTemplateOccurrenceMove(
-          updateTemplateArray,
-          decision.entityId,
-          decision.occurrenceKey,
-          span.start,
-        );
-        return;
-      }
-      if (decision.action === "reject" && event.kind === EventType.template) {
-        return;
-      }
-      if (decision.action === "askScope" && decision.entityType === "plan") {
-        hold(event, "move", decision, span);
-        setPendingOccurrenceMove({
-          planId: decision.entityId,
-          planTitle: decision.entityTitle,
-          occurrenceKey: decision.occurrenceKey,
-          newStart: span.start,
-          deltaMs: span.start.getTime() - event.start.getTime(),
-          revert: release,
-        });
-        return;
-      }
-      if (
-        decision.action === "apply" &&
-        decision.scope === "single" &&
-        decision.entityType === "plan"
-      ) {
-        applyOccurrenceMove(
-          updatePlannerArray,
-          decision.entityId,
-          decision.occurrenceKey,
-          span.start,
-          decision.entityTitle,
-        );
-        return;
-      }
-
-      const completed = completedLeafRow(
-        event.id,
-        event.kind === EventType.planner ? event.props?.completedEndTime : null,
-        plannerRef.current,
-      );
-      if (completed) {
-        applyCompletedWindowEdit(
-          updatePlannerArray,
-          completed.id,
-          span.start,
-          span.end,
-          completed.title,
-        );
-        return;
-      }
-
-      applyEventStartEdit(updatePlannerArray, event.id, span.start, event.title);
-    },
-    [getEditContext, hold, release, updatePlannerArray, updateTemplateArray],
-  );
-
-  const commitResize = useCallback(
-    (event: CalendarEvent, span: TimeSpan) => {
-      if (event.kind === EventType.template) {
-        const decision = decideEdit(
-          event,
-          "resize",
-          getEditContext(),
-          event.start,
-        );
-        if (decision.action === "reject") return;
-        if (decision.action === "apply" && decision.scope === "single") {
-          applyTemplateOccurrenceResize(
-            updateTemplateArray,
-            decision.entityId,
-            decision.occurrenceKey,
-            span.start,
-            dateTimeService.getDuration(span.start, span.end),
-          );
-          return;
-        }
-        if (decision.action === "askScope") {
-          hold(event, "resize", decision, span);
-          setPendingTemplateScope({
-            mode: "resize",
-            templateId: decision.entityId,
-            templateTitle: decision.entityTitle,
-            occurrenceKey: decision.occurrenceKey,
-            newStart: span.start,
-            newDurationMinutes: dateTimeService.getDuration(
-              span.start,
-              span.end,
-            ),
-            revert: release,
-          });
-          return;
-        }
-      }
-
-      const completed = completedLeafRow(
-        event.id,
-        event.kind === EventType.planner ? event.props?.completedEndTime : null,
-        plannerRef.current,
-      );
-      if (completed) {
-        applyCompletedWindowEdit(
-          updatePlannerArray,
-          completed.id,
-          span.start,
-          span.end,
-          completed.title,
-        );
-        return;
-      }
-
-      applyEventResize(updateAll, event.id, span.start, span.end, event.title);
-    },
-    [getEditContext, hold, release, updateAll, updatePlannerArray, updateTemplateArray],
-  );
-
   const onCommit = useCallback(
     (state: CommittedState, pointerType: string) => {
-      const intent = commitIntent(state, SNAP_MINUTES);
+      const intent = commitIntent(state, DEFAULT_SNAP_MINUTES);
       if (!intent) {
         // A touch long-press released in place selects the tile, exposing
         // its resize handles.
@@ -534,7 +319,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     range,
     hourHeight,
     dayCount,
-    snapMinutes: SNAP_MINUTES,
+    snapMinutes: DEFAULT_SNAP_MINUTES,
     longPressDelay: CALENDAR_LONG_PRESS_DELAY_MS,
     resolveEvent,
     onCommit,
@@ -553,13 +338,9 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
   // The live drag: the mirror (or create highlight) follows the machine's
   // current hit; the dragged event's own tiles hide.
   const dragging = dragState.phase === "dragging" ? dragState : null;
-  const liveIntent = dragging ? dragIntent(dragging, SNAP_MINUTES) : null;
+  const liveIntent = dragging ? dragIntent(dragging, DEFAULT_SNAP_MINUTES) : null;
   const draggedEvent = dragging?.event ?? null;
-  const mirrorSpan: TimeSpan | null = draggedEvent
-    ? liveIntent && liveIntent.type !== "create"
-      ? liveIntent.span
-      : draggedEvent
-    : null;
+  const mirrorSpan = mirrorSpanFor(draggedEvent, liveIntent);
   const highlightSpan: TimeSpan | null =
     liveIntent?.type === "create" ? liveIntent.span : pendingPlan;
   const mirrorSegments = mirrorSpan
