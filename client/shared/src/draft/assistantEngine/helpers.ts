@@ -34,6 +34,7 @@ export function describeAssistantError(err: unknown): string {
       case "ai_budget_global":
       case "ai_not_configured":
       case "ai_upstream_auth":
+      case "ai_upstream_unavailable":
         return UNAVAILABLE;
       case "ai_disabled":
         return "The assistant is turned off — turn it on under Settings → AI assistant.";

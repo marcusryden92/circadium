@@ -17,7 +17,7 @@ describe("describeAssistantError", () => {
     );
   });
 
-  it.each(["ai_budget_global", "ai_not_configured", "ai_upstream_auth"])(
+  it.each(["ai_budget_global", "ai_not_configured", "ai_upstream_auth", "ai_upstream_unavailable"])(
     "reports %s as unavailable",
     (code) => {
       expect(describeAssistantError(apiError(503, { code }))).toMatch(
