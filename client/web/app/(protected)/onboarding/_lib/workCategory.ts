@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from "uuid";
 import type { Category, CategoryTimeWindow } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
+import { makeCategoryRow } from "@circadium/shared/domain/categoryTree";
 import type { WorkInput } from "./weekTemplates";
 
 // Work hours are modelled as time windows on a "Work" category nested under the
@@ -84,22 +85,22 @@ export function applyWorkCategory(
       c.name.trim().toLowerCase() === PROFESSIONAL_ROLE_NAME.toLowerCase(),
   );
   if (roleIdx === -1) {
-    next.push({
-      id: uuidv4(),
-      name: PROFESSIONAL_ROLE_NAME,
-      icon: null,
-      color: PROFESSIONAL_COLOR,
-      sortOrder: next.length,
-      useTimeWindows: false,
-      isStrict: false,
-      confineToOwnWindows: false,
-      locationId: null,
-      parentId: null,
-      userId,
-      timeSlots: [],
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    });
+    next.push(
+      makeCategoryRow({
+        id: uuidv4(),
+        name: PROFESSIONAL_ROLE_NAME,
+        color: PROFESSIONAL_COLOR,
+        sortOrder: next.length,
+        useTimeWindows: false,
+        isStrict: false,
+        confineToOwnWindows: false,
+        locationId: null,
+        parentId: null,
+        userId,
+        timeSlots: [],
+        nowIso,
+      }),
+    );
     roleIdx = next.length - 1;
   }
   const roleId = next[roleIdx].id;
@@ -111,22 +112,22 @@ export function applyWorkCategory(
   );
   if (workIdx === -1) {
     const workId = uuidv4();
-    next.push({
-      id: workId,
-      name: WORK_NAME,
-      icon: null,
-      color: null,
-      sortOrder: next.filter((c) => c.parentId === roleId).length,
-      useTimeWindows: true,
-      isStrict: false,
-      confineToOwnWindows: false,
-      locationId: work.locationId ?? null,
-      parentId: roleId,
-      userId,
-      timeSlots: buildWorkWindows(work, workId, userId),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    });
+    next.push(
+      makeCategoryRow({
+        id: workId,
+        name: WORK_NAME,
+        color: null,
+        sortOrder: next.filter((c) => c.parentId === roleId).length,
+        useTimeWindows: true,
+        isStrict: false,
+        confineToOwnWindows: false,
+        locationId: work.locationId ?? null,
+        parentId: roleId,
+        userId,
+        timeSlots: buildWorkWindows(work, workId, userId),
+        nowIso,
+      }),
+    );
   } else {
     const workId = next[workIdx].id;
     next[workIdx] = {

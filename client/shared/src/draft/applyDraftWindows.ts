@@ -1,5 +1,6 @@
 import type { Category, CategoryTimeWindow } from "../contracts";
 import type { WeekDayIntegers } from "../contracts";
+import { makeCategoryRow } from "../domain/categoryTree";
 import type {
   DraftCategoryRecord,
   DraftTimeWindow,
@@ -218,22 +219,22 @@ export function applyDraftWindows({
     const parentKey = record.parentId ?? null;
     const sortOrder = (maxSortOrderByParent.get(parentKey) ?? -1) + 1;
     maxSortOrderByParent.set(parentKey, sortOrder);
-    next.push({
-      id: record.id,
-      name: record.name,
-      icon: null,
-      color: record.color,
-      sortOrder,
-      useTimeWindows: record.useTimeWindows,
-      isStrict: record.isStrict,
-      confineToOwnWindows: record.confineToOwnWindows,
-      locationId: record.locationId,
-      parentId: record.parentId,
-      userId,
-      timeSlots: rowsByCategory.get(record.id) ?? [],
-      createdAt: now,
-      updatedAt: now,
-    });
+    next.push(
+      makeCategoryRow({
+        id: record.id,
+        name: record.name,
+        color: record.color,
+        sortOrder,
+        useTimeWindows: record.useTimeWindows,
+        isStrict: record.isStrict,
+        confineToOwnWindows: record.confineToOwnWindows,
+        locationId: record.locationId,
+        parentId: record.parentId,
+        userId,
+        timeSlots: rowsByCategory.get(record.id) ?? [],
+        nowIso: now,
+      }),
+    );
   }
 
   return next;

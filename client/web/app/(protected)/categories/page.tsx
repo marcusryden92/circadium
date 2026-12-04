@@ -30,7 +30,10 @@ import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   buildCategoryTree,
   compareCategoryNames,
+  countRootItemsByCategory,
   getCategoryAndDescendants,
+  makeCategoryRow,
+  nextCategorySortOrder,
 } from "@circadium/shared/domain/categoryTree";
 import type { Category } from "@/types/prisma";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
@@ -101,19 +104,10 @@ export default function CategoriesPage() {
     [categories, effectiveSelectedId],
   );
 
-  const itemCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const category of categories) {
-      const descendantIds = new Set(
-        getCategoryAndDescendants(category.id, categories),
-      );
-      const count = planner.filter(
-        (i) => !i.parentId && i.categoryId && descendantIds.has(i.categoryId),
-      ).length;
-      counts.set(category.id, count);
-    }
-    return counts;
-  }, [categories, planner]);
+  const itemCounts = useMemo(
+    () => countRootItemsByCategory(categories, planner),
+    [categories, planner],
+  );
 
   const subCategories = useMemo(
     () =>
@@ -189,11 +183,11 @@ export default function CategoriesPage() {
   // group) so we don't need a separate moveCategory server action.
   const handleChangeParent = (parentId: string | null) => {
     if (!selected) return;
-    const siblingMax = categories
-      .filter((c) => c.parentId === parentId && c.id !== selected.id)
-      .reduce((max, c) => Math.max(max, c.sortOrder), -1);
     replace(
-      { parentId, sortOrder: siblingMax + 1 },
+      {
+        parentId,
+        sortOrder: nextCategorySortOrder(categories, parentId, selected.id),
+      },
       historyMessages.category.move(selected.name),
     );
   };
@@ -260,14 +254,10 @@ export default function CategoriesPage() {
       if (!categories.some((c) => c.id === target.id)) return false;
     }
 
-    const siblingMax = categories
-      .filter((c) => c.parentId === newParentId && c.id !== sourceId)
-      .reduce((max, c) => Math.max(max, c.sortOrder), -1);
-
     const moved: Category = {
       ...dragged,
       parentId: newParentId,
-      sortOrder: siblingMax + 1,
+      sortOrder: nextCategorySortOrder(categories, newParentId, sourceId),
     };
     dispatch(
       recordHistory({ label: historyMessages.category.move(dragged.name) }),
@@ -300,15 +290,11 @@ export default function CategoriesPage() {
     // the total category count as a reasonable tail position. Either way the
     // sync sends the sortOrder along, so the tree renders in the expected
     // slot without a separate moveCategory round-trip.
-    const siblingMax = categories
-      .filter((c) => c.parentId === parentId)
-      .reduce((max, c) => Math.max(max, c.sortOrder), -1);
-    const created: Category = {
+    const created = makeCategoryRow({
       id,
       name: parentId ? "New category" : "New role",
-      icon: null,
       color: swatch,
-      sortOrder: siblingMax + 1,
+      sortOrder: nextCategorySortOrder(categories, parentId),
       isStrict: false,
       useTimeWindows: false,
       confineToOwnWindows: false,
@@ -316,9 +302,8 @@ export default function CategoriesPage() {
       parentId,
       userId: "",
       timeSlots: [],
-      createdAt: now,
-      updatedAt: now,
-    };
+      nowIso: now,
+    });
     dispatch(
       recordHistory({ label: historyMessages.category.create(!parentId) }),
     );

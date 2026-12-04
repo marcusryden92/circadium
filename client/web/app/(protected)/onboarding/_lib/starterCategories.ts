@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import type { Category } from "@/types/prisma";
+import { makeCategoryRow } from "@circadium/shared/domain/categoryTree";
 
 // Swatch hex values (light-theme). Category.color stores a raw hex string; the
 // theme's category color resolution derives the dark-mode variant at render.
@@ -67,10 +68,9 @@ export function makeRoleCategory(
   sortOrder: number,
   id: string = uuidv4(),
 ): Category {
-  return {
+  return makeCategoryRow({
     id,
     name: selection.name.trim(),
-    icon: null,
     color: selection.color,
     sortOrder,
     useTimeWindows: false,
@@ -80,9 +80,8 @@ export function makeRoleCategory(
     parentId: null,
     userId,
     timeSlots: [],
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
+    nowIso,
+  });
 }
 
 // Builds Category rows for the picked roles.

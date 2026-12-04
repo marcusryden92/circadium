@@ -39,6 +39,7 @@ import {
 } from "@circadium/shared/domain/precedence/describeCycle";
 import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
 import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueLookups";
+import { nextDenseSortOrder } from "@circadium/shared/domain/categoryTree";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { QueueRail } from "./_components/QueueRail";
 import { QueueMemberList } from "./_components/QueueMemberList";
@@ -174,11 +175,10 @@ export default function QueuesPage() {
   const handleCreate = () => {
     const id = uuidv4();
     const now = new Date().toISOString();
-    const maxOrder = queues.reduce((max, q) => Math.max(max, q.sortOrder), -1);
     const created: Queue = {
       id,
       title: "New queue",
-      sortOrder: maxOrder + 1,
+      sortOrder: nextDenseSortOrder(queues),
       color: null,
       categoryId: null,
       userId,

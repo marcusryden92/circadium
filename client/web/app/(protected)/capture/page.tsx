@@ -41,18 +41,17 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { demoteRootIntoGoal } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
-import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
+import {
+  buildCaptureJot,
+  DEFAULT_ITEM_DURATION_MINUTES,
+} from "@circadium/shared/domain/plannerFactory";
 import { isUnprocessed } from "@circadium/shared/domain/plannerStatus";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { ageLabel } from "@/utils/timeFormatting";
 import type { Planner, Category } from "@/types/prisma";
 import { CategoryPicker } from "./_components/CategoryPicker";
 import { useCaptureKeyboard } from "./_hooks/useCaptureKeyboard";
-import {
-  DEFAULT_DRAFT_DURATION_MIN,
-  TYPE_OPTIONS,
-  type TriageType,
-} from "./_constants";
+import { TYPE_OPTIONS, type TriageType } from "./_constants";
 import {
   page,
   spacer,
@@ -166,7 +165,7 @@ export default function CapturePage() {
   };
   const [draft, setDraft] = useState<Draft>({
     type: "task",
-    duration: DEFAULT_DRAFT_DURATION_MIN,
+    duration: DEFAULT_ITEM_DURATION_MINUTES,
     deadline: "",
     starts: "",
     categoryId: "",
@@ -195,7 +194,9 @@ export default function CapturePage() {
             ? "goal"
             : "task",
       duration:
-        selected.duration > 0 ? selected.duration : DEFAULT_DRAFT_DURATION_MIN,
+        selected.duration > 0
+          ? selected.duration
+          : DEFAULT_ITEM_DURATION_MINUTES,
       deadline: selected.deadline ? selected.deadline.slice(0, 10) : "",
       starts: selected.starts ? selected.starts.slice(0, 16) : "",
       categoryId: selected.categoryId ?? "",
@@ -237,38 +238,12 @@ export default function CapturePage() {
       const t = jot.trim();
       if (!t) return;
       const now = new Date().toISOString();
-      const newItem: Planner = {
+      const newItem = buildCaptureJot({
         id: uuidv4(),
         title: t,
-        parentId: null,
-        plannerType: "task",
-        // Ready by default; the untriaged flag, not readiness, keeps it a draft.
-        isReady: true,
-        isTriaged: false,
-        duration: 0,
-        deadline: null,
-        starts: null,
-        recurrence: null,
-        recurrenceExceptions: null,
-        splitting: null,
-        completedSegments: null,
-        maxMinutesPerDay: null,
-        earliestStartDate: null,
-        allowedTimes: null,
-        linkedItemId: null,
-        notes: null,
-        sortOrder: 0,
-        completedStartTime: null,
-        completedEndTime: null,
-        priority: PRIORITY_DEFAULT,
         userId,
-        color: null,
-        locationId: null,
-        useParentLocation: false,
-        categoryId: null,
-        createdAt: now,
-        updatedAt: now,
-      };
+        nowIso: now,
+      });
       updatePlannerArray(
         (prev: Planner[]) => [...prev, newItem],
         historyMessages.capture.jot(newItem.title),

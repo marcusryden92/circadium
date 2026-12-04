@@ -43,6 +43,7 @@ import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   buildCategoryTree,
+  countRootItemsByCategory,
   getCategoryAndDescendants,
 } from "@circadium/shared/domain/categoryTree";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
@@ -248,18 +249,10 @@ export default function LibraryPage() {
     return map;
   }, [categories]);
 
-  const categoryCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const cat of categories) {
-      const descendantIds = getCategoryAndDescendants(cat.id, categories);
-      const set = new Set(descendantIds);
-      const count = rootItems.filter(
-        (i) => i.categoryId && set.has(i.categoryId),
-      ).length;
-      counts.set(cat.id, count);
-    }
-    return counts;
-  }, [categories, rootItems]);
+  const categoryCounts = useMemo(
+    () => countRootItemsByCategory(categories, rootItems),
+    [categories, rootItems],
+  );
 
   const smartViewCounts = useMemo(() => {
     const counts: Record<SmartView, number> = {

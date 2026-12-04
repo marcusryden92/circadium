@@ -3,9 +3,10 @@ import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
 import { defaultReadyForType } from "@circadium/shared/domain/plannerReadiness";
 import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import {
-  DEFAULT_DRAFT_DURATION_MIN,
-  type TriageType,
-} from "@/app/(protected)/capture/_constants";
+  DEFAULT_ITEM_DURATION_MINUTES,
+  newPlannerRow,
+} from "@circadium/shared/domain/plannerFactory";
+import type { TriageType } from "@/app/(protected)/capture/_constants";
 
 export type DumpItem = {
   // Minted at jot time and reused as the Planner row id — the idempotency key
@@ -18,7 +19,7 @@ export type DumpItem = {
 // A rough default duration by type. Goals hold subtasks and carry no duration
 // of their own; tasks and plans get a placeholder the AI step refines.
 export function durationForType(type: TriageType): number {
-  return type === "goal" ? 0 : DEFAULT_DRAFT_DURATION_MIN;
+  return type === "goal" ? 0 : DEFAULT_ITEM_DURATION_MINUTES;
 }
 
 // Builds a triaged Planner row from a brain-dump jot. Deadlines, start times,
@@ -31,7 +32,7 @@ export function buildBrainDumpRow(
   userId: string,
   nowIso: string,
 ): Planner {
-  return {
+  return newPlannerRow({
     id: item.id,
     title: item.title.trim(),
     parentId: null,
@@ -39,29 +40,13 @@ export function buildBrainDumpRow(
     isReady: defaultReadyForType(item.type),
     isTriaged: true,
     duration: durationForType(item.type),
-    deadline: null,
-    starts: null,
-    recurrence: null,
-    recurrenceExceptions: null,
-    splitting: null,
-    completedSegments: null,
-    maxMinutesPerDay: null,
-    earliestStartDate: null,
-    allowedTimes: null,
-    linkedItemId: null,
-    notes: null,
     sortOrder: 0,
-    completedStartTime: null,
-    completedEndTime: null,
     priority: PRIORITY_DEFAULT,
     userId,
     color: null,
-    locationId: null,
     useParentLocation: false,
-    categoryId: null,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
+    nowIso,
+  });
 }
 
 // A snapshot of what this flow last committed for a dump id — the guard that

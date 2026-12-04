@@ -3,6 +3,10 @@ import { v4 as uuidv4 } from "uuid";
 import { calendarColors } from "./calendarColors";
 import { plannerIsCompleted } from "./plannerCompletion";
 import { historyMessages } from "./historyMessages";
+import {
+  MIN_ITEM_DURATION_MINUTES,
+  newPlannerRow,
+} from "./plannerFactory";
 
 import {
   appendKey,
@@ -39,37 +43,24 @@ export function addSubtask({
     const rootId = getRootParentId(planner, task.id);
     const rootItem = rootId ? planner.find((p) => p.id === rootId) : undefined;
 
-    const newTask: Planner = {
-      title: taskTitle,
+    const newTask = newPlannerRow({
       id: newId,
+      title: taskTitle,
       parentId: task.id || null,
       plannerType: PlannerType.goal,
       isReady: rootItem?.isReady ?? false,
       isTriaged: true,
-      duration: taskDuration < 15 ? 15 : taskDuration,
-      deadline: null,
-      starts: null,
-      recurrence: null,
-      recurrenceExceptions: null,
-      splitting: null,
-      completedSegments: null,
-      maxMinutesPerDay: null,
-      earliestStartDate: null,
-      allowedTimes: null,
-      linkedItemId: null,
-      notes: null,
+      duration:
+        taskDuration < MIN_ITEM_DURATION_MINUTES
+          ? MIN_ITEM_DURATION_MINUTES
+          : taskDuration,
       sortOrder: appendKey(getSubtasksById(planner, task.id)),
-      completedStartTime: null,
-      completedEndTime: null,
       priority: Number(task.priority),
-      color: (task?.color) || calendarColors[0],
       userId,
-      locationId: null,
+      color: (task?.color) || calendarColors[0],
       useParentLocation: true,
-      categoryId: null,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
+      nowIso: now.toISOString(),
+    });
 
     // A task that gains a child stops scheduling as its own block — retype
     // the parent to goal so the subtree behaves like one.

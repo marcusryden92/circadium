@@ -1,5 +1,6 @@
 import {
   buildRoleCategories,
+  makeRoleCategory,
   reconcileRoleCategories,
   prefillRoleSelections,
   type RoleSelection,
@@ -76,6 +77,33 @@ describe("buildRoleCategories", () => {
       NOW,
     );
     expect(category.name).toBe("Reading");
+  });
+
+  it("builds the exact role row", () => {
+    expect(
+      makeRoleCategory(
+        { key: "custom:reading", name: "  Reading  ", color: "#6366f1" },
+        USER_ID,
+        NOW,
+        3,
+        "role-1",
+      ),
+    ).toStrictEqual({
+      id: "role-1",
+      name: "Reading",
+      icon: null,
+      color: "#6366f1",
+      sortOrder: 3,
+      useTimeWindows: false,
+      isStrict: false,
+      confineToOwnWindows: false,
+      locationId: null,
+      parentId: null,
+      userId: USER_ID,
+      timeSlots: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
   });
 });
 
@@ -256,6 +284,63 @@ describe("applyWorkCategory", () => {
       expect.objectContaining({ day: 2, startTime: "00:00", endTime: "06:00" }),
     ]);
   });
+
+  it("builds the exact Professional and Work rows", () => {
+    const prev = buildRoles(
+      [{ key: "self", name: "Self", color: "#22c55e" }],
+      USER_ID,
+      NOW,
+    );
+    const next = applyWorkCategory(
+      prev,
+      { ...work, days: [1] },
+      USER_ID,
+      NOW,
+    );
+    const [, professional, workCat] = next;
+    expect(professional).toStrictEqual({
+      id: professional.id,
+      name: "Professional",
+      icon: null,
+      color: "#3b82f6",
+      sortOrder: 1,
+      useTimeWindows: false,
+      isStrict: false,
+      confineToOwnWindows: false,
+      locationId: null,
+      parentId: null,
+      userId: USER_ID,
+      timeSlots: [],
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(workCat).toStrictEqual({
+      id: workCat.id,
+      name: "Work",
+      icon: null,
+      color: null,
+      sortOrder: 0,
+      useTimeWindows: true,
+      isStrict: false,
+      confineToOwnWindows: false,
+      locationId: "loc-work",
+      parentId: professional.id,
+      userId: USER_ID,
+      timeSlots: [
+        {
+          id: workCat.timeSlots[0].id,
+          day: 1,
+          startTime: "09:00",
+          endTime: "17:00",
+          recurrenceExceptions: null,
+          categoryId: workCat.id,
+          userId: USER_ID,
+        },
+      ],
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+  });
 });
 
 describe("clearWorkCategoryWindows", () => {
@@ -368,6 +453,42 @@ describe("buildBrainDumpRow", () => {
     expect(
       buildBrainDumpRow({ ...base, type: "goal" }, USER_ID, NOW).duration,
     ).toBe(0);
+  });
+
+  it("builds the exact triaged row", () => {
+    expect(
+      buildBrainDumpRow({ ...base, type: "plan" }, USER_ID, NOW),
+    ).toStrictEqual({
+      id: "row-1",
+      title: "Write book",
+      parentId: null,
+      plannerType: "plan",
+      isReady: true,
+      isTriaged: true,
+      duration: 30,
+      deadline: null,
+      starts: null,
+      recurrence: null,
+      recurrenceExceptions: null,
+      splitting: null,
+      completedSegments: null,
+      maxMinutesPerDay: null,
+      earliestStartDate: null,
+      allowedTimes: null,
+      linkedItemId: null,
+      notes: null,
+      sortOrder: 0,
+      completedStartTime: null,
+      completedEndTime: null,
+      priority: 4,
+      userId: USER_ID,
+      color: null,
+      locationId: null,
+      useParentLocation: false,
+      categoryId: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
   });
 });
 

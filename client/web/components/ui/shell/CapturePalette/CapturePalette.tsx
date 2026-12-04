@@ -19,7 +19,7 @@ import {
 } from "@/context/CalendarProvider";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
+import { buildCaptureJot } from "@circadium/shared/domain/plannerFactory";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import type { Planner } from "@/types/prisma";
@@ -51,38 +51,12 @@ export function CapturePalette() {
     const t = value.trim();
     if (!t) return false;
     const now = new Date().toISOString();
-    const newItem: Planner = {
+    const newItem = buildCaptureJot({
       id: uuidv4(),
       title: t,
-      parentId: null,
-      plannerType: "task",
-      // Ready by default; the untriaged flag, not readiness, keeps it a draft.
-      isReady: true,
-      isTriaged: false,
-      duration: 0,
-      deadline: null,
-      starts: null,
-      recurrence: null,
-      recurrenceExceptions: null,
-      splitting: null,
-      completedSegments: null,
-      maxMinutesPerDay: null,
-      earliestStartDate: null,
-      allowedTimes: null,
-      linkedItemId: null,
-      notes: null,
-      sortOrder: 0,
-      completedStartTime: null,
-      completedEndTime: null,
-      priority: PRIORITY_DEFAULT,
       userId,
-      color: null,
-      locationId: null,
-      useParentLocation: false,
-      categoryId: null,
-      createdAt: now,
-      updatedAt: now,
-    };
+      nowIso: now,
+    });
     updatePlannerArray(
       (prev: Planner[]) => [...prev, newItem],
       historyMessages.capture.jot(newItem.title),
