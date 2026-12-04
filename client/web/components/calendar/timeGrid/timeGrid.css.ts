@@ -1,4 +1,4 @@
-import { globalStyle, style } from "@vanilla-extract/css";
+import { createVar, fallbackVar, globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { themeTransition } from "@/lib/theme/transitions";
 
@@ -28,12 +28,17 @@ export const scroller = style({
   },
 });
 
+// The sticky header must be opaque because the body scrolls under it, so it
+// paints the surface its host sits on: paper by default (the WeekStructure
+// modal); a host on another surface sets this var.
+export const headerSurfaceVar = createVar();
+
 export const headerRow = style({
   position: "sticky",
   top: 0,
   zIndex: 6,
   display: "flex",
-  background: vars.paper,
+  background: fallbackVar(headerSurfaceVar, vars.paper),
   borderBottom: `1px solid ${vars.rule}`,
 });
 

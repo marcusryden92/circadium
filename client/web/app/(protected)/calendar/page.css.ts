@@ -2,6 +2,7 @@
 import { vars } from "@/lib/theme/tokens.css";
 import { space, media, radii, zIndex } from "@/lib/theme/scales";
 import { glass } from "@/lib/theme/recipes.css";
+import { headerSurfaceVar } from "@/components/calendar/timeGrid/timeGrid.css";
 import { display, text, fieldLabel } from "@/lib/theme/typography.css";
 import {
   themeTransition,
@@ -320,6 +321,11 @@ export const mainGrid = style({
 export const calendarCard = style([
   glass({ fill: "regular", radius: "none", shadow: "none", blur: "none" }),
   {
+    // The card sits on the content surface, not paper; the sticky header
+    // follows it so it doesn't read as a darker band.
+    vars: {
+      [headerSurfaceVar]: vars.surface.content,
+    },
     display: "flex",
     flexDirection: "column",
     position: "relative",
