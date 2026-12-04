@@ -7,6 +7,7 @@ import {
   undoCalendarState,
   redoCalendarState,
 } from "@circadium/shared/state/thunks/calendarThunks";
+import { isEditableTarget } from "@/utils/isEditableTarget";
 
 // The global keyboard shortcut for undo/redo over the source arrays. The
 // buttons (UndoRedoControls) dispatch the same thunks off the store.
@@ -44,13 +45,7 @@ export function useCalendarUndoRedoShortcut(
       const isUndo = key === "z" && !e.shiftKey;
       const isRedo = (key === "z" && e.shiftKey) || key === "y";
       if (!isUndo && !isRedo) return;
-      const target = e.target instanceof HTMLElement ? e.target : null;
-      if (
-        target &&
-        (target.closest("input, textarea, select") || target.isContentEditable)
-      ) {
-        return;
-      }
+      if (isEditableTarget(e.target)) return;
       if (!isCalendarLoadedRef.current) return;
       if (isUndo && canUndoRef.current) {
         e.preventDefault();

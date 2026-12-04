@@ -1,0 +1,1 @@
+export { TriageCard } from "./TriageCard";
