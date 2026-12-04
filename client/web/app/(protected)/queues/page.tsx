@@ -16,6 +16,7 @@ import {
   type ComboboxOption,
 } from "@/components/ui";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { space } from "@/lib/theme";
 import {
   useCalendarUserId,
   useCalendarActions,
@@ -28,6 +29,7 @@ import {
   useDependencies,
 } from "@/hooks/useCalendarData";
 import type { Queue } from "@/types/prisma";
+import { categoryOptions } from "@/utils/categoryUtils";
 import {
   addQueueMember,
   removeQueueMember,
@@ -103,11 +105,14 @@ export default function QueuesPage() {
     () => new Map(categories.map((c) => [c.id, c])),
     [categories],
   );
-  const categoryOptions = useMemo<ComboboxOption<string | null>[]>(
-    () => [
-      { value: null, label: "None" },
-      ...categories.map((c) => ({ value: c.id, label: c.name })),
-    ],
+  const categoryComboOptions = useMemo<ComboboxOption<string | null>[]>(
+    () =>
+      categoryOptions(categories).map((c) => ({
+        value: c.id,
+        label: (
+          <span style={{ paddingLeft: c.depth * space["3"] }}>{c.name}</span>
+        ),
+      })),
     [categories],
   );
 
@@ -350,10 +355,10 @@ export default function QueuesPage() {
                   <span className={headerControlLabel}>Category</span>
                   <Combobox
                     value={selected.categoryId}
-                    options={categoryOptions}
+                    options={categoryComboOptions}
                     onChange={handleChangeCategory}
                     ariaLabel="Queue category"
-                    placeholder="None"
+                    placeholder="No category"
                     maxWidth={180}
                   />
                   <Button

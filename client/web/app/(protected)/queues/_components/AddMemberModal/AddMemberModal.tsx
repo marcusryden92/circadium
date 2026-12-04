@@ -1,14 +1,9 @@
 "use client";
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
 import { srOnly } from "@/components/ui/srOnly";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
@@ -17,7 +12,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { formatDurationCompact } from "@/utils/timeFormatting";
-import { matchScore } from "@/utils/matchScore";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
 import { wouldCreateCycleAddingQueueMember } from "@circadium/shared/domain/precedence/findCycle";
 import {
   overlay,
@@ -55,18 +50,6 @@ export function AddMemberModal({
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  useEffect(() => {
-    if (open) return;
-    setQuery("");
-    setActiveIndex(0);
-  }, [open]);
-  useFocusOnOpen(open, inputRef);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
 
   const candidates = useMemo(() => {
     const inAnyQueue = new Set(
@@ -94,12 +77,12 @@ export function AddMemberModal({
         .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
         .slice(0, 30);
     }
-    return base
-      .map((p) => ({ p, score: matchScore(p.title ?? "", q) }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 30)
-      .map(({ p }) => p);
+    return rankByMatch(
+      base,
+      q,
+      (p, needle) => matchScore(p.title ?? "", needle),
+      30,
+    );
   }, [planner, queues, dependencies, queue.id, query]);
 
   const pick = (plannerId: string) => {
@@ -107,22 +90,18 @@ export function AddMemberModal({
     onClose();
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (candidates.length === 0) return;
-      setActiveIndex((i) => (i + 1) % candidates.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (candidates.length === 0) return;
-      setActiveIndex((i) => (i - 1 + candidates.length) % candidates.length);
-    } else if (e.key === "Enter") {
-      const target = candidates[activeIndex];
-      if (!target) return;
-      e.preventDefault();
-      pick(target.id);
-    }
-  };
+  const { activeIndex, setActiveIndex, onKeyDown, containerRef } =
+    useListKeyboardNav(candidates, (p) => pick(p.id), {
+      wrap: true,
+      initialIndex: 0,
+    });
+
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    setActiveIndex(0);
+  }, [open, setActiveIndex]);
+  useFocusOnOpen(open, inputRef);
 
   const content = (
     <>
@@ -143,7 +122,7 @@ export function AddMemberModal({
         />
       </div>
 
-      <div className={scrollArea}>
+      <div className={scrollArea} ref={containerRef}>
         {candidates.length === 0 ? (
           <div className={emptyState}>
             {query.trim()
@@ -155,6 +134,7 @@ export function AddMemberModal({
             <button
               key={p.id}
               type="button"
+              data-knav-index={idx}
               className={`${item} ${idx === activeIndex ? itemActive : ""}`}
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => pick(p.id)}

@@ -15,6 +15,7 @@ import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,
 } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { joinQuoted } from "@/utils/joinList";
 import { useItem } from "../ItemContext";
@@ -40,16 +41,7 @@ export function NestIntoGoalCard() {
     item.parentId == null && item.isTriaged && item.plannerType !== "plan";
 
   const targetGoals = useMemo(
-    () =>
-      planner
-        .filter(
-          (p) =>
-            p.parentId == null &&
-            p.isTriaged &&
-            p.plannerType === "goal" &&
-            p.id !== item.id,
-        )
-        .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
+    () => demoteTargetGoals(planner, new Set([item.id])),
     [planner, item.id],
   );
 

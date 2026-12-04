@@ -75,6 +75,18 @@ export const optionActive = style({
   },
 });
 
+// A completed goal is still a valid target; the dim only signals its state.
+export const optionCompleted = style({
+  opacity: 0.6,
+});
+
+export const optionCompletedTag = style({
+  flexShrink: 0,
+  fontSize: 11,
+  fontWeight: 500,
+  color: vars.muted,
+});
+
 export const optionIcon = style({
   display: "inline-flex",
   alignItems: "center",

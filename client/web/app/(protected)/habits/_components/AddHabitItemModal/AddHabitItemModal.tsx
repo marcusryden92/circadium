@@ -8,6 +8,7 @@ import { useDispatch } from "react-redux";
 import { Caption, Input, TypeBadge } from "@/components/ui";
 import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { addHabitItem } from "@/lib/api/habits";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
 import { upsertHabitItem } from "@circadium/shared/state/slices/habitsSlice";
 import type { AppDispatch } from "@circadium/shared/state/store";
 import type { Habit, HabitItem, Planner } from "@/types/prisma";
@@ -56,11 +57,16 @@ export function AddHabitItemModal({
         parsePlanRecurrence(p.recurrence) !== null &&
         !tracked.has(p.id),
     );
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     return {
-      eligible: trackable
-        .filter((p) => q.length === 0 || p.title.toLowerCase().includes(q))
-        .slice(0, 40),
+      eligible: q
+        ? rankByMatch(
+            trackable,
+            q,
+            (p, needle) => matchScore(p.title, needle),
+            40,
+          )
+        : trackable.slice(0, 40),
       anyTrackable: trackable.length > 0,
     };
   }, [habit, habitItems, planners, query]);

@@ -7,7 +7,7 @@ import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import type { Category } from "@/types/prisma";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { parseRecurrenceExceptions } from "@circadium/shared/domain/planRecurrence";
-import { buildIndentedCategoryList } from "@/utils/categoryUtils";
+import { categoryOptions } from "@/utils/categoryUtils";
 import { WindowsMiniGrid } from "../WindowsMiniGrid";
 import { CategoryExceptionsModal } from "../CategoryExceptionsModal";
 import { useInlineEdit } from "./useInlineEdit";
@@ -153,25 +153,27 @@ export function CategoryEditor({
         ? "categories"
         : "sub-categories";
 
-  const parentOptions = [
-    { value: null as string | null, label: <Caption>Top-level</Caption> },
-    ...buildIndentedCategoryList(categories)
-      .filter((c) => c.id !== category.id && c.parentId !== category.id)
-      .map((c) => ({
-        value: c.id,
-        label: (
-          <span className={inlineRow} style={{ paddingLeft: c.depth * 12 }}>
-            {c.color && (
-              <span
-                className={parentOptionDot}
-                style={{ background: c.color }}
-              />
-            )}
-            <span>{c.name}</span>
-          </span>
-        ),
-      })),
-  ];
+  const parentOptions = categoryOptions(categories, {
+    noneLabel: "Top-level",
+    filter: (c) => c.id !== category.id && c.parentId !== category.id,
+  }).map((c) =>
+    c.id === null
+      ? { value: null as string | null, label: <Caption>{c.name}</Caption> }
+      : {
+          value: c.id,
+          label: (
+            <span className={inlineRow} style={{ paddingLeft: c.depth * 12 }}>
+              {c.color && (
+                <span
+                  className={parentOptionDot}
+                  style={{ background: c.color }}
+                />
+              )}
+              <span>{c.name}</span>
+            </span>
+          ),
+        },
+  );
 
   const locationOptions = [
     { value: null as string | null, label: <Caption>No default</Caption> },

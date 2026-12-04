@@ -73,6 +73,7 @@ import {
   buildDemoteLossManifest,
   demoteRootIntoGoal,
 } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
 import { GoalPickerList } from "@/components/GoalPickerList";
@@ -288,7 +289,7 @@ export default function LibraryPage() {
     }
 
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       result = result.filter((i) => i.title.toLowerCase().includes(q));
     }
 
@@ -376,16 +377,7 @@ export default function LibraryPage() {
   );
 
   const nestTargets = useMemo(
-    () =>
-      rootItems
-        .filter(
-          (i) =>
-            i.plannerType === "goal" &&
-            i.isTriaged &&
-            !plannerCompletedEnd(i) &&
-            !selectedIds.has(i.id),
-        )
-        .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
+    () => demoteTargetGoals(rootItems, selectedIds),
     [rootItems, selectedIds],
   );
 

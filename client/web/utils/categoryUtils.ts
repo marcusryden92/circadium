@@ -59,3 +59,36 @@ export function buildIndentedCategoryList(
 
   return result;
 }
+
+export type CategoryOptionRow = {
+  // null is the "none" row.
+  id: string | null;
+  name: string;
+  color: string | null;
+  depth: number;
+};
+
+// The data rows of a category picker: a leading "none" row, then every
+// category in tree order with its depth. Presentation (swatch, indent unit)
+// stays with each picker. `filter` drops categories from the list, for
+// pickers that exclude some (a category's own parent picker).
+export function categoryOptions(
+  categories: Category[],
+  {
+    noneLabel = "No category",
+    filter,
+  }: {
+    noneLabel?: string;
+    filter?: (category: IndentedCategory) => boolean;
+  } = {},
+): CategoryOptionRow[] {
+  const rows = buildIndentedCategoryList(categories)
+    .filter((c) => !filter || filter(c))
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      color: c.color ?? null,
+      depth: c.depth,
+    }));
+  return [{ id: null, name: noneLabel, color: null, depth: 0 }, ...rows];
+}

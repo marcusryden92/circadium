@@ -30,7 +30,7 @@ import {
 } from "@/hooks/useCalendarData";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { matchScore } from "@/utils/matchScore";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { Planner, Category, Location } from "@/types/prisma";
 import { Input, Kbd } from "@/components/ui";
@@ -112,65 +112,63 @@ export function SearchPalette() {
     const q = query.trim();
 
     const itemResults: SearchResult[] = q
-      ? planner
-          .map((p) => ({ p, score: matchScore(p.title ?? "", q) }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ p }) => {
-            // Sub-items open in their goal's subtasks view with the edit
-            // drawer focused, matching the calendar popover's deep link.
-            const rootId = p.parentId ? getRootParentId(planner, p.id) : null;
-            return {
-              kind: "item" as const,
-              id: p.id,
-              title: p.title || "Untitled",
-              sub: plannerSub(p),
-              icon: PLANNER_ICONS[p.plannerType] ?? CheckSquare,
-              href:
-                rootId && rootId !== p.id
-                  ? `/items/${rootId}/subtasks?focus=${p.id}`
-                  : `/items/${p.id}`,
-            };
-          })
+      ? rankByMatch(
+          planner,
+          q,
+          (p, needle) => matchScore(p.title ?? "", needle),
+          MAX_PER_GROUP,
+        ).map((p) => {
+          // Sub-items open in their goal's subtasks view with the edit
+          // drawer focused, matching the calendar popover's deep link.
+          const rootId = p.parentId ? getRootParentId(planner, p.id) : null;
+          return {
+            kind: "item" as const,
+            id: p.id,
+            title: p.title || "Untitled",
+            sub: plannerSub(p),
+            icon: PLANNER_ICONS[p.plannerType] ?? CheckSquare,
+            href:
+              rootId && rootId !== p.id
+                ? `/items/${rootId}/subtasks?focus=${p.id}`
+                : `/items/${p.id}`,
+          };
+        })
       : [];
 
     const categoryResults: SearchResult[] = q
-      ? categories
-          .map((c: Category) => ({ c, score: matchScore(c.name ?? "", q) }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ c }) => ({
-            kind: "category" as const,
-            id: c.id,
-            title: c.name,
-            sub: "Category",
-            icon: Layers,
-            href: `/categories`,
-          }))
+      ? rankByMatch(
+          categories,
+          q,
+          (c: Category, needle) => matchScore(c.name ?? "", needle),
+          MAX_PER_GROUP,
+        ).map((c) => ({
+          kind: "category" as const,
+          id: c.id,
+          title: c.name,
+          sub: "Category",
+          icon: Layers,
+          href: `/categories`,
+        }))
       : [];
 
     const locationResults: SearchResult[] = q
-      ? locations
-          .map((l) => ({
-            l,
-            score: Math.max(
-              matchScore(l.name ?? "", q),
-              matchScore(l.address ?? "", q) * 0.7,
+      ? rankByMatch(
+          locations,
+          q,
+          (l, needle) =>
+            Math.max(
+              matchScore(l.name ?? "", needle),
+              matchScore(l.address ?? "", needle) * 0.7,
             ),
-          }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ l }) => ({
-            kind: "location" as const,
-            id: l.id,
-            title: l.name,
-            sub: l.address || "",
-            icon: MapPin,
-            href: `/locations`,
-          }))
+          MAX_PER_GROUP,
+        ).map((l) => ({
+          kind: "location" as const,
+          id: l.id,
+          title: l.name,
+          sub: l.address || "",
+          icon: MapPin,
+          href: `/locations`,
+        }))
       : [];
 
     const grouped: { label: string; results: SearchResult[] }[] = [];

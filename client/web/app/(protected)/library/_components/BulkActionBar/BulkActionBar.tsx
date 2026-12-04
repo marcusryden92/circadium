@@ -14,7 +14,7 @@ import { CategoryDot } from "@/components/ui";
 import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
-import { buildIndentedCategoryList } from "@/utils/categoryUtils";
+import { categoryOptions } from "@/utils/categoryUtils";
 import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import type { Category } from "@/types/prisma";
 import {
@@ -68,10 +68,7 @@ export function BulkActionBar({
   // hidden anyway.
   useShellOverlay(true);
 
-  const flatCategories = useMemo(
-    () => buildIndentedCategoryList(categories),
-    [categories],
-  );
+  const categoryRows = useMemo(() => categoryOptions(categories), [categories]);
 
   const menuProps = (key: MenuKey) => ({
     open: openMenu === key,
@@ -108,33 +105,41 @@ export function BulkActionBar({
             {...contentProps}
           >
             <div className={menu}>
-              <button
-                type="button"
-                className={`${menuItem} ${menuItemMuted}`}
-                onClick={() => {
-                  onAssignCategory(null);
-                  setOpenMenu(null);
-                }}
-              >
-                No category
-              </button>
-              {flatCategories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  className={menuItem}
-                  style={{ paddingLeft: 8 + category.depth * 14 }}
-                  onClick={() => {
-                    onAssignCategory(category.id);
-                    setOpenMenu(null);
-                  }}
-                >
-                  {category.color && (
-                    <CategoryDot color={category.color} size={8} glow={false} />
-                  )}
-                  {category.name}
-                </button>
-              ))}
+              {categoryRows.map((category) =>
+                category.id === null ? (
+                  <button
+                    key="none"
+                    type="button"
+                    className={`${menuItem} ${menuItemMuted}`}
+                    onClick={() => {
+                      onAssignCategory(null);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    {category.name}
+                  </button>
+                ) : (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={menuItem}
+                    style={{ paddingLeft: 8 + category.depth * 14 }}
+                    onClick={() => {
+                      onAssignCategory(category.id);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    {category.color && (
+                      <CategoryDot
+                        color={category.color}
+                        size={8}
+                        glow={false}
+                      />
+                    )}
+                    {category.name}
+                  </button>
+                ),
+              )}
             </div>
           </Popover.Content>
         </Popover.Portal>

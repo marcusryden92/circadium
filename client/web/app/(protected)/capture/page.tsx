@@ -41,6 +41,7 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { demoteRootIntoGoal } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import {
   buildCaptureJot,
   DEFAULT_ITEM_DURATION_MINUTES,
@@ -205,16 +206,7 @@ export default function CapturePage() {
 
   // Triaged top-level goals the current item can be nested under.
   const targetGoals = useMemo(
-    () =>
-      planner
-        .filter(
-          (p) =>
-            p.parentId == null &&
-            p.isTriaged &&
-            p.plannerType === "goal" &&
-            p.id !== selectedId,
-        )
-        .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
+    () => demoteTargetGoals(planner, new Set(selectedId ? [selectedId] : [])),
     [planner, selectedId],
   );
 
@@ -388,7 +380,8 @@ export default function CapturePage() {
   }, [categories, draft.categoryId]);
 
   const nestTargetTitle = nestTargetId
-    ? targetGoals.find((g) => g.id === nestTargetId)?.title || "Untitled"
+    ? targetGoals.find((t) => t.goal.id === nestTargetId)?.goal.title ||
+      "Untitled"
     : null;
 
   const breadcrumbEl = selected ? (

@@ -13,7 +13,7 @@ import { ChevronDown } from "lucide-react";
 import { CategoryDot } from "@/components/ui";
 import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
 import useClickOutside from "@/hooks/useClickOutside";
-import { buildIndentedCategoryList } from "@/utils/categoryUtils";
+import { categoryOptions } from "@/utils/categoryUtils";
 import type { Category } from "@/types/prisma";
 import {
   categoryTrigger,
@@ -34,13 +34,6 @@ type CategoryOption = {
   depth: number;
 };
 
-const NO_CATEGORY: CategoryOption = {
-  id: "",
-  name: "No category",
-  color: null,
-  depth: 0,
-};
-
 export function CategoryPicker({
   categories,
   value,
@@ -57,15 +50,8 @@ export function CategoryPicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const options: CategoryOption[] = useMemo(
-    () => [
-      NO_CATEGORY,
-      ...buildIndentedCategoryList(categories).map((c) => ({
-        id: c.id,
-        name: c.name,
-        color: c.color,
-        depth: c.depth,
-      })),
-    ],
+    () =>
+      categoryOptions(categories).map((c) => ({ ...c, id: c.id ?? "" })),
     [categories],
   );
 
