@@ -1,30 +1,23 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  Bike,
-  Car,
-  Footprints,
-  RefreshCw,
-  Train,
-  type LucideIcon,
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { refreshAllTravelTimes } from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
   setAllTravelTimes,
-  setDefaultTransportMode,
   setEnableTravelEvents,
   setWeekStartDay,
 } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
-import type { TransportMode } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
+import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
+import { TRANSPORT_MODES } from "@/utils/locations/transportModes";
 import { Button, ConfirmModal, SegmentedControl } from "@/components/ui";
 import { StatusLine } from "../StatusLine";
 import {
@@ -47,13 +40,6 @@ import {
   footerRow,
 } from "../../page.css";
 
-const MODES: { value: TransportMode; label: string; Icon: LucideIcon }[] = [
-  { value: "DRIVING", label: "Driving", Icon: Car },
-  { value: "TRANSIT", label: "Transit", Icon: Train },
-  { value: "BICYCLING", label: "Cycling", Icon: Bike },
-  { value: "WALKING", label: "Walking", Icon: Footprints },
-];
-
 type WeekStartKey = "1" | "6" | "0";
 
 const WEEK_START_OPTIONS: { key: WeekStartKey; label: string }[] = [
@@ -64,9 +50,12 @@ const WEEK_START_OPTIONS: { key: WeekStartKey; label: string }[] = [
 
 export function SchedulingSection() {
   const dispatch = useDispatch<AppDispatch>();
-  const transportMode = useSelector(
-    (state: RootState) => state.schedulingSettings.defaultTransportMode,
-  );
+  const {
+    transportMode,
+    changeTransportMode,
+    status: transportStatus,
+    isPending: transportPending,
+  } = useTransportModeSetting({ successMessage: "Transport mode updated." });
   const enableTravelEvents = useSelector(
     (state: RootState) => state.schedulingSettings.enableTravelEvents,
   );
@@ -76,26 +65,6 @@ export function SchedulingSection() {
   const weekStartDay = useWeekStartDay();
   const locations = useLocations();
   const { markSynced } = useCalendarActions();
-
-  const saveMode = useCallback(async (mode: TransportMode) => {
-    await updateSchedulingPreferences({ defaultTransportMode: mode });
-    return mode;
-  }, []);
-
-  const { run, status, isPending, setSuccess, setError, clear } =
-    useServerAction(saveMode);
-
-  const setMode = async (mode: TransportMode) => {
-    if (mode === transportMode) return;
-    dispatch(setDefaultTransportMode(mode));
-    clear();
-    const result = await run(mode);
-    if (result === undefined) {
-      setError("Failed to save transport mode.");
-      return;
-    }
-    setSuccess("Transport mode updated.");
-  };
 
   const saveWeekStart = useCallback(async (day: WeekDayIntegers) => {
     await updateSchedulingPreferences({ weekStartDay: day });
@@ -147,15 +116,15 @@ export function SchedulingSection() {
           locations.
         </span>
         <div className={transportRow}>
-          {MODES.map(({ value, label, Icon }) => {
-            const active = value === transportMode;
+          {TRANSPORT_MODES.map(({ mode, label, Icon }) => {
+            const active = mode === transportMode;
             return (
               <button
-                key={value}
+                key={mode}
                 type="button"
                 className={`${transportBtn} ${active ? transportBtnActive : ""}`}
-                onClick={() => setMode(value)}
-                disabled={isPending}
+                onClick={() => changeTransportMode(mode)}
+                disabled={transportPending}
               >
                 <Icon size={16} strokeWidth={2} />
                 {label}
@@ -164,7 +133,7 @@ export function SchedulingSection() {
           })}
         </div>
         <div className={footerRow}>
-          <StatusLine status={status} />
+          <StatusLine status={transportStatus} />
         </div>
       </div>
 

@@ -39,6 +39,22 @@ export function hasCustomOverride(travelTime: TravelMinutes): boolean {
   );
 }
 
+// The key of one directed pair in the engine's travel-time matrix.
+export function travelPairKey(
+  fromLocationId: string,
+  toLocationId: string,
+): string {
+  return `${fromLocationId}->${toLocationId}`;
+}
+
+// Whether a stored pair can feed the engine: an unroutable pair has no
+// minutes worth using unless the user supplied their own.
+export function hasUsableMinutes(
+  travelTime: TravelMinutes & { unroutable: boolean },
+): boolean {
+  return !travelTime.unroutable || hasCustomOverride(travelTime);
+}
+
 const TIME_VARYING_MODES = new Set<TransportMode>([
   "DRIVING",
   "TRANSIT",

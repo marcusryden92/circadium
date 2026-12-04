@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { MapPin, RefreshCw } from "lucide-react";
 import type { TransportMode } from "@/types/prisma";
-import type { SerializedTravelTime } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import type {
+  SerializedLocation,
+  SerializedTravelTime,
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import {
   getEffectiveTravelTime,
   hasCustomOverride,
+  hasUsableMinutes,
   isTimeVarying,
+  travelPairKey,
 } from "@circadium/shared/domain/travelTime";
+import { TRAVEL_PERIODS } from "../../_constants";
 import {
   matrixWrap,
   matrixTable,
@@ -30,12 +36,8 @@ import {
   singleValueUnit,
 } from "./TravelMatrix.css";
 
-// Only id + name are needed for the matrix, so the prop accepts the narrower
-// SerializedLocation shape kept in Redux as well as the full Prisma Location.
-type MatrixLocation = { id: string; name: string };
-
 interface TravelMatrixProps {
-  locations: MatrixLocation[];
+  locations: Pick<SerializedLocation, "id" | "name">[];
   travelTimes: SerializedTravelTime[];
   transportMode: TransportMode;
   onEditPair: (fromId: string, toId: string) => void;
@@ -52,7 +54,7 @@ export function TravelMatrix({
   const timeVarying = isTimeVarying(transportMode);
   const lookup = new Map<string, SerializedTravelTime>();
   for (const tt of travelTimes) {
-    lookup.set(`${tt.fromLocationId}->${tt.toLocationId}`, tt);
+    lookup.set(travelPairKey(tt.fromLocationId, tt.toLocationId), tt);
   }
 
   // Crosshair hover trace — tracked by array index so "to the left" and
@@ -128,7 +130,7 @@ export function TravelMatrix({
                   );
                 }
 
-                const tt = lookup.get(`${from.id}->${to.id}`);
+                const tt = lookup.get(travelPairKey(from.id, to.id));
 
                 if (!tt) {
                   return (
@@ -156,7 +158,7 @@ export function TravelMatrix({
                   );
                 }
 
-                if (tt.unroutable && !hasCustomOverride(tt)) {
+                if (!hasUsableMinutes(tt)) {
                   return (
                     <td
                       key={to.id}
@@ -179,9 +181,7 @@ export function TravelMatrix({
                   );
                 }
 
-                const rush = getEffectiveTravelTime(tt, "rush");
                 const reg = getEffectiveTravelTime(tt, "regular");
-                const night = getEffectiveTravelTime(tt, "night");
                 const customized = hasCustomOverride(tt);
 
                 return (
@@ -199,24 +199,14 @@ export function TravelMatrix({
                     >
                       {timeVarying ? (
                         <>
-                          <span className={periodRow}>
-                            <span className={periodValue({ tone: "regular" })}>
-                              {reg}
+                          {TRAVEL_PERIODS.map(({ key, shortLabel }) => (
+                            <span key={key} className={periodRow}>
+                              <span className={periodValue({ tone: key })}>
+                                {getEffectiveTravelTime(tt, key)}
+                              </span>
+                              <span className={periodLabel}>{shortLabel}</span>
                             </span>
-                            <span className={periodLabel}>reg</span>
-                          </span>
-                          <span className={periodRow}>
-                            <span className={periodValue({ tone: "rush" })}>
-                              {rush}
-                            </span>
-                            <span className={periodLabel}>rush</span>
-                          </span>
-                          <span className={periodRow}>
-                            <span className={periodValue({ tone: "night" })}>
-                              {night}
-                            </span>
-                            <span className={periodLabel}>night</span>
-                          </span>
+                          ))}
                         </>
                       ) : (
                         <span className={singleValue}>

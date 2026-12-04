@@ -1,23 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MapPin, Trash2, AlertTriangle } from "lucide-react";
+import { MapPin, Trash2, AlertTriangle } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, FieldStack, Input } from "@/components/ui";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { PlaceSearchField } from "@/components/locations/PlaceSearchField";
+import { describeApiError } from "@/lib/api/errorMessage";
+import type { Prediction } from "@/hooks/usePlaceSearch";
 import { useLocationModalState } from "../../_hooks/useLocationModalState";
-import { usePlaceSearch, type Prediction } from "../../_hooks/usePlaceSearch";
-import { usePredictionsList } from "../PredictionsList";
 import {
   overlay,
   modal,
   header,
   title,
   subtitle,
-  searchWrap,
-  searchIcon,
-  searchSpinner,
-  textInput,
   selectedHint,
   cascadeNote,
   placeMessageSlot,
@@ -25,7 +22,6 @@ import {
   errorBlock,
   footer,
   dangerSlot,
-  spinning,
 } from "./EditLocationModal.css";
 
 export interface EditLocationDraft {
@@ -75,22 +71,6 @@ export function EditLocationModal({
     setSaving(false);
   }, [open, location, resetSignal]);
 
-  const { predictions, searching } = usePlaceSearch({
-    query,
-    sessionToken,
-    skip: !!selectedPlace || query === originalAddressRef.current,
-  });
-
-  const handleSelect = (p: Prediction) => {
-    setSelectedPlace(p);
-    setQuery(p.description);
-  };
-
-  const predictionsList = usePredictionsList(
-    selectedPlace ? [] : predictions,
-    handleSelect,
-  );
-
   if (!location) return null;
 
   const nameChanged = name.trim() !== "" && name.trim() !== location.name;
@@ -119,7 +99,7 @@ export function EditLocationModal({
         sessionToken: placeChanged ? sessionToken ?? undefined : undefined,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save");
+      setError(describeApiError(err));
     } finally {
       setSaving(false);
     }
@@ -156,33 +136,16 @@ export function EditLocationModal({
           </FieldStack>
 
           <FieldStack size="sm" label="Address">
-            <div className={searchWrap} ref={predictionsList.containerRef}>
-              <span className={searchIcon}>
-                <MapPin size={13} strokeWidth={2} />
-              </span>
-              <Input
-                className={textInput}
-                placeholder="Search for an address…"
-                value={query}
-                autoComplete="off"
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (
-                    selectedPlace &&
-                    e.target.value !== selectedPlace.description
-                  ) {
-                    setSelectedPlace(null);
-                  }
-                }}
-                onKeyDown={predictionsList.onInputKeyDown}
-              />
-              {searching && (
-                <span className={`${searchSpinner} ${spinning}`}>
-                  <Loader2 size={14} strokeWidth={2.2} />
-                </span>
-              )}
-              {predictionsList.node}
-            </div>
+            <PlaceSearchField
+              query={query}
+              onQueryChange={setQuery}
+              selected={selectedPlace}
+              onSelect={setSelectedPlace}
+              sessionToken={sessionToken}
+              skipSearch={query === originalAddressRef.current}
+              icon={<MapPin size={13} strokeWidth={2} />}
+              placeholder="Search for an address…"
+            />
             <div className={placeMessageSlot}>
               {placeChanged && (
                 <>

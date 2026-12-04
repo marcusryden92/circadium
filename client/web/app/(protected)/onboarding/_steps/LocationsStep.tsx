@@ -1,21 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { Button, FieldStack, ResponsiveSegmentedControl } from "@/components/ui";
-import { useCalendarActions } from "@/context/CalendarProvider";
 import { useLocations } from "@/hooks/useCalendarData";
-import * as locationActions from "@/lib/api/locations";
-import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import {
-  upsertLocation,
-  setDefaultTransportMode,
-  setAllTravelTimes,
-  type SerializedLocation,
-} from "@circadium/shared/state/slices/schedulingSettingsSlice";
-import type { TransportMode } from "@/types/prisma";
-import type { RootState } from "@circadium/shared/state/store";
-import { TRANSPORT_MODE_OPTIONS } from "../../locations/_constants";
+import { useCreateLocation } from "@/hooks/useCreateLocation";
+import { useFetchMissingTravelTimes } from "@/hooks/useFetchMissingTravelTimes";
+import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
+import { describeApiError } from "@/lib/api/errorMessage";
+import { TRANSPORT_MODE_OPTIONS } from "@/utils/locations/transportModes";
+import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { StepFrame } from "../_components/StepFrame";
 import { LocationRows, type LocationRow } from "../_components/LocationRows";
 import {
@@ -34,17 +28,6 @@ type LocationsStepProps = {
   onSkip: () => void;
   continueDisabled?: boolean;
 };
-
-function upsertIntoList(
-  list: SerializedLocation[],
-  row: SerializedLocation,
-): SerializedLocation[] {
-  const idx = list.findIndex((l) => l.id === row.id);
-  if (idx === -1) return [...list, row];
-  const next = [...list];
-  next[idx] = row;
-  return next;
-}
 
 // A row the user started but that can't be created yet: an address typed or
 // picked without both a name and a selected suggestion. Continuing would
@@ -76,35 +59,23 @@ export function LocationsStep({
   onSkip,
   continueDisabled = false,
 }: LocationsStepProps) {
-  const dispatch = useDispatch();
   const locations = useLocations();
-  const { markSynced } = useCalendarActions();
-  const transportMode = useSelector(
-    (state: RootState) => state.schedulingSettings.defaultTransportMode,
-  );
+  const createLocation = useCreateLocation();
+  const { fetchMissing } = useFetchMissingTravelTimes();
+  const {
+    transportMode,
+    changeTransportMode,
+    status: transportStatus,
+  } = useTransportModeSetting();
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleTransportChange = (mode: TransportMode) => {
-    dispatch(setDefaultTransportMode(mode));
-    void updateSchedulingPreferences({ defaultTransportMode: mode }).catch(
-      () => {},
-    );
-  };
-
+  // Best-effort: a failure here is not shown, the engine falls back to zero
+  // travel and the Locations page can fetch again.
   const warmTravelTimes = (currentLocations: SerializedLocation[]) => {
-    if (currentLocations.length < 2) return;
-    void (async () => {
-      try {
-        const result =
-          await locationActions.fetchMissingTravelTimes(transportMode);
-        dispatch(setAllTravelTimes(result.travelTimes));
-        markSynced("travelTimes", result.travelTimes);
-      } catch {
-        // Best-effort; the engine falls back to zero travel.
-      }
-    })();
+    if (!hasEnoughLocationsForTravel(currentLocations.length)) return;
+    void fetchMissing(transportMode);
   };
 
   const handleContinue = async () => {
@@ -136,14 +107,15 @@ export function LocationsStep({
     let nextRows = [...rows];
     try {
       for (const row of toCreate) {
-        const created = await locationActions.createLocation({
-          name: row.name.trim(),
-          placeId: row.selected!.placeId,
-          sessionToken: row.sessionToken ?? undefined,
-        });
-        dispatch(upsertLocation(created));
-        currentLocations = upsertIntoList(currentLocations, created);
-        markSynced("locations", currentLocations);
+        const { created, locations: next } = await createLocation(
+          {
+            name: row.name.trim(),
+            placeId: row.selected!.placeId,
+            sessionToken: row.sessionToken ?? undefined,
+          },
+          currentLocations,
+        );
+        currentLocations = next;
         const idx = nextRows.findIndex((r) => r.key === row.key);
         if (idx !== -1) {
           nextRows = nextRows.map((r, i) =>
@@ -157,9 +129,7 @@ export function LocationsStep({
       warmTravelTimes(currentLocations);
       onContinue();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Couldn't add that location.",
-      );
+      setError(describeApiError(err));
     } finally {
       setBusy(false);
     }
@@ -193,7 +163,7 @@ export function LocationsStep({
         <ResponsiveSegmentedControl
           options={TRANSPORT_MODE_OPTIONS}
           value={transportMode}
-          onChange={handleTransportChange}
+          onChange={changeTransportMode}
           ariaLabel="Travel mode"
         />
         <span className={fieldHelp}>
@@ -203,7 +173,9 @@ export function LocationsStep({
 
       <LocationRows rows={rows} onChange={onRowsChange} />
 
-      {error && <span className={errorText}>{error}</span>}
+      {(error ?? transportStatus?.text) && (
+        <span className={errorText}>{error ?? transportStatus?.text}</span>
+      )}
     </StepFrame>
   );
 }

@@ -85,3 +85,17 @@ export function toggleSetMember<T>(set: ReadonlySet<T>, value: T): Set<T> {
   else next.add(value);
   return next;
 }
+
+// The list with the row of the same id replaced, or appended when absent. Same
+// shape as the slice reducers' upserts, so a caller can hand the exact
+// post-dispatch array to markSynced without waiting for a re-render.
+export function upsertById<T extends { id: string }>(
+  list: readonly T[],
+  row: T,
+): T[] {
+  const idx = list.findIndex((item) => item.id === row.id);
+  if (idx === -1) return [...list, row];
+  const next = [...list];
+  next[idx] = row;
+  return next;
+}

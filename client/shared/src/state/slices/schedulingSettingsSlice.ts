@@ -8,7 +8,8 @@ import {
 } from "../../engine/strategies/defaultStrategy";
 import {
   getEffectiveTravelTime,
-  hasCustomOverride,
+  hasUsableMinutes,
+  travelPairKey,
 } from "../../domain/travelTime";
 
 // Serializable format for Redux storage
@@ -129,9 +130,9 @@ export function deriveTravelTimeMatrix(
     .filter((tt) => tt.transportMode === mode)
     // An unroutable pair is absent from the matrix (the engine's missing-pair
     // fallback applies) unless the user supplied their own values.
-    .filter((tt) => !tt.unroutable || hasCustomOverride(tt))
+    .filter(hasUsableMinutes)
     .map((tt) => ({
-      key: `${tt.fromLocationId}->${tt.toLocationId}`,
+      key: travelPairKey(tt.fromLocationId, tt.toLocationId),
       fromLocationId: tt.fromLocationId,
       toLocationId: tt.toLocationId,
       rushHourMinutes: getEffectiveTravelTime(tt, "rush"),

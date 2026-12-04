@@ -1,29 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, Loader2, MapPin } from "lucide-react";
+import { Search, MapPin } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, FieldStack, Input } from "@/components/ui";
+import { PlaceSearchField } from "@/components/locations/PlaceSearchField";
+import { describeApiError } from "@/lib/api/errorMessage";
+import type { Prediction } from "@/hooks/usePlaceSearch";
 import { useLocationModalState } from "../../_hooks/useLocationModalState";
-import { usePlaceSearch, type Prediction } from "../../_hooks/usePlaceSearch";
-import { usePredictionsList } from "../PredictionsList";
 import {
   overlay,
   modal,
   header,
   title,
   subtitle,
-  searchWrap,
-  searchIcon,
-  searchSpinner,
-  textInput,
   selectedHint,
   fieldHelp,
   placeMessageSlot,
   errorSlot,
   errorBlock,
   footer,
-  spinning,
 } from "./AddLocationModal.css";
 
 interface AddLocationModalProps {
@@ -52,22 +48,10 @@ export function AddLocationModal({ open, onClose, onAdd }: AddLocationModalProps
     setSaving(false);
   }, [open, resetSignal]);
 
-  const { predictions, searching } = usePlaceSearch({
-    query,
-    sessionToken,
-    skip: !!selected,
-  });
-
-  const handleSelect = (p: Prediction) => {
+  const handleSelect = (p: Prediction | null) => {
     setSelected(p);
-    setQuery(p.description);
-    if (!name) setName(p.mainText);
+    if (p && !name) setName(p.mainText);
   };
-
-  const predictionsList = usePredictionsList(
-    selected ? [] : predictions,
-    handleSelect,
-  );
 
   const handleSubmit = async () => {
     if (!selected) {
@@ -83,7 +67,7 @@ export function AddLocationModal({ open, onClose, onAdd }: AddLocationModalProps
       setError(null);
       await onAdd(name.trim(), selected.placeId, sessionToken ?? undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add location");
+      setError(describeApiError(err));
     } finally {
       setSaving(false);
     }
@@ -123,30 +107,15 @@ export function AddLocationModal({ open, onClose, onAdd }: AddLocationModalProps
           </FieldStack>
 
           <FieldStack size="sm" label="Address">
-            <div className={searchWrap} ref={predictionsList.containerRef}>
-              <span className={searchIcon}>
-                <Search size={13} strokeWidth={2.2} />
-              </span>
-              <Input
-                className={textInput}
-                placeholder="Start typing an address…"
-                value={query}
-                autoComplete="off"
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  if (selected && e.target.value !== selected.description) {
-                    setSelected(null);
-                  }
-                }}
-                onKeyDown={predictionsList.onInputKeyDown}
-              />
-              {searching && (
-                <span className={`${searchSpinner} ${spinning}`}>
-                  <Loader2 size={14} strokeWidth={2.2} />
-                </span>
-              )}
-              {predictionsList.node}
-            </div>
+            <PlaceSearchField
+              query={query}
+              onQueryChange={setQuery}
+              selected={selected}
+              onSelect={handleSelect}
+              sessionToken={sessionToken}
+              icon={<Search size={13} strokeWidth={2.2} />}
+              placeholder="Start typing an address…"
+            />
             <div className={placeMessageSlot}>
               {selected && (
                 <span className={selectedHint}>

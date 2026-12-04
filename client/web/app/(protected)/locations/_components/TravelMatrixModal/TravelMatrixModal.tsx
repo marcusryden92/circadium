@@ -2,20 +2,15 @@
 
 import type { ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { RefreshCw, X } from "lucide-react";
-import {
-  Button,
-  Grain,
-  ResponsiveSegmentedControl,
-  useShellOverlay,
-} from "@/components/ui";
+import { X } from "lucide-react";
+import { Button, Grain, useShellOverlay } from "@/components/ui";
 import type { TransportMode } from "@/types/prisma";
 import type {
   SerializedLocation,
   SerializedTravelTime,
 } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { TravelMatrixControls } from "../TravelMatrixControls";
 import { TravelMatrixPane } from "../TravelMatrixPane";
-import { TRANSPORT_MODE_OPTIONS } from "../../_constants";
 import {
   overlay,
   modal,
@@ -90,21 +85,13 @@ export function TravelMatrixModal({
             </Button>
           </div>
           <div className={controlsRow}>
-            <ResponsiveSegmentedControl<TransportMode>
-              value={transportMode}
-              onChange={onTransportChange}
-              options={TRANSPORT_MODE_OPTIONS}
-              ariaLabel="Travel mode"
+            <TravelMatrixControls
+              transportMode={transportMode}
+              onTransportChange={onTransportChange}
+              locationCount={locations.length}
+              working={working}
+              onFetchMissing={onFetchMissing}
             />
-            <Button
-              variant="glass"
-              size="sm"
-              onClick={onFetchMissing}
-              disabled={working || locations.length < 2}
-            >
-              <RefreshCw size={12} strokeWidth={2.2} />
-              Fetch missing
-            </Button>
             {statusSlot}
           </div>
           <TravelMatrixPane

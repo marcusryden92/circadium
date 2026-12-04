@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
 import useClickOutside from "@/hooks/useClickOutside";
-import type { Prediction } from "../../_hooks/usePlaceSearch";
+import type { Prediction } from "@/hooks/usePlaceSearch";
 import {
   predictions,
   predictionRow,

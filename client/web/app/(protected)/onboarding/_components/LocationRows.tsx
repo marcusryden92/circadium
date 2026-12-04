@@ -3,11 +3,8 @@
 import { useEffect } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { MapPin, Loader2 } from "lucide-react";
-import {
-  usePlaceSearch,
-  type Prediction,
-} from "../../locations/_hooks/usePlaceSearch";
-import { usePredictionsList } from "../../locations/_components/PredictionsList";
+import { usePlaceSearch, type Prediction } from "@/hooks/usePlaceSearch";
+import { usePredictionsList } from "@/components/locations/PredictionsList";
 import { Input } from "@/components/ui";
 import {
   locationRows,
