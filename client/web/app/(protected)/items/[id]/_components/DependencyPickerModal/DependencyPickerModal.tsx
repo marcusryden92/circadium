@@ -10,15 +10,11 @@ import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { matchScore, rankByMatch } from "@/utils/matchScore";
-import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
-import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
-import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import {
-  collectValidationEdges,
-  contractPrecedenceEdges,
-  detourComponentMap,
-  subtreeBoundaryLeaves,
-} from "@circadium/shared/domain/precedence/validationEdges";
+  buildDependencyCandidates,
+  type DependencyBlockedReason,
+  type DependencyCandidate,
+} from "@circadium/shared/domain/precedence/buildDependencyCandidates";
 import {
   overlay,
   dialog,
@@ -35,13 +31,6 @@ import {
   itemReason,
   emptyState,
 } from "./DependencyPickerModal.css";
-
-type CandidateRow = {
-  planner: Planner;
-  // "Goal › Sub › Item" for interior nodes; empty for roots.
-  crumbs: string;
-  blockedReason: "same-goal" | "loop" | null;
-};
 
 type DependencyPickerModalProps = {
   open: boolean;
@@ -70,82 +59,19 @@ export function DependencyPickerModal({
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
 
-  // One reverse-reachability set per open instead of a cycle check per
-  // option: adding cand -> anchor closes a loop iff the anchor's expanded
-  // node already reaches cand's expanded node over the contracted graph.
-  const candidates = useMemo<CandidateRow[]>(() => {
-    if (!open) return [];
-    const byId = new Map(planner.map((p) => [p.id, p]));
-    const anchorRoot = getRootParentId(planner, anchor.id) ?? anchor.id;
-
-    const repr = detourComponentMap(planner);
-    const contracted = (id: string) => repr.get(id) ?? id;
-    const edges = contractPrecedenceEdges(
-      collectValidationEdges(queues, dependencies, planner),
-      repr,
-    );
-    const adjacency = new Map<string, string[]>();
-    for (const edge of edges) {
-      const list = adjacency.get(edge.fromId);
-      if (list) list.push(edge.toId);
-      else adjacency.set(edge.fromId, [edge.toId]);
-    }
-    const startNode = contracted(
-      subtreeBoundaryLeaves(planner, anchor.id).firstLeafId,
-    );
-    const reachable = new Set<string>([startNode]);
-    const stack = [startNode];
-    while (stack.length > 0) {
-      const node = stack.pop()!;
-      for (const next of adjacency.get(node) ?? []) {
-        if (reachable.has(next)) continue;
-        reachable.add(next);
-        stack.push(next);
-      }
-    }
-
-    const crumbsFor = (p: Planner): string => {
-      if (!p.parentId) return "";
-      const parts: string[] = [];
-      const seen = new Set<string>([p.id]);
-      let current = byId.get(p.parentId);
-      while (current) {
-        parts.unshift(current.title || "Untitled");
-        if (!current.parentId || seen.has(current.parentId)) break;
-        seen.add(current.parentId);
-        current = byId.get(current.parentId);
-      }
-      return parts.join(" › ");
-    };
-
-    return planner
-      .filter(
-        (p) =>
-          p.id !== anchor.id &&
-          !linkedIds.has(p.id) &&
-          !plannerIsCompleted(p) &&
-          isValidDependencyEndpoint(byId, p.id),
-      )
-      .map((p): CandidateRow => {
-        const sameGoal =
-          (getRootParentId(planner, p.id) ?? p.id) === anchorRoot;
-        const loop =
-          !sameGoal &&
-          reachable.has(
-            contracted(subtreeBoundaryLeaves(planner, p.id).lastLeafId),
-          );
-        return {
-          planner: p,
-          crumbs: crumbsFor(p),
-          blockedReason: sameGoal ? "same-goal" : loop ? "loop" : null,
-        };
-      })
-      .sort(
-        (a, b) =>
-          (a.blockedReason ? 1 : 0) - (b.blockedReason ? 1 : 0) ||
-          (a.planner.title || "").localeCompare(b.planner.title || ""),
-      );
-  }, [open, planner, queues, dependencies, anchor.id, linkedIds]);
+  const candidates = useMemo<DependencyCandidate[]>(
+    () =>
+      open
+        ? buildDependencyCandidates({
+            planner,
+            queues,
+            dependencies,
+            anchorId: anchor.id,
+            linkedIds,
+          })
+        : [],
+    [open, planner, queues, dependencies, anchor.id, linkedIds],
+  );
 
   const visible = useMemo(() => {
     const q = query.trim();
@@ -167,7 +93,7 @@ export function DependencyPickerModal({
     [visible],
   );
 
-  const pick = (row: CandidateRow) => {
+  const pick = (row: DependencyCandidate) => {
     if (row.blockedReason) return;
     onPick(row.planner.id);
     onClose();
@@ -183,7 +109,7 @@ export function DependencyPickerModal({
   }, [open, setActiveIndex]);
   useFocusOnOpen(open, inputRef);
 
-  const reasonText = (reason: "same-goal" | "loop"): string =>
+  const reasonText = (reason: DependencyBlockedReason): string =>
     reason === "same-goal"
       ? "same goal — order is set by the list"
       : "would create a loop";
