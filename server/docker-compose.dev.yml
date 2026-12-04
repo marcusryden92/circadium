@@ -1,7 +1,30 @@
-# Local run of the server container against the Postgres that client/web owns.
-# Start the database first (from client/web):  pnpm db:start
-# Then from server/:                            docker compose -f docker-compose.dev.yml up --build
+# Local development stack. From server/:
+#   docker compose -f docker-compose.dev.yml up -d postgres   # the database alone (then .\mvnw.cmd spring-boot:run)
+#   docker compose -f docker-compose.dev.yml up --build       # the database plus the server as a container
+#   docker compose -f docker-compose.dev.yml down             # stop; add --volumes to wipe the database
+# The project name is fixed so the database volume (circadium_postgres-data)
+# does not depend on the folder the file is run from.
+name: circadium
+
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: circadium-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: circadium_dev
+      POSTGRES_USER: circadium
+      POSTGRES_PASSWORD: circadium
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U circadium -d circadium_dev || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   server:
     build:
       context: .
@@ -10,10 +33,12 @@ services:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: local
-      DATABASE_JDBC_URL: jdbc:postgresql://host.docker.internal:5433/circadium_dev
+      DATABASE_JDBC_URL: jdbc:postgresql://postgres:5432/circadium_dev
       DATABASE_USERNAME: circadium
       DATABASE_PASSWORD: circadium
-    # host.docker.internal resolves to the host on Docker Desktop automatically;
-    # this mapping makes the same compose work on Linux (CI) where it does not.
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

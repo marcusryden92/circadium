@@ -11,7 +11,7 @@
   - **Next.js** 16.3 — App Router, `(protected)` route group (server actions are gone — see Code style rules). Builds run **webpack, not Turbopack** (`--webpack` in the dev/build scripts): the custom webpack config (rrule alias + `node:` stubs for the Anthropic SDK) and the Vanilla Extract plugin's experimental Turbopack support make the default bundler a later migration. `middleware.ts` is kept deliberately (deprecated in favor of `proxy.ts`, but proxy drops the edge runtime this middleware is built for), and `agentRules: false` stops `next dev` from appending its managed block to this file.
   - **React** 19, **TypeScript** 6.0.3 (strict, `moduleResolution: "bundler"`, `@/*` path alias).
   - **No database client.** Prisma was retired at the plan 2.6 cutover: the Java API owns the schema (Flyway migrations in `server/src/main/resources/db/migration/`) and every read and write, the web's row types are the hand-declared `@circadium/shared/contracts` re-exported through [types/prisma.ts](types/prisma.ts) (historical name), and even the session read goes through Java's `GET /auth/session`.
-  - **PostgreSQL** (local: `docker-compose.dev.yml`, port 5433, db `circadium_dev` — consumed only by the Java server; the local seed is the Java `DemoSeeder`).
+  - **PostgreSQL** (local: `server/docker-compose.dev.yml`, port 5433, db `circadium_dev` — consumed only by the Java server, which also owns the container; the local seed is the Java `DemoSeeder`).
   - **Auth is the Java API** (`server/`): it issues an RS256 access JWT and a rotated refresh token as HttpOnly cookies. The web only reads the session — [lib/session/](lib/session/) verifies the access cookie against Java's JWKS with **jose** (edge-safe, used by the middleware too), and [auth.ts](auth.ts) re-exports `getSession` as `auth()` for server components. Sign-in, registration, reset, verification, deletion and Google / Microsoft / Apple sign-in are Java endpoints called from the browser ([lib/api/auth.ts](lib/api/auth.ts)).
   - **Vanilla Extract** for styling — `@vanilla-extract/{css,sprinkles,recipes,dynamic,next-plugin}`. Every page/component has a co-located `*.css.ts` file. There is no Tailwind in this project despite a leftover `components.json`.
   - **Redux Toolkit** for cross-component state, **React Context** for scoped providers (Store, User, Calendar, Capture, Search).
@@ -254,7 +254,6 @@
   ├── middleware.ts                     # Staging gate + route protection (verifies the Java access cookie, edge-safe)
   ├── routes.ts                         # publicRoutes, authRoutes, DEFAULT_LOGIN_REDIRECT (/dashboard)
   ├── auth.ts                           # auth() = lib/session getSession, for server components (the protected layout)
-  ├── docker-compose.dev.yml
   ├── components.json (legacy), jest.config.ts, jest.setup.ts
   ├── next.config.mjs                   # withVanillaExtract + rrule webpack alias
   └── package.json                      # pnpm scripts
@@ -887,14 +886,9 @@
   **The Java API owns the schema** since the 2.6 cutover: Flyway migrations in
   `server/src/main/resources/db/migration/` (`V1__baseline.sql` is the schema exactly as the
   last Prisma migration left it; every change from `V2` on is a new versioned file), applied
-  automatically when the Java server boots. The web only manages the local container:
-
-  ```bash
-  # Local Postgres (Docker)
-  pnpm db:start                       # docker compose up -d
-  pnpm db:stop                        # docker compose down
-  pnpm db:reset:dev                   # nuke volume + restart (empty DB; the Java server migrates it on boot)
-  ```
+  automatically when the Java server boots. The web has no database commands: the local
+  Postgres container is the server's too, started from `server/` (see
+  [server/CLAUDE.md](../../server/CLAUDE.md) "Build and run").
 
   The seed is the Java `DemoSeeder` (local profile only): from `server/`,
   `.\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--circadium.seed.enabled=true`

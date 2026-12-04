@@ -33,9 +33,15 @@ the item's step file before starting it.
 Run everything from `server/` (PowerShell is the default shell here):
 
 ```powershell
-.\mvnw.cmd verify          # full build + tests; needs Docker Desktop running (Testcontainers)
+docker compose -f docker-compose.dev.yml up -d postgres  # local Postgres (port 5433)
 .\mvnw.cmd spring-boot:run # boot locally against the docker Postgres
+.\mvnw.cmd verify          # full build + tests; needs Docker Desktop running (Testcontainers)
+docker compose -f docker-compose.dev.yml down            # stop Postgres; --volumes wipes it
 ```
+
+`docker-compose.dev.yml` is the whole local stack: `up --build` with no service name also
+runs the server as a container next to the database. Its project name is fixed
+(`circadium`), so the data lives in the `circadium_postgres-data` volume.
 
 Tests use Testcontainers with the Postgres image pinned to `postgres:16` and the
 `@ServiceConnection` pattern, which auto-wires the datasource from a throwaway container
@@ -73,8 +79,8 @@ default; `staging`, `prod`). Secrets never live in the repo.
 - The Java datasource is a JDBC URL via `DATABASE_JDBC_URL` (plus `DATABASE_USERNAME`
   / `DATABASE_PASSWORD`) — deliberately distinct from the web app's retired libpq
   `DATABASE_URL` (gone with the 2.6 cutover; the web no longer connects to the DB at all).
-- Locally these fall back to the docker Postgres the web app brings up with
-  `pnpm db:start` (from `client/web`): `jdbc:postgresql://localhost:5433/circadium_dev`,
+- Locally these fall back to the docker Postgres from this folder's
+  `docker-compose.dev.yml`: `jdbc:postgresql://localhost:5433/circadium_dev`,
   user/password `circadium`/`circadium`.
 - `staging`/`prod` supply the datasource vars with no defaults. Both connect through Neon's
   pooled host (PgBouncer, transaction pooling), so nothing may change session state: no
