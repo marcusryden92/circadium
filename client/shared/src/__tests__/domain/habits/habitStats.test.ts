@@ -1,6 +1,7 @@
 import {
   computeHabitTrackerStats,
   habitGridWeeks,
+  trackedPlannersForHabit,
 } from "../../../domain/habits/habitStats";
 import type {
   Habit,
@@ -425,5 +426,35 @@ describe("computeHabitTrackerStats — item shapes", () => {
         now,
       }).period!.completedCount,
     ).toBe(1);
+  });
+});
+
+describe("trackedPlannersForHabit", () => {
+  it("returns this habit's planner rows in link order", () => {
+    const habit = makeHabit();
+    const a = makePlanner("a");
+    const b = makePlanner("b");
+    const c = makePlanner("c");
+    const items = [
+      link(habit.id, "b"),
+      link("other-habit", "c"),
+      link(habit.id, "a"),
+    ];
+
+    expect(trackedPlannersForHabit(habit, items, [a, b, c])).toEqual([b, a]);
+  });
+
+  it("drops links whose planner row is gone", () => {
+    const habit = makeHabit();
+    const a = makePlanner("a");
+    const items = [link(habit.id, "missing"), link(habit.id, "a")];
+
+    expect(trackedPlannersForHabit(habit, items, [a])).toEqual([a]);
+  });
+
+  it("returns nothing when the habit has no links", () => {
+    expect(
+      trackedPlannersForHabit(makeHabit(), [], [makePlanner("a")]),
+    ).toEqual([]);
   });
 });

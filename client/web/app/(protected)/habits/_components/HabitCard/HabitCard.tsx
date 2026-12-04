@@ -26,8 +26,10 @@ import type {
   HabitItem,
   Planner,
 } from "@/types/prisma";
+import { habitColor } from "../../_utils/habitColor";
 import {
   habitGridWeeks,
+  trackedPlannersForHabit,
   type HabitTrackerStats,
 } from "@circadium/shared/domain/habits/habitStats";
 import { deleteHabit, removeHabitItem } from "@/lib/api/habits";
@@ -80,17 +82,12 @@ export function HabitCard({
   const dispatch = useDispatch<AppDispatch>();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const color = resolveCategoryColor({
-    color: habit.color ?? bucket?.color ?? null,
-  });
+  const color = resolveCategoryColor({ color: habitColor(habit, bucket) });
 
-  const trackedRows = useMemo(() => {
-    const byId = new Map(planners.map((p) => [p.id, p]));
-    return habitItems
-      .filter((i) => i.habitId === habit.id)
-      .map((i) => byId.get(i.plannerId))
-      .filter((p): p is Planner => !!p);
-  }, [habitItems, planners, habit.id]);
+  const trackedRows = useMemo(
+    () => trackedPlannersForHabit(habit, habitItems, planners),
+    [habit, habitItems, planners],
+  );
 
   const todayKey = dateTimeService.getDayKey(new Date());
   const weekDays = orderedWeekDays(weekStartDay);

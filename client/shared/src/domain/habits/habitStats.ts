@@ -249,6 +249,22 @@ function periodStatsFor(
   };
 }
 
+/**
+ * The planner rows a habit tracks, in habit-item order. Links whose planner no
+ * longer exists are dropped.
+ */
+export function trackedPlannersForHabit(
+  habit: Habit,
+  habitItems: HabitItem[],
+  planners: Planner[],
+): Planner[] {
+  const plannerById = new Map(planners.map((p) => [p.id, p]));
+  return habitItems
+    .filter((i) => i.habitId === habit.id)
+    .map((i) => plannerById.get(i.plannerId))
+    .filter((p): p is Planner => !!p);
+}
+
 export function computeHabitTrackerStats(args: {
   habit: Habit;
   habitItems: HabitItem[];
@@ -274,10 +290,7 @@ export function computeHabitTrackerStats(args: {
   } = args;
 
   const plannerById = new Map(planners.map((p) => [p.id, p]));
-  const trackedRows = habitItems
-    .filter((i) => i.habitId === habit.id)
-    .map((i) => plannerById.get(i.plannerId))
-    .filter((p): p is Planner => !!p);
+  const trackedRows = trackedPlannersForHabit(habit, habitItems, planners);
   const trackedRootIds = new Set(trackedRows.map((r) => r.id));
 
   const rowsByPlanner = new Map<string, OccurrenceCompletion[]>();

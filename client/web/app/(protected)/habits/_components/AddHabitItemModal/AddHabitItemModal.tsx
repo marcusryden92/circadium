@@ -9,6 +9,7 @@ import { Caption, Input, TypeBadge } from "@/components/ui";
 import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { addHabitItem } from "@/lib/api/habits";
 import { matchScore, rankByMatch } from "@/utils/matchScore";
+import { trackedPlannersForHabit } from "@circadium/shared/domain/habits/habitStats";
 import { upsertHabitItem } from "@circadium/shared/state/slices/habitsSlice";
 import type { AppDispatch } from "@circadium/shared/state/store";
 import type { Habit, HabitItem, Planner } from "@/types/prisma";
@@ -48,7 +49,7 @@ export function AddHabitItemModal({
   const { eligible, anyTrackable } = useMemo(() => {
     if (!habit) return { eligible: [], anyTrackable: false };
     const tracked = new Set(
-      habitItems.filter((i) => i.habitId === habit.id).map((i) => i.plannerId),
+      trackedPlannersForHabit(habit, habitItems, planners).map((p) => p.id),
     );
     const trackable = planners.filter(
       (p) =>

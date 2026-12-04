@@ -20,6 +20,7 @@ import {
 import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
 import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
 import type { Habit, HabitBucket } from "@/types/prisma";
+import { habitColor } from "./_utils/habitColor";
 import { HabitCard } from "./_components/HabitCard/HabitCard";
 import { NewHabitModal } from "./_components/NewHabitModal/NewHabitModal";
 import { BucketModal } from "./_components/BucketModal/BucketModal";
@@ -143,7 +144,7 @@ export function HabitsClient() {
               <div className={bucketHeader}>
                 <CategoryDot
                   color={resolveCategoryColor({
-                    color: bucket?.color ?? null,
+                    color: habitColor(null, bucket),
                   })}
                   size={8}
                 />
