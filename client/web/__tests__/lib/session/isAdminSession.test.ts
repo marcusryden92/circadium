@@ -1,10 +1,8 @@
 /**
  * @jest-environment node
  */
-import { isAdminSession } from "@/lib/auth";
+import { isAdminSession } from "@/lib/session/isAdminSession";
 import type { Session } from "@/lib/session/session";
-
-jest.mock("../../auth", () => ({ auth: jest.fn() }));
 
 function session(role: "ADMIN" | "USER", twoFactorVerified: boolean): Session {
   return {

@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Download, Eraser, Eye, Trash2 } from "lucide-react";
 import { Button, ConfirmModal, Loader, PageHeader } from "@/components/ui";
 import { useSession } from "@/lib/session/SessionProvider";
+import { isAdminSession } from "@/lib/session/isAdminSession";
 import { startInspection } from "@/utils/inspection";
 import {
   clearFeedbackSnapshot,
@@ -58,7 +59,7 @@ export default function AdminFeedbackPage() {
   >(null);
 
   // The API enforces the same rule; this only explains a refusal.
-  const isAdmin = role === "ADMIN" && session?.twoFactorVerified === true;
+  const isAdmin = isAdminSession(session);
 
   const reload = useCallback(async () => {
     setReports(await listFeedbackReports());
