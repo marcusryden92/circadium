@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   Button,
   ConfirmModal,
@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { AiMode } from "@/types/prisma";
 import { AI_MODELS, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
-import type { ServerActionStatus } from "@/hooks/useServerAction";
+import { useServerAction } from "@/hooks/useServerAction";
 import { StatusLine } from "../StatusLine";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 
@@ -24,34 +24,33 @@ export function AISection() {
   const { mode, status, keyHint, model, saveKey, removeKey, setMode, setModel } =
     useAiAccess();
 
-  const [modeStatus, setModeStatus] = useState<ServerActionStatus>(null);
-  const [modeBusy, setModeBusy] = useState(false);
+  const saveMode = useCallback(
+    async (target: AiMode) => {
+      await setMode(target);
+      return target === AiMode.BYOK ? "Assistant enabled." : "Assistant turned off.";
+    },
+    [setMode],
+  );
+  const modeAction = useServerAction(saveMode);
 
   const [modelBusy, setModelBusy] = useState(false);
 
   const [keyDraft, setKeyDraft] = useState("");
-  const [keyBusy, setKeyBusy] = useState(false);
-  const [keyStatus, setKeyStatus] = useState<ServerActionStatus>(null);
+  const keyAction = useServerAction(saveKey);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const modeChoice: ModeChoice = mode === AiMode.BYOK ? "byok" : "off";
 
   const handleModeChange = async (next: ModeChoice) => {
-    if (modeBusy) return;
+    if (modeAction.isPending) return;
     const target = next === "byok" ? AiMode.BYOK : AiMode.OFF;
     if (target === mode) return;
-    setModeBusy(true);
-    setModeStatus(null);
-    try {
-      await setMode(target);
-      setModeStatus({
-        tone: "success",
-        text: target === AiMode.BYOK ? "Assistant enabled." : "Assistant turned off.",
-      });
-    } catch {
-      setModeStatus({ tone: "error", text: "Couldn't update — try again." });
+    modeAction.clear();
+    // setMode rethrows the API's failure as a plain Error, which carries
+    // nothing describeApiError could word better than this.
+    if (!(await modeAction.runReporting(target))) {
+      modeAction.setError("Couldn't update — try again.");
     }
-    setModeBusy(false);
   };
 
   const handleModelChange = async (next: AiModelId) => {
@@ -68,23 +67,22 @@ export function AISection() {
   const selectedModel = AI_MODELS.find((m) => m.id === model);
 
   const handleSaveKey = async () => {
-    if (keyBusy || keyDraft.trim().length === 0) return;
-    setKeyBusy(true);
-    setKeyStatus(null);
-    const result = await saveKey(keyDraft);
-    setKeyBusy(false);
+    if (keyAction.isPending || keyDraft.trim().length === 0) return;
+    keyAction.clear();
+    const result = await keyAction.run(keyDraft);
+    if (!result) return;
     if (result.ok) {
       setKeyDraft("");
-      setKeyStatus({ tone: "success", text: "Key validated and stored on this device." });
+      keyAction.setSuccess("Key validated and stored on this device.");
     } else {
-      setKeyStatus({ tone: "error", text: result.message });
+      keyAction.setError(result.message);
     }
   };
 
   const handleRemoveKey = async () => {
     setConfirmRemove(false);
     await removeKey();
-    setKeyStatus({ tone: "success", text: "Key removed from this device." });
+    keyAction.setSuccess("Key removed from this device.");
   };
 
   return (
@@ -105,7 +103,7 @@ export function AISection() {
           needed) is planned.
         </span>
         <div className={footerRow}>
-          <StatusLine status={modeStatus} />
+          <StatusLine status={modeAction.status} />
         </div>
       </div>
 
@@ -146,7 +144,7 @@ export function AISection() {
             placeholder="sk-ant-…"
             value={keyDraft}
             onChange={(e) => setKeyDraft(e.target.value)}
-            disabled={keyBusy}
+            disabled={keyAction.isPending}
           />
         </Field>
         <span className={fieldNote}>
@@ -162,13 +160,13 @@ export function AISection() {
           the key entered separately.
         </span>
         <div className={footerRow}>
-          <StatusLine status={keyStatus} />
+          <StatusLine status={keyAction.status} />
           {keyHint && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setConfirmRemove(true)}
-              disabled={keyBusy}
+              disabled={keyAction.isPending}
             >
               Remove key
             </Button>
@@ -177,9 +175,9 @@ export function AISection() {
             variant="solid"
             size="sm"
             onClick={() => void handleSaveKey()}
-            disabled={keyBusy || keyDraft.trim().length === 0}
+            disabled={keyAction.isPending || keyDraft.trim().length === 0}
           >
-            {keyBusy ? "Checking…" : "Validate & save"}
+            {keyAction.isPending ? "Checking…" : "Validate & save"}
           </Button>
         </div>
       </div>

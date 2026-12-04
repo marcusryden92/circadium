@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { PasswordChangeSchema } from "@/schemas";
 import { changePassword } from "@/lib/api/auth";
-import { describeApiError } from "@/lib/api/errorMessage";
 import { useServerAction } from "@/hooks/useServerAction";
 
 const CHANGED = "Password changed. Other browsers and devices were signed out.";
@@ -11,20 +10,16 @@ const CHANGED = "Password changed. Other browsers and devices were signed out.";
 async function submitPasswordChange(values: {
   currentPassword: string;
   newPassword: string;
-}): Promise<{ success?: string; error?: string }> {
-  try {
-    await changePassword(values);
-    return { success: CHANGED };
-  } catch (error) {
-    return { error: describeApiError(error) };
-  }
+}): Promise<string> {
+  await changePassword(values);
+  return CHANGED;
 }
 
 export function usePasswordChange() {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
-  const { run, status, isPending, setSuccess, setError, clear } =
+  const { runReporting, status, isPending, setError, clear } =
     useServerAction(submitPasswordChange);
 
   const filled =
@@ -54,17 +49,11 @@ export function usePasswordChange() {
       );
       return;
     }
-    const result = await run({
+    const changed = await runReporting({
       currentPassword: parsed.data.currentPassword,
       newPassword: parsed.data.newPassword,
     });
-    if (!result) return;
-    if (result.error) {
-      setError(result.error);
-    } else if (result.success) {
-      setSuccess(result.success);
-      reset();
-    }
+    if (changed) reset();
   };
 
   return {

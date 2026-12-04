@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 
+import { describeApiError } from "@/lib/api/errorMessage";
 import { ensureFreshSession } from "@/lib/session/refresh";
 
 export type ServerActionStatus =
@@ -13,11 +14,11 @@ export type RunOptions = {
 };
 
 /**
- * Wraps a server action / async mutation with the transition + try/catch +
- * status pattern that every Settings card and Locations handler was
- * re-implementing inline. Callers get a single `run` function that triggers
- * the work, surfaces a `status` for inline feedback, and exposes `isPending`
- * for disabled-button states.
+ * Wraps an async mutation with a transition, a try/catch and a status line.
+ * Callers get `run`, which triggers the work and resolves with its result
+ * (undefined when it threw), a `status` for inline feedback, and `isPending`
+ * for disabled-button states. A throw is shown as `describeApiError`'s
+ * sentence, so no caller words an API failure itself.
  */
 export function useServerAction<Args extends unknown[], R = unknown>(
   action: (...args: Args) => Promise<R>,
@@ -36,16 +37,27 @@ export function useServerAction<Args extends unknown[], R = unknown>(
             const result = await action(...args);
             resolve(result);
           } catch (err) {
-            setStatus({
-              tone: "error",
-              text: err instanceof Error ? err.message : "Something went wrong",
-            });
+            setStatus({ tone: "error", text: describeApiError(err) });
             resolve(undefined);
           }
         });
       });
     },
     [action],
+  );
+
+  /**
+   * For an action that resolves with the sentence to show when it succeeds:
+   * runs it, shows that sentence, and resolves whether it succeeded.
+   */
+  const runReporting = useCallback(
+    async (...args: Args): Promise<boolean> => {
+      const result = await run(...args);
+      if (typeof result !== "string") return false;
+      setStatus({ tone: "success", text: result });
+      return true;
+    },
+    [run],
   );
 
   const setSuccess = useCallback((text: string) => {
@@ -58,5 +70,5 @@ export function useServerAction<Args extends unknown[], R = unknown>(
 
   const clear = useCallback(() => setStatus(null), []);
 
-  return { run, status, isPending, setSuccess, setError, clear };
+  return { run, runReporting, status, isPending, setSuccess, setError, clear };
 }

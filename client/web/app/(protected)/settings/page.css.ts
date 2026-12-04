@@ -394,3 +394,12 @@ export const dangerNote = style({
   lineHeight: 1.45,
   transition: themeTransition,
 });
+
+/** The body of a confirm modal that asks for the password. */
+export const modalColumn = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["3.5"],
+});
+
+export const modalText = style({ margin: 0 });
