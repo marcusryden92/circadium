@@ -8,10 +8,8 @@ import {
   Button,
   Kbd,
   Loader,
-  RangeSlider,
   Switch,
   usePreviousPathname,
-  vars,
 } from "@/components/ui";
 import {
   useCalendarUserId,
@@ -31,7 +29,6 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
-import { logSliderToValue, valueToLogSlider } from "@/utils/logScale";
 import { reorderQueueMember } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
 import {
@@ -47,12 +44,23 @@ import {
   buildLeafSpans,
   buildGraphLanes,
   layoutGraph,
-  ZOOM_MIN_PX_PER_DAY,
-  ZOOM_MAX_PX_PER_DAY,
   type GraphTickUnits,
 } from "./_lib/graphModel";
+import {
+  DEFAULT_MARKERS,
+  DEFAULT_ZOOM,
+  clampZoom,
+  fitWeekZoom,
+  parseGraphViewState,
+  zoomToPxPerDay,
+} from "./_lib/graphViewState";
 import { GraphCanvas } from "./_components/GraphCanvas";
 import { MarkerMenu, MARKER_UNIT_ROWS } from "./_components/MarkerMenu";
+import {
+  GraphViewControls,
+  type GraphViewToggles,
+} from "./_components/GraphViewControls";
+import { GraphLegend, GraphTouchHint } from "./_components/GraphLegend";
 import {
   page,
   subHeader,
@@ -66,7 +74,6 @@ import {
   settingsButton,
   zoomTrack,
   legendRow,
-  legendItem,
   legendKeys,
   errorBanner,
   canvasCard,
@@ -79,57 +86,6 @@ import {
   sheetColumns,
   sheetColumn,
 } from "./page.css";
-
-const zoomToPxPerDay = (t: number): number =>
-  Math.round(logSliderToValue(t, ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY));
-
-// Days of timeline the initial view fits into the viewport (now → now + 1 week).
-const DEFAULT_HORIZON_DAYS = 7;
-
-// Fallback zoom before the viewport width is measured (~30 px/day).
-const DEFAULT_ZOOM = 32;
-
-const DEFAULT_MARKERS: GraphTickUnits = {
-  hour: true,
-  day: true,
-  week: true,
-  month: true,
-};
-
-function LegendSwatch({
-  dashed,
-  arrow,
-  color,
-  opacity,
-}: {
-  dashed?: boolean;
-  arrow?: boolean;
-  color: string;
-  opacity?: number;
-}) {
-  return (
-    <svg width={26} height={10} aria-hidden>
-      <line
-        x1={0}
-        y1={5}
-        x2={arrow ? 18 : 26}
-        y2={5}
-        style={{
-          stroke: color,
-          strokeOpacity: opacity ?? 1,
-          strokeWidth: 1.5,
-          strokeDasharray: dashed ? "4 3" : undefined,
-        }}
-      />
-      {arrow && (
-        <path
-          d="M 25 5 l -7 -4 l 0 8 z"
-          style={{ fill: color, fillOpacity: opacity ?? 1 }}
-        />
-      )}
-    </svg>
-  );
-}
 
 export default function GraphPage() {
   const userId = useCalendarUserId();
@@ -162,7 +118,7 @@ export default function GraphPage() {
   const goBack = () => router.push(previousPathname ?? "/dashboard");
 
   const handleZoomDelta = useCallback((delta: number) => {
-    setZoom((prev) => Math.max(0, Math.min(100, prev + delta)));
+    setZoom((prev) => clampZoom(prev + delta));
   }, []);
 
   // On first mount the canvas reports its width so the initial view fits one
@@ -171,13 +127,7 @@ export default function GraphPage() {
   const handleFitWeek = useCallback((viewportWidth: number) => {
     if (didFitRef.current || viewportWidth <= 0) return;
     didFitRef.current = true;
-    setZoom(
-      valueToLogSlider(
-        viewportWidth / DEFAULT_HORIZON_DAYS,
-        ZOOM_MIN_PX_PER_DAY,
-        ZOOM_MAX_PX_PER_DAY,
-      ),
-    );
+    setZoom(fitWeekZoom(viewportWidth));
   }, []);
 
   const viewSnapshot = useMemo(
@@ -193,35 +143,28 @@ export default function GraphPage() {
     [zoom, showCompleted, showLooseTasks, leafView, hoverLabels, markers],
   );
   useViewStatePersistence("graph", viewSnapshot, (raw) => {
-    try {
-      const saved = JSON.parse(raw) as Record<string, unknown>;
-      if (typeof saved.zoom === "number") {
-        setZoom(Math.max(0, Math.min(100, saved.zoom)));
-        // A restored zoom beats the fit-to-week default, whichever lands last.
-        didFitRef.current = true;
-      }
-      if (typeof saved.showCompleted === "boolean")
-        setShowCompleted(saved.showCompleted);
-      if (typeof saved.showLooseTasks === "boolean")
-        setShowLooseTasks(saved.showLooseTasks);
-      if (typeof saved.leafView === "boolean") setLeafView(saved.leafView);
-      if (typeof saved.hoverLabels === "boolean")
-        setHoverLabels(saved.hoverLabels);
-      if (saved.markers && typeof saved.markers === "object") {
-        const savedMarkers = saved.markers as Record<string, unknown>;
-        setMarkers((prev) => {
-          const next = { ...prev };
-          for (const key of Object.keys(next) as Array<keyof GraphTickUnits>) {
-            const value = savedMarkers[key];
-            if (typeof value === "boolean") next[key] = value;
-          }
-          return next;
-        });
-      }
-    } catch {
-      // Malformed blob: keep defaults.
+    const saved = parseGraphViewState(raw);
+    if (saved.zoom !== undefined) {
+      setZoom(saved.zoom);
+      // A restored zoom beats the fit-to-week default, whichever lands last.
+      didFitRef.current = true;
     }
+    if (saved.showCompleted !== undefined)
+      setShowCompleted(saved.showCompleted);
+    if (saved.showLooseTasks !== undefined)
+      setShowLooseTasks(saved.showLooseTasks);
+    if (saved.leafView !== undefined) setLeafView(saved.leafView);
+    if (saved.hoverLabels !== undefined) setHoverLabels(saved.hoverLabels);
+    const savedMarkers = saved.markers;
+    if (savedMarkers) setMarkers((prev) => ({ ...prev, ...savedMarkers }));
   });
+
+  const viewToggles: GraphViewToggles = {
+    leafView: { checked: leafView, onChange: setLeafView },
+    hoverLabels: { checked: hoverLabels, onChange: setHoverLabels },
+    showCompleted: { checked: showCompleted, onChange: setShowCompleted },
+    showLooseTasks: { checked: showLooseTasks, onChange: setShowLooseTasks },
+  };
 
   const resetView = () => {
     setZoom(DEFAULT_ZOOM);
@@ -377,50 +320,16 @@ export default function GraphPage() {
         ) : (
           <div className={headerControls}>
             <MarkerMenu value={markers} onChange={setMarkers} />
-            <div className={controlGroup}>
-              <span className={controlLabel}>Leaf tasks</span>
-              <Switch
-                checked={leafView}
-                onCheckedChange={setLeafView}
-                aria-label="Break items into their leaf tasks"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Hover labels</span>
-              <Switch
-                checked={hoverLabels}
-                onCheckedChange={setHoverLabels}
-                aria-label="Show item names on hover"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Show completed</span>
-              <Switch
-                checked={showCompleted}
-                onCheckedChange={setShowCompleted}
-                aria-label="Show completed items"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Standalone tasks</span>
-              <Switch
-                checked={showLooseTasks}
-                onCheckedChange={setShowLooseTasks}
-                aria-label="Show tasks with no queue or dependency"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Zoom</span>
-              <RangeSlider
-                className={zoomTrack}
-                min={0}
-                max={100}
-                step={1}
-                value={zoom}
-                onChange={setZoom}
-                aria-label="Zoom timeline"
-              />
-            </div>
+            <GraphViewControls
+              toggles={viewToggles}
+              zoom={zoom}
+              onZoomChange={setZoom}
+              classNames={{
+                row: controlGroup,
+                label: controlLabel,
+                zoomTrack,
+              }}
+            />
             <Button variant="ghost" size="sm" onClick={resetView}>
               Reset view
             </Button>
@@ -430,23 +339,11 @@ export default function GraphPage() {
 
       {!isMobile && (
         <div className={legendRow}>
-          <span className={legendItem}>
-            <LegendSwatch color={vars.muted} arrow opacity={0.75} />
-            dependency
-          </span>
-          <span className={legendItem}>
-            <LegendSwatch
-              color={vars.status.error}
-              dashed
-              arrow
-              opacity={0.8}
-            />
-            out of order
-          </span>
+          <GraphLegend />
           <span className={legendKeys}>
             {coarsePointer ? (
               <span>
-                Drag to pan · Pinch to zoom · Tap to inspect · Hold to reorder
+                <GraphTouchHint />
               </span>
             ) : (
               <>
@@ -502,50 +399,16 @@ export default function GraphPage() {
           <div className={sheetColumns}>
             <div className={sheetColumn}>
               <span className={sheetSection}>View</span>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Leaf tasks</span>
-                <Switch
-                  checked={leafView}
-                  onCheckedChange={setLeafView}
-                  aria-label="Break items into their leaf tasks"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Hover labels</span>
-                <Switch
-                  checked={hoverLabels}
-                  onCheckedChange={setHoverLabels}
-                  aria-label="Show item names on hover"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Show completed</span>
-                <Switch
-                  checked={showCompleted}
-                  onCheckedChange={setShowCompleted}
-                  aria-label="Show completed items"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Standalone tasks</span>
-                <Switch
-                  checked={showLooseTasks}
-                  onCheckedChange={setShowLooseTasks}
-                  aria-label="Show tasks with no queue or dependency"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Zoom</span>
-                <RangeSlider
-                  className={sheetZoomTrack}
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={zoom}
-                  onChange={setZoom}
-                  aria-label="Zoom timeline"
-                />
-              </div>
+              <GraphViewControls
+                toggles={viewToggles}
+                zoom={zoom}
+                onZoomChange={setZoom}
+                classNames={{
+                  row: sheetRow,
+                  label: sheetRowLabel,
+                  zoomTrack: sheetZoomTrack,
+                }}
+              />
             </div>
             <div className={sheetColumn}>
               <span className={sheetSection}>Time markers</span>
@@ -562,22 +425,10 @@ export default function GraphPage() {
                 </div>
               ))}
               <div className={sheetHint}>
-                <span className={legendItem}>
-                  <LegendSwatch color={vars.muted} arrow opacity={0.75} />
-                  dependency
-                </span>
-                <span className={legendItem}>
-                  <LegendSwatch
-                    color={vars.status.error}
-                    dashed
-                    arrow
-                    opacity={0.8}
-                  />
-                  out of order
-                </span>
+                <GraphLegend />
               </div>
               <div className={sheetHint}>
-                Drag to pan · Pinch to zoom · Tap to inspect · Hold to reorder
+                <GraphTouchHint />
               </div>
               <div className={sheetRow}>
                 <Button variant="ghost" size="sm" onClick={resetView}>

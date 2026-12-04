@@ -15,6 +15,7 @@ import { compareCategoryNames } from "@circadium/shared/domain/categoryTree";
 import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 
 export type GraphSpan = { start: number; end: number };
@@ -23,6 +24,18 @@ export const INDEPENDENT_LANE_KEY = "independent";
 
 export const ZOOM_MIN_PX_PER_DAY = 6;
 export const ZOOM_MAX_PX_PER_DAY = 960;
+
+export const timeToX = (
+  t: number,
+  domainStart: number,
+  pxPerDay: number,
+): number => ((t - domainStart) / TIME_CONSTANTS.MS_PER_DAY) * pxPerDay;
+
+export const xToTime = (
+  x: number,
+  domainStart: number,
+  pxPerDay: number,
+): number => domainStart + (x / pxPerDay) * TIME_CONSTANTS.MS_PER_DAY;
 
 const NODE_HEIGHT_MIN = 18;
 const NODE_HEIGHT_MAX = 30;
@@ -110,6 +123,21 @@ const makeStaleSegmentCheck = (planner: Planner[]) => {
     isCompletedSegmentEventId(eventId) && goalContainers.has(plannerId);
 };
 
+const widenSpan = (
+  spans: Map<string, GraphSpan>,
+  key: string,
+  start: number,
+  end: number,
+): void => {
+  const existing = spans.get(key);
+  if (!existing) {
+    spans.set(key, { start, end });
+  } else {
+    if (start < existing.start) existing.start = start;
+    if (end > existing.end) existing.end = end;
+  }
+};
+
 function aggregateRootSpans(
   calendar: SimpleEvent[],
   planner: Planner[],
@@ -126,13 +154,7 @@ function aggregateRootSpans(
     const start = Date.parse(event.start);
     const end = Date.parse(event.end);
     if (Number.isNaN(start) || Number.isNaN(end)) continue;
-    const existing = spans.get(rootId);
-    if (!existing) {
-      spans.set(rootId, { start, end });
-    } else {
-      if (start < existing.start) existing.start = start;
-      if (end > existing.end) existing.end = end;
-    }
+    widenSpan(spans, rootId, start, end);
   }
   return spans;
 }
@@ -191,13 +213,7 @@ export function buildLeafSpans(
       bucket = new Map();
       result.set(rootId, bucket);
     }
-    const existing = bucket.get(leafId);
-    if (!existing) {
-      bucket.set(leafId, { start, end });
-    } else {
-      if (start < existing.start) existing.start = start;
-      if (end > existing.end) existing.end = end;
-    }
+    widenSpan(bucket, leafId, start, end);
   }
   return result;
 }
@@ -238,15 +254,21 @@ export type GraphLane = {
   memberOrderRows: Planner[];
 };
 
+// Unscheduled entries sort last; equal starts fall back to the title.
+const compareBySpanStart = (
+  a: { span: GraphSpan | null; planner: Planner },
+  b: { span: GraphSpan | null; planner: Planner },
+): number => {
+  const aStart = a.span?.start ?? Number.POSITIVE_INFINITY;
+  const bStart = b.span?.start ?? Number.POSITIVE_INFINITY;
+  return (
+    aStart - bStart ||
+    (a.planner.title || "").localeCompare(b.planner.title || "")
+  );
+};
+
 const sortNodesByStart = (nodes: GraphNode[]): GraphNode[] =>
-  [...nodes].sort((a, b) => {
-    const aStart = a.span?.start ?? Number.POSITIVE_INFINITY;
-    const bStart = b.span?.start ?? Number.POSITIVE_INFINITY;
-    return (
-      aStart - bStart ||
-      (a.planner.title || "").localeCompare(b.planner.title || "")
-    );
-  });
+  [...nodes].sort(compareBySpanStart);
 
 export function buildGraphLanes({
   planner,
@@ -289,11 +311,7 @@ export function buildGraphLanes({
         completed: plannerIsCompleted(leafRow),
       });
     }
-    entries.sort(
-      (a, b) =>
-        a.span.start - b.span.start ||
-        (a.planner.title || "").localeCompare(b.planner.title || ""),
-    );
+    entries.sort(compareBySpanStart);
     // A lone block that is the root's own is nothing to expand.
     return entries.some((leaf) => leaf.id !== rootId) ? entries : [];
   };
@@ -520,8 +538,7 @@ export function layoutGraph(
   const domainStart = minStart - TIME_CONSTANTS.MS_PER_DAY;
   const domainEnd = maxEnd + TIME_CONSTANTS.MS_PER_DAY;
 
-  const toX = (t: number) =>
-    ((t - domainStart) / TIME_CONSTANTS.MS_PER_DAY) * pxPerDay;
+  const toX = (t: number) => timeToX(t, domainStart, pxPerDay);
 
   const hasDock = lanes.some((lane) => lane.nodes.some((n) => !n.span));
   const dockX = hasDock ? toX(domainEnd) + M.dockGap : null;
@@ -673,6 +690,286 @@ export function layoutGraph(
   };
 }
 
+export type EdgeGeometry = {
+  key: string;
+  kind: "dependency" | "chain";
+  edge: PlannerDependency | null;
+  fromId: string;
+  toId: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  path: string;
+  broken: boolean;
+};
+
+export const edgePath = (
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  direction: 1 | -1 = 1,
+): string => {
+  const dx = Math.max(28, Math.abs(x2 - x1) / 2) * direction;
+  return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+};
+
+// Right-pointing arrowhead with its tip at (x, y).
+export const arrowPath = (x: number, y: number): string =>
+  `M ${x} ${y} l -7 -4 l 0 8 z`;
+
+// Dash pattern of an out-of-order connector.
+export const ERROR_DASH = "4 3";
+
+// Successor starts before its predecessor ends (minute slack for rounding).
+// Keys on the ordering span (uncompleted work only): a completed predecessor
+// or a successor whose only early placements are done is never out of order.
+const isBroken = (from: LaidNode, to: LaidNode): boolean =>
+  !!from.node.orderingSpan &&
+  !!to.node.orderingSpan &&
+  to.node.orderingSpan.start < from.node.orderingSpan.end - 60_000;
+
+// In leaf view, connections attach to the bottom leaves: an edge leaves the
+// last placed leaf and lands on the first — the engine's own bound
+// (predecessor's last end -> successor's start).
+const edgeAnchors = (laid: LaidNode, nodeHeight: number) => {
+  if (laid.leaves.length === 0) {
+    return {
+      inX: laid.x,
+      inY: laid.y + nodeHeight / 2,
+      outX: laid.x + laid.w,
+      outY: laid.y + nodeHeight / 2,
+    };
+  }
+  const first = laid.leaves[0];
+  const last = laid.leaves[laid.leaves.length - 1];
+  return {
+    inX: first.x,
+    inY: first.y + nodeHeight / 2,
+    outX: last.x + last.w,
+    outY: last.y + nodeHeight / 2,
+  };
+};
+
+// Healthy queue chains draw nothing; only an out-of-order pair connects.
+export function buildGraphEdges(
+  layout: GraphLayout,
+  dependencies: PlannerDependency[],
+  planner: Planner[],
+): EdgeGeometry[] {
+  const nodeH = layout.nodeHeight;
+  const result: EdgeGeometry[] = [];
+  const geometry = (from: LaidNode, to: LaidNode) => {
+    const fromAnchors = edgeAnchors(from, nodeH);
+    const toAnchors = edgeAnchors(to, nodeH);
+    return {
+      x1: fromAnchors.outX,
+      y1: fromAnchors.outY,
+      x2: toAnchors.inX,
+      y2: toAnchors.inY,
+    };
+  };
+  for (const laidLane of layout.lanes) {
+    if (!laidLane.lane.queue) continue;
+    const ordered = laidLane.lane.nodes;
+    for (let i = 1; i < ordered.length; i++) {
+      const from = layout.nodeById.get(ordered[i - 1].id);
+      const to = layout.nodeById.get(ordered[i].id);
+      if (!from || !to || !isBroken(from, to)) continue;
+      const { x1, y1, x2, y2 } = geometry(from, to);
+      result.push({
+        key: `chain:${from.node.id}:${to.node.id}`,
+        kind: "chain",
+        edge: null,
+        fromId: from.node.id,
+        toId: to.node.id,
+        x1,
+        y1,
+        x2,
+        y2,
+        path: edgePath(x1, y1, x2, y2),
+        broken: true,
+      });
+    }
+  }
+  // A node-level endpoint has no pill of its own: fall back to its ROOT's
+  // pill, or to the exact leaf pill when the leaf view has one placed.
+  const resolveEndpoint = (
+    id: string,
+  ): { laid: LaidNode; leaf: LaidLeaf | null; interior: boolean } | null => {
+    const direct = layout.nodeById.get(id);
+    if (direct) return { laid: direct, leaf: null, interior: false };
+    const rootId = getRootParentId(planner, id);
+    const rootLaid = rootId ? layout.nodeById.get(rootId) : undefined;
+    if (!rootLaid) return null;
+    const leafPill = rootLaid.leaves.find((l) => l.leaf.id === id) ?? null;
+    return { laid: rootLaid, leaf: leafPill, interior: true };
+  };
+  for (const edge of dependencies) {
+    const fromRes = resolveEndpoint(edge.predecessorId);
+    const toRes = resolveEndpoint(edge.successorId);
+    if (!fromRes || !toRes) continue;
+    const from = fromRes.laid;
+    const to = toRes.laid;
+    const base = geometry(from, to);
+    const x1 = fromRes.leaf ? fromRes.leaf.x + fromRes.leaf.w : base.x1;
+    const y1 = fromRes.leaf ? fromRes.leaf.y + nodeH / 2 : base.y1;
+    const x2 = toRes.leaf ? toRes.leaf.x : base.x2;
+    const y2 = toRes.leaf ? toRes.leaf.y + nodeH / 2 : base.y2;
+    result.push({
+      key: `dependency:${edge.id}`,
+      kind: "dependency",
+      edge,
+      fromId: from.node.id,
+      toId: to.node.id,
+      x1,
+      y1,
+      x2,
+      y2,
+      path: edgePath(x1, y1, x2, y2),
+      // Root spans don't stand in for a node endpoint's own window, so
+      // error styling is suppressed for node edges.
+      broken: !fromRes.interior && !toRes.interior && isBroken(from, to),
+    });
+  }
+  return result;
+}
+
+// The node under a content point, with the leaf pill that was hit (null for
+// the root pill). Pills are hit at the leaf-pill height, band root included.
+export function hitTestLayout(
+  layout: GraphLayout,
+  x: number,
+  y: number,
+): { root: LaidNode; leafId: string | null } | null {
+  const nodeH = layout.nodeHeight;
+  for (const laid of layout.nodeById.values()) {
+    if (
+      x >= laid.x &&
+      x <= laid.x + laid.w &&
+      y >= laid.y &&
+      y <= laid.y + nodeH
+    ) {
+      return { root: laid, leafId: null };
+    }
+    for (const leaf of laid.leaves) {
+      if (
+        x >= leaf.x &&
+        x <= leaf.x + leaf.w &&
+        y >= leaf.y &&
+        y <= leaf.y + nodeH
+      ) {
+        return { root: laid, leafId: leaf.leaf.id };
+      }
+    }
+  }
+  return null;
+}
+
+export const findQueueLane = (
+  layout: GraphLayout,
+  id: string,
+): LaidLane | null =>
+  layout.lanes.find(
+    (l) => !!l.lane.queue && l.nodes.some((n) => n.node.id === id),
+  ) ?? null;
+
+export type DragZone = "before" | "after";
+
+export type ReorderTarget = { id: string; zone: DragZone };
+
+export type ReorderPreview = {
+  laneKey: string;
+  shifts: Map<string, { dx: number; dy: number }>;
+  slot: { x: number; y: number; w: number } | null;
+  anchorShift: { dx: number; dy: number } | null;
+};
+
+export const previewedOrder = (
+  ids: string[],
+  draggedId: string,
+  over: ReorderTarget,
+): string[] | null => {
+  const result = ids.filter((id) => id !== draggedId);
+  const targetIdx = result.indexOf(over.id);
+  if (targetIdx === -1) return null;
+  result.splice(
+    over.zone === "before" ? targetIdx : targetIdx + 1,
+    0,
+    draggedId,
+  );
+  return result;
+};
+
+// The lane member under content-x, or null if none.
+export function findReorderTarget(
+  layout: GraphLayout,
+  laneKey: string,
+  x: number,
+  draggedId: string,
+): ReorderTarget | null {
+  const laidLane = layout.lanes.find((l) => l.lane.key === laneKey);
+  if (!laidLane) return null;
+  for (const candidate of laidLane.nodes) {
+    if (candidate.node.id === draggedId) continue;
+    if (x < candidate.x || x > candidate.x + candidate.w) continue;
+    return {
+      id: candidate.node.id,
+      zone: x < candidate.x + candidate.w / 2 ? "before" : "after",
+    };
+  }
+  return null;
+}
+
+// Bubble to the previewed order's anchor slots; real times land after regen.
+export function buildReorderPreview(
+  layout: GraphLayout,
+  laneKey: string,
+  draggedId: string,
+  over: ReorderTarget | null,
+): ReorderPreview | null {
+  const laidLane = layout.lanes.find((l) => l.lane.key === laneKey);
+  if (!laidLane) return null;
+  const ids = laidLane.nodes.map((laid) => laid.node.id);
+  const order = (over && previewedOrder(ids, draggedId, over)) ?? ids;
+  const shifts = new Map<string, { dx: number; dy: number }>();
+  let slot: { x: number; y: number; w: number } | null = null;
+  let anchorShift: { dx: number; dy: number } | null = null;
+  for (let index = 0; index < order.length; index++) {
+    const laid = layout.nodeById.get(order[index]);
+    const anchor = laidLane.nodes[index];
+    if (!laid || !anchor) continue;
+    if (order[index] === draggedId) {
+      slot = { x: anchor.x, y: anchor.y, w: anchor.w };
+      anchorShift = { dx: anchor.x - laid.x, dy: anchor.y - laid.y };
+      continue;
+    }
+    if (anchor.x === laid.x && anchor.y === laid.y) continue;
+    shifts.set(order[index], { dx: anchor.x - laid.x, dy: anchor.y - laid.y });
+  }
+  return { laneKey, shifts, slot, anchorShift };
+}
+
+// Insert index for the drop, counted in the lane's full member order
+// (completed members included). Null when the visible order is unchanged or
+// the target is not a member.
+export function reorderDropIndex(
+  laidLane: LaidLane,
+  draggedId: string,
+  over: ReorderTarget,
+): number | null {
+  const ids = laidLane.nodes.map((laid) => laid.node.id);
+  const order = previewedOrder(ids, draggedId, over);
+  if (!order || order.every((id, i) => id === ids[i])) return null;
+  const without = laidLane.lane.memberOrderRows.filter(
+    (p) => p.id !== draggedId,
+  );
+  const targetIdx = without.findIndex((p) => p.id === over.id);
+  if (targetIdx === -1) return null;
+  return over.zone === "before" ? targetIdx : targetIdx + 1;
+}
+
 export type GraphTickUnit = "hour" | "day" | "week" | "month";
 
 export type GraphTick = { x: number; label: string; unit: GraphTickUnit };
@@ -703,8 +1000,7 @@ export function buildGraphTicks(
   window?: { start: number; end: number },
 ): GraphTick[] {
   const { domainStart, domainEnd, pxPerDay } = layout;
-  const toX = (t: number) =>
-    ((t - domainStart) / TIME_CONSTANTS.MS_PER_DAY) * pxPerDay;
+  const toX = (t: number) => timeToX(t, domainStart, pxPerDay);
 
   const spacing: Record<GraphTickUnit, number> = {
     hour: pxPerDay / 24,
@@ -750,17 +1046,10 @@ export function buildGraphTicks(
         (n) => n * spacing.hour >= TICK_LABEL_MIN_SPACING.hour,
       ) ?? null;
     const from = window
-      ? Math.max(
-          domainStart,
-          domainStart +
-            (window.start / pxPerDay) * TIME_CONSTANTS.MS_PER_DAY,
-        )
+      ? Math.max(domainStart, xToTime(window.start, domainStart, pxPerDay))
       : domainStart;
     const to = window
-      ? Math.min(
-          domainEnd,
-          domainStart + (window.end / pxPerDay) * TIME_CONSTANTS.MS_PER_DAY,
-        )
+      ? Math.min(domainEnd, xToTime(window.end, domainStart, pxPerDay))
       : domainEnd;
     let hourDay = startOfDay(new Date(from));
     for (

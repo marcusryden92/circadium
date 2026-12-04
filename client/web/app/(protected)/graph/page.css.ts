@@ -161,12 +161,6 @@ export const legendRow = style([
   },
 ]);
 
-export const legendItem = style({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: space["1.5"],
-});
-
 export const legendKeys = style({
   display: "inline-flex",
   alignItems: "center",
