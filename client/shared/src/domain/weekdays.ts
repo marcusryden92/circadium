@@ -51,6 +51,17 @@ export const normalizeWeekStartDay = (value: number): WeekDayIntegers =>
     ? (value as WeekDayIntegers)
     : 1;
 
+// Orders rows carrying a `day` by the user's week (a Monday-start week lists
+// Sunday last). Rows with an out-of-range day sort last; ties are the caller's.
+export const compareWindowsInWeekOrder = (
+  weekStartDay: WeekDayIntegers,
+): ((a: { day: number }, b: { day: number }) => number) => {
+  const rank = new Map<number, number>(
+    orderedWeekDays(weekStartDay).map((day, i) => [day, i]),
+  );
+  return (a, b) => (rank.get(a.day) ?? 7) - (rank.get(b.day) ?? 7);
+};
+
 // The seven weekdays in display order for a given week start day.
 export const orderedWeekDays = (
   weekStartDay: WeekDayIntegers,

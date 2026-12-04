@@ -4,14 +4,13 @@ import { FieldStack, TimePicker } from "@/components/ui";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import { WEEKDAY_NAMES } from "@circadium/shared/engine/constants";
 import {
-  WEEKDAY_SHORT_LABELS,
   orderedWeekDays,
   WEEKDAY_LETTER_LABELS,
 } from "@circadium/shared/domain/weekdays";
-import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   AllowedTimeRange,
   AllowedTimesSettings,
+  describeAllowedTimes,
   parseAllowedTimes,
   serializeAllowedTimes,
 } from "@circadium/shared/domain/allowedTimes";
@@ -31,38 +30,6 @@ import {
 
 const ALL_DAYS = orderedWeekDays(0);
 const DEFAULT_RANGE: AllowedTimeRange = { startTime: "09:00", endTime: "17:00" };
-
-function daysSummary(days: number[], weekStartDay: WeekDayIntegers): string {
-  const week = orderedWeekDays(weekStartDay);
-  const positions = week
-    .map((day, index) => (days.includes(day) ? index : -1))
-    .filter((index) => index !== -1);
-  const contiguous =
-    positions.length > 1 &&
-    positions[positions.length - 1] - positions[0] === positions.length - 1;
-  if (contiguous) {
-    const first = week[positions[0]];
-    const last = week[positions[positions.length - 1]];
-    return `${WEEKDAY_SHORT_LABELS[first]}–${WEEKDAY_SHORT_LABELS[last]}`;
-  }
-  return positions.map((index) => WEEKDAY_SHORT_LABELS[week[index]]).join(", ");
-}
-
-function allowedSummary(
-  settings: AllowedTimesSettings,
-  weekStartDay: WeekDayIntegers,
-): string {
-  const daysPart = settings.days
-    ? daysSummary(settings.days, weekStartDay)
-    : null;
-  const rangesPart = (settings.ranges ?? [])
-    .map((range) => `${range.startTime}–${range.endTime}`)
-    .join(", ");
-  if (daysPart && rangesPart) return `${daysPart} · ${rangesPart}`;
-  if (daysPart) return daysPart;
-  if (rangesPart) return rangesPart;
-  return "Any time";
-}
 
 export function AllowedTimesSection() {
   const { item, updateField } = useItem();
@@ -122,7 +89,7 @@ export function AllowedTimesSection() {
     <RuleRow
       label="Allowed times"
       enabled={enabled}
-      summary={settings ? allowedSummary(settings, weekStartDay) : "Off"}
+      summary={settings ? describeAllowedTimes(settings, weekStartDay) : "Off"}
       onToggle={(checked) =>
         apply(checked ? { days: null, ranges: [{ ...DEFAULT_RANGE }] } : null)
       }

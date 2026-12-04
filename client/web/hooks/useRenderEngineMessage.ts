@@ -10,6 +10,7 @@ import {
   renderEngineMessage,
 } from "@/utils/renderEngineMessage";
 import { useMemo } from "react";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   plannerIdFromPayload,
   plannerSubjectIdsFromPayload,
@@ -27,6 +28,7 @@ export default function useRenderEngineMessages(
   bufferMinutes: number,
   filterId?: string,
 ) {
+  const weekStartDay = useWeekStartDay();
   const { active, dismissed } = useMemo(() => {
     const lookups = buildEngineMessageLookups(
       planner,
@@ -34,6 +36,7 @@ export default function useRenderEngineMessages(
       queues,
       categories,
       templates,
+      weekStartDay,
     );
     // renderEngineMessage returns null for payload shapes we don't recognize
     // (e.g. a persisted row from a newer client version). Drop those rather
@@ -78,6 +81,7 @@ export default function useRenderEngineMessages(
     categories,
     templates,
     bufferMinutes,
+    weekStartDay,
   ]);
 
   // Item-page filter: a message belongs to the viewed item when any planner

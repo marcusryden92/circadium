@@ -139,6 +139,19 @@ describe("expandDailyRange", () => {
     ]);
   });
 
+  it("counts 23:59 as end of day", () => {
+    expect(expandDailyRange([2], "22:00", "23:59")).toEqual([
+      { startDay: 2, startTime: "22:00", duration: 120 },
+    ]);
+  });
+
+  it("drops an overnight range when overnight is not allowed", () => {
+    expect(expandDailyRange([1], "23:00", "07:00", false)).toEqual([]);
+    expect(expandDailyRange([1], "22:00", "23:59", false)).toEqual([
+      { startDay: 1, startTime: "22:00", duration: 120 },
+    ]);
+  });
+
   it("returns nothing for an empty day set", () => {
     expect(expandDailyRange([], "09:00", "17:00")).toEqual([]);
   });

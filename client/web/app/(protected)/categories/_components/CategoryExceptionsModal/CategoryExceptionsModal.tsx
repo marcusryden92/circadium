@@ -12,7 +12,7 @@ import {
 } from "@circadium/shared/domain/planRecurrence";
 import {
   WEEKDAY_SHORT_LABELS,
-  orderedWeekDays,
+  compareWindowsInWeekOrder,
 } from "@circadium/shared/domain/weekdays";
 import {
   overlay,
@@ -57,12 +57,10 @@ export function CategoryExceptionsModal({
   const weekStartDay = useWeekStartDay();
 
   const windows = useMemo(() => {
-    const rank = new Map<number, number>(
-      orderedWeekDays(weekStartDay).map((d, i): [number, number] => [d, i]),
-    );
+    const byWeekDay = compareWindowsInWeekOrder(weekStartDay);
     return [...category.timeSlots].sort(
       (a, b) =>
-        (rank.get(a.day) ?? a.day) - (rank.get(b.day) ?? b.day) ||
+        byWeekDay(a, b) ||
         a.startTime.localeCompare(b.startTime),
     );
   }, [category.timeSlots, weekStartDay]);

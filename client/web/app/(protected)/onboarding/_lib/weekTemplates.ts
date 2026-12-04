@@ -1,6 +1,10 @@
 import { v4 as uuidv4 } from "uuid";
 import type { EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import {
+  END_OF_DAY,
+  windowSpanMinutes,
+} from "@circadium/shared/calendar-core/timeWindow";
 import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 
@@ -115,28 +119,11 @@ export function expandDailyRange(
   end: string,
   allowOvernight: boolean = true,
 ): RawBlock[] {
-  const startMin = hhmmToMinutes(start);
-  const endMin = hhmmToMinutes(end);
-  const blocks: RawBlock[] = [];
-
-  for (const day of days) {
-    if (endMin > startMin) {
-      blocks.push({
-        startDay: day,
-        startTime: start,
-        duration: endMin - startMin,
-      });
-      continue;
-    }
-    if (!allowOvernight) continue;
-    blocks.push({
-      startDay: day,
-      startTime: start,
-      duration: 24 * 60 - startMin + endMin,
-    });
-  }
-
-  return blocks;
+  const crossesMidnight =
+    end !== END_OF_DAY && hhmmToMinutes(end) <= hhmmToMinutes(start);
+  if (crossesMidnight && !allowOvernight) return [];
+  const duration = windowSpanMinutes(start, end);
+  return days.map((day) => ({ startDay: day, startTime: start, duration }));
 }
 
 // Mints EventTemplate rows from the onboarding week form. Only sleep is a

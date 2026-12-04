@@ -5,6 +5,10 @@ import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
+  timeToMinutes,
+  windowSpanMinutes,
+} from "@circadium/shared/calendar-core/timeWindow";
+import {
   WEEKDAY_SHORT_LABELS,
   orderedWeekDays,
 } from "@circadium/shared/domain/weekdays";
@@ -38,11 +42,25 @@ const GRID_HEIGHT_PX = TOTAL_HOURS * ROW_HEIGHT_PX;
 // up/down to reach overnight or pre-dawn windows.
 const DEFAULT_SCROLL_HOUR = 6;
 
-// HH:MM (24h, possibly "23:59" sentinel) -> fractional hour [0, 24]
-function parseTime(t: string): number {
-  if (t === "23:59") return 24;
-  const [h, m] = t.split(":").map((v) => parseInt(v, 10));
-  return h + m / 60;
+// The pieces of the windows drawn in one day column, as hours [0, 24]: the
+// windows starting that day (cut at midnight) plus the morning tail of the
+// previous day's overnight windows.
+function windowSegments(
+  windows: CategoryTimeWindow[],
+  day: number,
+): { id: string; startH: number; endH: number }[] {
+  const segments: { id: string; startH: number; endH: number }[] = [];
+  for (const w of windows) {
+    const startH = timeToMinutes(w.startTime) / 60;
+    const endH = startH + windowSpanMinutes(w.startTime, w.endTime) / 60;
+    if (w.day === day) {
+      segments.push({ id: w.id, startH, endH: Math.min(endH, TOTAL_HOURS) });
+    }
+    if ((w.day + 1) % 7 === day && endH > TOTAL_HOURS) {
+      segments.push({ id: `${w.id}-tail`, startH: 0, endH: endH - TOTAL_HOURS });
+    }
+  }
+  return segments;
 }
 
 function formatHourLabel(h: number): string {
@@ -126,7 +144,7 @@ export function WindowsMiniGrid({
             ))}
           </div>
           {dayOrder.map((dayInt) => {
-            const dayWindows = windows.filter((w) => w.day === dayInt);
+            const segments = windowSegments(windows, dayInt);
             return (
               <div key={dayInt} className={dayCol}>
                 {hours.map((h) => (
@@ -136,14 +154,12 @@ export function WindowsMiniGrid({
                     style={{ height: ROW_HEIGHT_PX }}
                   />
                 ))}
-                {dayWindows.map((w) => {
-                  const startH = parseTime(w.startTime);
-                  const endH = parseTime(w.endTime);
+                {segments.map(({ id, startH, endH }) => {
                   const top = (startH / TOTAL_HOURS) * GRID_HEIGHT_PX;
                   const height = ((endH - startH) / TOTAL_HOURS) * GRID_HEIGHT_PX;
                   return (
                     <div
-                      key={w.id}
+                      key={id}
                       className={windowBlock}
                       style={{
                         top,

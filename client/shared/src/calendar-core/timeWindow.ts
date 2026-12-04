@@ -18,8 +18,12 @@ export function timeFromDate(date: Date): string {
     .padStart(2, "0")}`;
 }
 
+// End-of-day sentinel: a window ending exactly at midnight is stored as
+// "23:59" and measured as 24:00.
+export const END_OF_DAY = "23:59";
+
 export function endTimeFromDate(date: Date): string {
-  if (date.getHours() === 0 && date.getMinutes() === 0) return "23:59";
+  if (date.getHours() === 0 && date.getMinutes() === 0) return END_OF_DAY;
   return timeFromDate(date);
 }
 
@@ -45,20 +49,25 @@ export function addMinutesToHHMM(hhmm: string, addMinutes: number): string {
 
 const WEEK_MINUTES = 7 * 24 * 60;
 
-// A window's occupied span in absolute minutes-of-week [start, end). An
-// overnight window (endTime <= startTime, e.g. 23:00-07:00) wraps past
-// midnight, so end runs beyond the start day. The "23:59" value is an
-// end-of-day sentinel — a within-day window ending exactly at midnight.
+// Minutes a window occupies. An overnight window (endTime <= startTime, e.g.
+// 23:00-07:00) wraps past midnight; END_OF_DAY is a within-day window ending
+// exactly at midnight.
+export function windowSpanMinutes(startTime: string, endTime: string): number {
+  const startMin = timeToMinutes(startTime);
+  let endMin = endTime === END_OF_DAY ? 24 * 60 : timeToMinutes(endTime);
+  if (endMin <= startMin) endMin += 24 * 60;
+  return endMin - startMin;
+}
+
+// A window's occupied span in absolute minutes-of-week [start, end); an
+// overnight window runs beyond its start day.
 function windowWeekSpan(
   day: WeekDayIntegers,
   startTime: string,
   endTime: string,
 ): [number, number] {
-  const startMin = timeToMinutes(startTime);
-  let endMin = endTime === "23:59" ? 24 * 60 : timeToMinutes(endTime);
-  if (endMin <= startMin) endMin += 24 * 60;
-  const start = day * 24 * 60 + startMin;
-  return [start, start + (endMin - startMin)];
+  const start = day * 24 * 60 + timeToMinutes(startTime);
+  return [start, start + windowSpanMinutes(startTime, endTime)];
 }
 
 export function windowRangeOverlaps(

@@ -17,6 +17,7 @@ import type {
   EngineMessage,
   Queue,
 } from "@/types/prisma";
+import type { WeekDayIntegers } from "@/types/calendarTypes";
 import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type {
   EngineMessagePayload,
@@ -25,7 +26,9 @@ import type {
 import { SchedulingFailureReason } from "@circadium/shared/engine/constants";
 import { buildCategoryEligibilityMap } from "@circadium/shared/engine/helpers/CalendarGenerator/buildCategoryEligibilityMap";
 import {
+  ANY_TIME_LABEL,
   type AllowedTimesSettings,
+  describeAllowedTimes,
   parseAllowedTimes,
   rangeMinutes,
 } from "@circadium/shared/domain/allowedTimes";
@@ -56,6 +59,7 @@ export type EngineMessageLookups = {
   queueById: Map<string, Queue>;
   categoryById: Map<string, Category>;
   templateById: Map<string, EventTemplate>;
+  weekStartDay: WeekDayIntegers;
 };
 
 export function buildEngineMessageLookups(
@@ -64,6 +68,7 @@ export function buildEngineMessageLookups(
   queues: Queue[] = [],
   categories: Category[] = [],
   templates: EventTemplate[] = [],
+  weekStartDay: WeekDayIntegers = 1,
 ): EngineMessageLookups {
   return {
     plannerById: new Map(planners.map((p) => [p.id, p])),
@@ -71,6 +76,7 @@ export function buildEngineMessageLookups(
     queueById: new Map(queues.map((q) => [q.id, q])),
     categoryById: new Map(categories.map((c) => [c.id, c])),
     templateById: new Map(templates.map((t) => [t.id, t])),
+    weekStartDay,
   };
 }
 
@@ -455,38 +461,13 @@ function locationLabel(
 // and which categories' windows apply are re-resolved here so a rename or
 // re-filing never rots the prose.
 
-function describeDayList(days: number[] | null): string | null {
-  if (!days || days.length === 0 || days.length >= 7) return null;
-  const sorted = [...days].sort((a, b) => a - b);
-  const parts: string[] = [];
-  let runStart = sorted[0];
-  let prev = sorted[0];
-  const flush = () => {
-    if (runStart === prev) parts.push(WEEKDAY_SHORT_LABELS[runStart]);
-    else if (prev === runStart + 1)
-      parts.push(`${WEEKDAY_SHORT_LABELS[runStart]}, ${WEEKDAY_SHORT_LABELS[prev]}`);
-    else parts.push(`${WEEKDAY_SHORT_LABELS[runStart]}–${WEEKDAY_SHORT_LABELS[prev]}`);
-  };
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] === prev + 1) {
-      prev = sorted[i];
-      continue;
-    }
-    flush();
-    runStart = sorted[i];
-    prev = sorted[i];
-  }
-  flush();
-  return parts.join(", ");
-}
-
-function describeAllowedSettings(settings: AllowedTimesSettings): string {
-  const days = describeDayList(settings.days);
-  const ranges = settings.ranges
-    ?.map((r) => `${r.startTime}–${r.endTime}`)
-    .join(", ");
-  if (days && ranges) return `${days} ${ranges}`;
-  return days ?? ranges ?? "any time";
+// Mid-sentence the no-restriction phrase reads in lower case.
+function describeAllowedInSentence(
+  settings: AllowedTimesSettings,
+  weekStartDay: WeekDayIntegers,
+): string {
+  const text = describeAllowedTimes(settings, weekStartDay);
+  return text === ANY_TIME_LABEL ? text.toLowerCase() : text;
 }
 
 type AllowedSource = { title: string; own: boolean; text: string };
@@ -507,7 +488,7 @@ function collectAllowedSources(
       sources.push({
         title: current.title,
         own: current.id === planner.id,
-        text: describeAllowedSettings(parsed),
+        text: describeAllowedInSentence(parsed, lookups.weekStartDay),
       });
     }
     current = current.parentId

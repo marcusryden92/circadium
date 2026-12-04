@@ -1,6 +1,8 @@
-import type { Planner } from "../contracts";
+import type { Planner, WeekDayIntegers } from "../contracts";
 import { PlannerType } from "../contracts";
+import { END_OF_DAY } from "../calendar-core/timeWindow";
 import { hhmmToMinutes } from "../engine/utils/dateTimeService";
+import { WEEKDAY_SHORT_LABELS, orderedWeekDays } from "./weekdays";
 
 // Allowed scheduling times: a task/goal row with non-null `allowedTimes` is
 // only dynamically placed on the given weekdays and/or inside the given
@@ -39,7 +41,7 @@ function rangeBoundsMinutes(
 ): { startMin: number; endMin: number } {
   const startMin = hhmmToMinutes(range.startTime);
   let endMin =
-    range.endTime === "23:59" ? MINUTES_PER_DAY : hhmmToMinutes(range.endTime);
+    range.endTime === END_OF_DAY ? MINUTES_PER_DAY : hhmmToMinutes(range.endTime);
   if (endMin <= startMin) endMin += MINUTES_PER_DAY;
   return { startMin, endMin };
 }
@@ -50,6 +52,48 @@ function rangeBoundsMinutes(
 // which per-day sampling truncates into a false-TOO_LARGE risk.
 export function rangeIsOvernight(range: AllowedTimeRange): boolean {
   return rangeBoundsMinutes(range).endMin > MINUTES_PER_DAY;
+}
+
+export const ANY_TIME_LABEL = "Any time";
+
+// Weekdays in the user's week order with every contiguous run collapsed:
+// "Mon–Fri", "Mon–Wed, Fri". Empty for no days.
+export function describeWeekdays(
+  days: readonly number[],
+  weekStartDay: WeekDayIntegers,
+): string {
+  const week = orderedWeekDays(weekStartDay);
+  const runs: string[] = [];
+  let runStart = -1;
+  for (let i = 0; i <= week.length; i++) {
+    const on = i < week.length && days.includes(week[i]);
+    if (on && runStart === -1) runStart = i;
+    if (!on && runStart !== -1) {
+      const first = WEEKDAY_SHORT_LABELS[week[runStart]];
+      runs.push(
+        runStart === i - 1
+          ? first
+          : `${first}–${WEEKDAY_SHORT_LABELS[week[i - 1]]}`,
+      );
+      runStart = -1;
+    }
+  }
+  return runs.join(", ");
+}
+
+// One-line wording of an allowed-times pattern: days, then spans, joined by
+// " · "; ANY_TIME_LABEL when nothing restricts.
+export function describeAllowedTimes(
+  settings: AllowedTimesSettings,
+  weekStartDay: WeekDayIntegers,
+): string {
+  const parts = [
+    settings.days ? describeWeekdays(settings.days, weekStartDay) : "",
+    (settings.ranges ?? [])
+      .map((range) => `${range.startTime}–${range.endTime}`)
+      .join(", "),
+  ].filter((part) => part !== "");
+  return parts.length > 0 ? parts.join(" · ") : ANY_TIME_LABEL;
 }
 
 function isValidRange(value: unknown): value is AllowedTimeRange {

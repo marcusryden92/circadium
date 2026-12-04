@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 import type { Category, CategoryTimeWindow } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import { END_OF_DAY } from "@circadium/shared/calendar-core/timeWindow";
 import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
 import { makeCategoryRow } from "@circadium/shared/domain/categoryTree";
 import type { WorkInput } from "./weekTemplates";
@@ -13,7 +14,6 @@ import type { WorkInput } from "./weekTemplates";
 const PROFESSIONAL_ROLE_NAME = "Professional";
 const WORK_NAME = "Work";
 const PROFESSIONAL_COLOR = "#3b82f6";
-const END_OF_DAY = "23:59";
 
 // One window per picked day, split at midnight for the rare overnight shift so
 // every row stays within a single day (WeekStructureModal can't render an
