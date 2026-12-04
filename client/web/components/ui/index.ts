@@ -21,6 +21,7 @@ export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeName } from "./ThemeProvider";
 export { useResolvedCategoryColor } from "./useResolvedCategoryColor";
 export { Switch } from "./Switch";
+export { RangeSlider } from "./RangeSlider";
 export { ConfirmModal } from "./ConfirmModal";
 export { Combobox } from "./Combobox";
 export type { ComboboxOption } from "./Combobox";

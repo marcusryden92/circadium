@@ -10,9 +10,12 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme, vars } from "@/components/ui";
+import { logRange } from "@/utils/logScale";
 import {
   useCanvasGestures,
   pinchZoomDelta,
+  wheelZoomDelta,
+  clientToCanvasPoint,
   type CanvasGesturePoint,
   type CanvasPinchInfo,
 } from "@/hooks/useCanvasGestures";
@@ -45,8 +48,9 @@ type MindmapCanvasProps = {
 
 const TAU = Math.PI * 2;
 const MAX_DPR = 2;
-const MINDMAP_LOG_RANGE = Math.log(
-  MINDMAP_ZOOM_MAX_SCALE / MINDMAP_ZOOM_MIN_SCALE,
+const MINDMAP_LOG_RANGE = logRange(
+  MINDMAP_ZOOM_MIN_SCALE,
+  MINDMAP_ZOOM_MAX_SCALE,
 );
 
 // Hovering a branch (connector) focuses it like hovering the node it feeds,
@@ -641,11 +645,8 @@ export function MindmapCanvas({
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const rect = canvas.getBoundingClientRect();
-        pivotRef.current = {
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-        };
-        onZoomDeltaRef.current(-e.deltaY * step * 0.06);
+        pivotRef.current = clientToCanvasPoint(rect, e.clientX, e.clientY);
+        onZoomDeltaRef.current(wheelZoomDelta(e));
         // A clamped no-op zoom won't re-run the scale effect to consume the
         // pivot; drop it next frame so a later slider zoom uses the center.
         requestAnimationFrame(() => {
@@ -786,8 +787,11 @@ export function MindmapCanvas({
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
+      const { x: localX, y: localY } = clientToCanvasPoint(
+        rect,
+        e.clientX,
+        e.clientY,
+      );
       const nodeHit = hitTest(localX, localY);
       canvas.style.cursor = nodeHit?.href ? "pointer" : "grab";
       // A node wins over its branches; otherwise the nearest branch focuses the
@@ -864,7 +868,8 @@ export function MindmapCanvas({
           const canvas = canvasRef.current;
           if (canvas) {
             const rect = canvas.getBoundingClientRect();
-            const hit = hitTest(ev.clientX - rect.left, ev.clientY - rect.top);
+            const point = clientToCanvasPoint(rect, ev.clientX, ev.clientY);
+            const hit = hitTest(point.x, point.y);
             if (hit?.href) router.push(hit.href);
           }
         }

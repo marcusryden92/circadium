@@ -26,9 +26,11 @@ import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueL
 import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import type { PrecedenceEdge } from "@circadium/shared/domain/precedence/types";
 import { formatDurationCompact } from "@/utils/timeFormatting";
+import { logRange } from "@/utils/logScale";
 import {
   useCanvasGestures,
   pinchZoomDelta,
+  wheelZoomDelta,
   clientToCanvasPoint,
   canvasPointToClient,
   type CanvasGesturePoint,
@@ -167,7 +169,7 @@ const TITLE_MIN_WIDTH = 40;
 const TITLE_TIGHT_PAD_WIDTH = 72;
 const INITIAL_MIN_NODE_HEIGHT = 22;
 
-const GRAPH_LOG_RANGE = Math.log(ZOOM_MAX_PX_PER_DAY / ZOOM_MIN_PX_PER_DAY);
+const GRAPH_LOG_RANGE = logRange(ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY);
 
 const TICK_LINE_OPACITY: Record<GraphTickUnit, number> = {
   month: 0.9,
@@ -289,8 +291,12 @@ export function GraphCanvas({
       const scale = e.deltaMode === 1 ? 16 : 1;
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
-        zoomAnchorRef.current = e.clientX - el.getBoundingClientRect().left;
-        onZoomDeltaRef.current(-e.deltaY * scale * 0.06);
+        zoomAnchorRef.current = clientToCanvasPoint(
+          el.getBoundingClientRect(),
+          e.clientX,
+          e.clientY,
+        ).x;
+        onZoomDeltaRef.current(wheelZoomDelta(e));
         return;
       }
       if (e.shiftKey) {
@@ -843,13 +849,21 @@ export function GraphCanvas({
     if (!contentEl) return;
     const nodeEl = e.currentTarget;
     const pointerId = e.pointerId;
-    const grabX = e.clientX - contentEl.getBoundingClientRect().left;
+    const grabX = clientToCanvasPoint(
+      contentEl.getBoundingClientRect(),
+      e.clientX,
+      e.clientY,
+    ).x;
     let active = false;
     let lastClientX = e.clientX;
 
     const update = (clientX: number) => {
       lastClientX = clientX;
-      const x = clientX - contentEl.getBoundingClientRect().left;
+      const x = clientToCanvasPoint(
+        contentEl.getBoundingClientRect(),
+        clientX,
+        0,
+      ).x;
       const dx = x - grabX;
       if (!active) {
         if (Math.abs(dx) < 5) return;

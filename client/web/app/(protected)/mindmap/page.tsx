@@ -9,6 +9,7 @@ import {
   Button,
   Kbd,
   Loader,
+  RangeSlider,
   Switch,
   usePreviousPathname,
   useTheme,
@@ -22,14 +23,17 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
+import {
+  logSliderToValue,
+  valueToLogSlider,
+} from "@/utils/logScale";
 import type { RootState } from "@circadium/shared/state/store";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import {
   buildMindmapTree,
   layoutMindmap,
-  mindmapZoomToScale,
-  mindmapScaleToZoom,
   MINDMAP_ZOOM_MIN_SCALE,
+  MINDMAP_ZOOM_MAX_SCALE,
   MINDMAP_LAYOUT_DEFAULTS,
   type MindmapLayoutOptions,
 } from "./_lib/mindmapModel";
@@ -50,9 +54,6 @@ import {
   backButton,
   settingsButton,
   zoomTrack,
-  zoomTrackBar,
-  zoomFill,
-  zoomSlider,
   legendRow,
   legendKeys,
   canvasCard,
@@ -68,10 +69,6 @@ import {
 } from "./page.css";
 
 const DEFAULT_ZOOM = 46;
-
-// Must match SLIDER_THUMB in page.css.ts: nudges the fill's right edge so it
-// stays centred under the thumb across the whole track.
-const SLIDER_THUMB_PX = 13;
 
 export default function MindmapPage() {
   const isLoaded = useIsCalendarLoaded();
@@ -95,7 +92,11 @@ export default function MindmapPage() {
   const [layoutOptions, setLayoutOptions] = useState<MindmapLayoutOptions>(
     MINDMAP_LAYOUT_DEFAULTS,
   );
-  const scale = mindmapZoomToScale(zoom);
+  const scale = logSliderToValue(
+    zoom,
+    MINDMAP_ZOOM_MIN_SCALE,
+    MINDMAP_ZOOM_MAX_SCALE,
+  );
 
   // Legacy localStorage layout blob: read once as the pre-DB seed (the DB
   // view state below overrides it when present, and now owns all saves).
@@ -211,7 +212,9 @@ export default function MindmapPage() {
         viewportHeight / current.height,
       ) * 0.92;
     const clamped = Math.max(MINDMAP_ZOOM_MIN_SCALE, Math.min(1.1, fit));
-    setZoom(mindmapScaleToZoom(clamped));
+    setZoom(
+      valueToLogSlider(clamped, MINDMAP_ZOOM_MIN_SCALE, MINDMAP_ZOOM_MAX_SCALE),
+    );
   }, []);
 
   // Gate on what the tree actually renders, not raw counts — Hide-empty can
@@ -277,25 +280,15 @@ export default function MindmapPage() {
             </div>
             <div className={controlGroup}>
               <span className={controlLabel}>Zoom</span>
-              <div className={zoomTrack}>
-                <div className={zoomTrackBar} />
-                <div
-                  className={zoomFill}
-                  style={{
-                    width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                  }}
-                />
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className={zoomSlider}
-                  aria-label="Zoom mindmap"
-                />
-              </div>
+              <RangeSlider
+                className={zoomTrack}
+                min={0}
+                max={100}
+                step={1}
+                value={zoom}
+                onChange={setZoom}
+                aria-label="Zoom mindmap"
+              />
             </div>
             <Button variant="ghost" size="sm" onClick={resetView}>
               Reset view
@@ -410,25 +403,15 @@ export default function MindmapPage() {
               </div>
               <div className={sheetRow}>
                 <span className={sheetRowLabel}>Zoom</span>
-                <div className={sheetZoomTrack}>
-                  <div className={zoomTrackBar} />
-                  <div
-                    className={zoomFill}
-                    style={{
-                      width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                    }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                    className={zoomSlider}
-                    aria-label="Zoom mindmap"
-                  />
-                </div>
+                <RangeSlider
+                  className={sheetZoomTrack}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={zoom}
+                  onChange={setZoom}
+                  aria-label="Zoom mindmap"
+                />
               </div>
             </div>
             <div className={sheetColumn}>

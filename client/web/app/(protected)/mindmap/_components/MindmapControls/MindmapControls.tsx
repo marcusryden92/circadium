@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { SegmentedControl, type SegmentedOption } from "@/components/ui";
+import {
+  RangeSlider,
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/components/ui";
 import type {
   MindmapLayoutKind,
   MindmapLayoutOptions,
@@ -17,14 +21,7 @@ import {
   label as labelClass,
   value as valueClass,
   sliderTrack,
-  sliderBar,
-  sliderFill,
-  slider,
 } from "./MindmapControls.css";
-
-// Must match SLIDER_THUMB in MindmapControls.css.ts: nudges the fill's right
-// edge so it stays centred under the thumb across the whole track.
-const SLIDER_THUMB_PX = 13;
 
 const LAYOUT_OPTIONS: ReadonlyArray<SegmentedOption<MindmapLayoutKind>> = [
   { key: "radial", label: "Radial" },
@@ -71,36 +68,22 @@ export function MindmapControlsBody({ options, onChange }: MindmapControlsProps)
       {SLIDERS.map((def) => {
         const disabled = def.radialOnly && options.layout !== "radial";
         const current = options[def.key];
-        const pct =
-          def.max > def.min
-            ? ((current - def.min) / (def.max - def.min)) * 100
-            : 0;
         return (
           <div key={def.key} className={field} data-disabled={disabled || undefined}>
             <div className={fieldRow}>
               <span className={labelClass}>{def.label}</span>
               <span className={valueClass}>{current.toFixed(def.decimals)}</span>
             </div>
-            <div className={sliderTrack}>
-              <div className={sliderBar} />
-              <div
-                className={sliderFill}
-                style={{
-                  width: `calc(${pct}% + ${(SLIDER_THUMB_PX * (50 - pct)) / 100}px)`,
-                }}
-              />
-              <input
-                type="range"
-                className={slider}
-                min={def.min}
-                max={def.max}
-                step="any"
-                value={current}
-                disabled={disabled}
-                onChange={(e) => onChange({ [def.key]: Number(e.target.value) })}
-                aria-label={def.label}
-              />
-            </div>
+            <RangeSlider
+              className={sliderTrack}
+              min={def.min}
+              max={def.max}
+              step="any"
+              value={current}
+              disabled={disabled}
+              onChange={(v) => onChange({ [def.key]: v })}
+              aria-label={def.label}
+            />
           </div>
         );
       })}

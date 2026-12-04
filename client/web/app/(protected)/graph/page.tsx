@@ -8,6 +8,7 @@ import {
   Button,
   Kbd,
   Loader,
+  RangeSlider,
   Switch,
   usePreviousPathname,
   vars,
@@ -30,6 +31,7 @@ import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
+import { logSliderToValue, valueToLogSlider } from "@/utils/logScale";
 import { reorderQueueMember } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/precedence/findCycle";
 import {
@@ -63,9 +65,6 @@ import {
   backButton,
   settingsButton,
   zoomTrack,
-  zoomTrackBar,
-  zoomFill,
-  zoomSlider,
   legendRow,
   legendItem,
   legendKeys,
@@ -81,25 +80,8 @@ import {
   sheetColumn,
 } from "./page.css";
 
-// Logarithmic zoom: slider 0..100 maps to the model's px-per-day range, so
-// each step feels proportionally the same at both ends.
 const zoomToPxPerDay = (t: number): number =>
-  Math.round(
-    ZOOM_MIN_PX_PER_DAY *
-      Math.pow(ZOOM_MAX_PX_PER_DAY / ZOOM_MIN_PX_PER_DAY, t / 100),
-  );
-
-// Inverse of zoomToPxPerDay — the slider value that yields a given px/day.
-const pxPerDayToZoom = (pxPerDay: number): number => {
-  const clamped = Math.max(
-    ZOOM_MIN_PX_PER_DAY,
-    Math.min(ZOOM_MAX_PX_PER_DAY, pxPerDay),
-  );
-  const t =
-    (100 * Math.log(clamped / ZOOM_MIN_PX_PER_DAY)) /
-    Math.log(ZOOM_MAX_PX_PER_DAY / ZOOM_MIN_PX_PER_DAY);
-  return Math.max(0, Math.min(100, t));
-};
+  Math.round(logSliderToValue(t, ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY));
 
 // Days of timeline the initial view fits into the viewport (now → now + 1 week).
 const DEFAULT_HORIZON_DAYS = 7;
@@ -113,10 +95,6 @@ const DEFAULT_MARKERS: GraphTickUnits = {
   week: true,
   month: true,
 };
-
-// Must match SLIDER_THUMB in page.css.ts: the fill's right edge is nudged by the
-// thumb radius so it stays centred under the thumb across the whole track.
-const SLIDER_THUMB_PX = 13;
 
 function LegendSwatch({
   dashed,
@@ -193,7 +171,13 @@ export default function GraphPage() {
   const handleFitWeek = useCallback((viewportWidth: number) => {
     if (didFitRef.current || viewportWidth <= 0) return;
     didFitRef.current = true;
-    setZoom(pxPerDayToZoom(viewportWidth / DEFAULT_HORIZON_DAYS));
+    setZoom(
+      valueToLogSlider(
+        viewportWidth / DEFAULT_HORIZON_DAYS,
+        ZOOM_MIN_PX_PER_DAY,
+        ZOOM_MAX_PX_PER_DAY,
+      ),
+    );
   }, []);
 
   const viewSnapshot = useMemo(
@@ -427,25 +411,15 @@ export default function GraphPage() {
             </div>
             <div className={controlGroup}>
               <span className={controlLabel}>Zoom</span>
-              <div className={zoomTrack}>
-                <div className={zoomTrackBar} />
-                <div
-                  className={zoomFill}
-                  style={{
-                    width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                  }}
-                />
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className={zoomSlider}
-                  aria-label="Zoom timeline"
-                />
-              </div>
+              <RangeSlider
+                className={zoomTrack}
+                min={0}
+                max={100}
+                step={1}
+                value={zoom}
+                onChange={setZoom}
+                aria-label="Zoom timeline"
+              />
             </div>
             <Button variant="ghost" size="sm" onClick={resetView}>
               Reset view
@@ -562,25 +536,15 @@ export default function GraphPage() {
               </div>
               <div className={sheetRow}>
                 <span className={sheetRowLabel}>Zoom</span>
-                <div className={sheetZoomTrack}>
-                  <div className={zoomTrackBar} />
-                  <div
-                    className={zoomFill}
-                    style={{
-                      width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                    }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                    className={zoomSlider}
-                    aria-label="Zoom timeline"
-                  />
-                </div>
+                <RangeSlider
+                  className={sheetZoomTrack}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={zoom}
+                  onChange={setZoom}
+                  aria-label="Zoom timeline"
+                />
               </div>
             </div>
             <div className={sheetColumn}>

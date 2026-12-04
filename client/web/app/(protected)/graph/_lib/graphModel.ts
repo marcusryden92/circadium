@@ -7,6 +7,7 @@ import type {
   SimpleEvent,
 } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import { logRange } from "@/utils/logScale";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
 import { compareBySortOrder } from "@circadium/shared/domain/queue-handlers/sortOrderKeys";
@@ -33,7 +34,7 @@ export function nodeHeightForZoom(pxPerDay: number): number {
     Math.min(
       1,
       Math.log(pxPerDay / ZOOM_MIN_PX_PER_DAY) /
-        Math.log(ZOOM_MAX_PX_PER_DAY / ZOOM_MIN_PX_PER_DAY),
+        logRange(ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY),
     ),
   );
   return Math.round(NODE_HEIGHT_MIN + t * (NODE_HEIGHT_MAX - NODE_HEIGHT_MIN));

@@ -1028,26 +1028,6 @@ function radialEdges(
   return edges;
 }
 
-// Slider 0..100 maps to the scale range logarithmically, so each step feels
-// proportionally the same at both ends (mirrors the graph view's zoom).
+// The zoom slider (0..100) maps onto this scale range logarithmically.
 export const MINDMAP_ZOOM_MIN_SCALE = 0.14;
 export const MINDMAP_ZOOM_MAX_SCALE = 2.4;
-
-export const mindmapZoomToScale = (t: number): number =>
-  MINDMAP_ZOOM_MIN_SCALE *
-  Math.pow(MINDMAP_ZOOM_MAX_SCALE / MINDMAP_ZOOM_MIN_SCALE, t / 100);
-
-export const mindmapScaleToZoom = (scale: number): number => {
-  const clamped = Math.max(
-    MINDMAP_ZOOM_MIN_SCALE,
-    Math.min(MINDMAP_ZOOM_MAX_SCALE, scale),
-  );
-  return Math.max(
-    0,
-    Math.min(
-      100,
-      (100 * Math.log(clamped / MINDMAP_ZOOM_MIN_SCALE)) /
-        Math.log(MINDMAP_ZOOM_MAX_SCALE / MINDMAP_ZOOM_MIN_SCALE),
-    ),
-  );
-};
