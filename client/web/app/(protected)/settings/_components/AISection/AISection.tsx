@@ -7,12 +7,12 @@ import {
   Field,
   Input,
   SegmentedControl,
+  StatusLine,
   useAiAccess,
 } from "@/components/ui";
 import { AiMode } from "@/types/prisma";
 import { AI_MODELS, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
 import { useServerAction } from "@/hooks/useServerAction";
-import { StatusLine } from "../StatusLine";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 
 type ModeChoice = "byok" | "off";

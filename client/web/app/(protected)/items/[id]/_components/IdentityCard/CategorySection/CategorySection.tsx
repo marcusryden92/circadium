@@ -2,6 +2,7 @@
 
 import { space, radii } from "@/lib/theme";
 import { useMemo } from "react";
+import { grayscale } from "@/lib/theme/scales";
 import { Caption, CategoryBadge, Combobox, FieldStack } from "@/components/ui";
 import { categoryOptions as buildCategoryOptions } from "@/utils/categoryUtils";
 import { useItem } from "../../ItemContext";
@@ -50,7 +51,7 @@ export function CategorySection() {
     return (
       <FieldStack label="Category">
         {category ? (
-          <CategoryBadge color={category.color ?? "#888"}>
+          <CategoryBadge color={category.color ?? grayscale[65]}>
             {category.name}
           </CategoryBadge>
         ) : (
@@ -70,7 +71,7 @@ export function CategorySection() {
         small
         renderValue={() =>
           category ? (
-            <CategoryBadge color={category.color ?? "#888"}>
+            <CategoryBadge color={category.color ?? grayscale[65]}>
               {category.name}
             </CategoryBadge>
           ) : (

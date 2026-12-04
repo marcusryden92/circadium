@@ -8,6 +8,7 @@ import {
   FieldStack,
   Switch,
 } from "@/components/ui";
+import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
 import { DEFAULT_SPLITTING_SETTINGS, SplittingFields } from "@/components/tasks/SplittingFields";
 import type { Planner } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
@@ -40,24 +41,7 @@ export function SchedulingSection({
   splitCompleted,
   weekStartDay,
 }: SchedulingSectionProps) {
-  const locationOptions = [
-    { value: null, label: <Caption>Anywhere</Caption> },
-    ...locations.map((l) => ({
-      value: l.id,
-      label: (
-        <span
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: space["2"],
-          }}
-        >
-          <MapPin size={12} strokeWidth={2} />
-          <span>{l.name}</span>
-        </span>
-      ),
-    })),
-  ];
+  const locationOptions = locationComboboxOptions(locations);
 
   const currentLocation = locations.find((l) => l.id === task.locationId);
 

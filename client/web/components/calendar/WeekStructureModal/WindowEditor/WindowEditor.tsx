@@ -9,7 +9,7 @@ import {
   serializeRecurrenceExceptions,
 } from "@circadium/shared/domain/planRecurrence";
 import { buildIndentedCategoryList } from "@/utils/categoryUtils";
-import { UNASSIGNED_COLOR } from "../constants";
+import { grayscale } from "@/lib/theme/scales";
 import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import {
   selectedPanel,
@@ -59,7 +59,7 @@ export function WindowEditor({
       <div className={selectedHeaderRow}>
         <span
           className={selectedSwatch}
-          style={{ background: cat?.color || UNASSIGNED_COLOR }}
+          style={{ background: cat?.color || grayscale[65] }}
         />
         <span className={selectedTitle}>{cat?.name || "Unassigned"}</span>
       </div>
@@ -97,7 +97,7 @@ export function WindowEditor({
             >
               <span
                 className={categoryDot}
-                style={{ background: c.color || UNASSIGNED_COLOR }}
+                style={{ background: c.color || grayscale[65] }}
               />
               {c.name}
             </button>

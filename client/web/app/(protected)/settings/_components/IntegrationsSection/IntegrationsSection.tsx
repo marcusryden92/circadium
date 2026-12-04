@@ -39,11 +39,13 @@ import {
   ConfirmModal,
   Input,
   SegmentedControl,
+  StatusLine,
   Switch,
 } from "@/components/ui";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { PopoverLocationPicker } from "@/components/events/PopoverLocationPicker";
-import { StatusLine } from "../StatusLine";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
+import { grayscale } from "@/lib/theme/scales";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 import {
   addForm,
@@ -80,8 +82,6 @@ const MODE_OPTIONS: { key: ModeKey; label: string }[] = [
   { key: "BUSY", label: "Blocks time" },
   { key: "VISUAL", label: "Overlay only" },
 ];
-
-const FALLBACK_DOT_COLOR = "#8b8b8b";
 
 export function IntegrationsSection() {
   const dispatch = useDispatch<AppDispatch>();
@@ -509,7 +509,7 @@ export function IntegrationsSection() {
                       className={calendarDot}
                       style={{
                         background:
-                          calendar.backgroundColor ?? FALLBACK_DOT_COLOR,
+                          calendar.backgroundColor ?? grayscale[65],
                       }}
                     />
                     <span className={calendarPickerName}>
@@ -606,7 +606,7 @@ export function IntegrationsSection() {
                       aria-hidden
                       className={calendarDot}
                       style={{
-                        background: calendar.hexColor ?? FALLBACK_DOT_COLOR,
+                        background: calendar.hexColor ?? grayscale[65],
                       }}
                     />
                     <span className={calendarPickerName}>{calendar.name}</span>
@@ -663,7 +663,7 @@ export function IntegrationsSection() {
                       }
                     />
                     <PopoverColorPicker
-                      currentColor={source.color ?? FALLBACK_DOT_COLOR}
+                      currentColor={source.color ?? NEUTRAL_FALLBACK_COLOR}
                       onChange={(color) =>
                         void handlePatch(source, { color }, false)
                       }

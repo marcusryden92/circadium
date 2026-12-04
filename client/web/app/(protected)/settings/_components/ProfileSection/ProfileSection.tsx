@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input } from "@/components/ui";
+import { Button, Field, Input, StatusLine } from "@/components/ui";
 import { settings } from "@/lib/api/profile";
 import { useServerAction } from "@/hooks/useServerAction";
 import type { UserRole } from "@/types/prisma";
-import { StatusLine } from "../StatusLine";
 import { card, cardTitle, footerRow } from "../../page.css";
 
 interface ProfileSectionProps {

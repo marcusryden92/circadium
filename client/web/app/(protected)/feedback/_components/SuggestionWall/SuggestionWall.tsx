@@ -7,7 +7,7 @@ import {
   ConfirmModal,
   Input,
   Loader,
-  vars,
+  StatusLine,
 } from "@/components/ui";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useCurrentRole } from "@/hooks/useCurrentRole";
@@ -26,7 +26,6 @@ import {
   composerHint,
   bodyArea,
   composerFooter,
-  statusText,
   list,
   emptyList,
   row,
@@ -151,19 +150,7 @@ export function SuggestionWall() {
           >
             {isPending ? "Posting…" : "Post suggestion"}
           </Button>
-          {status && (
-            <span
-              className={statusText}
-              style={{
-                color:
-                  status.tone === "error"
-                    ? vars.status.error
-                    : vars.status.success,
-              }}
-            >
-              {status.text}
-            </span>
-          )}
+          <StatusLine status={status} placement="inline" />
         </div>
       </div>
 

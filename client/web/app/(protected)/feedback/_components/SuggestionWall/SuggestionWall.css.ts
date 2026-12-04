@@ -74,8 +74,6 @@ export const composerFooter = style({
   gap: space["3"],
 });
 
-export const statusText = style([text.bodySm, {}]);
-
 export const list = style({
   display: "flex",
   flexDirection: "column",

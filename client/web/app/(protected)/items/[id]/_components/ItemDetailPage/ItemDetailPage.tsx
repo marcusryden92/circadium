@@ -22,7 +22,7 @@ import { percentOf } from "@circadium/shared/domain/plannerStatus";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
-import { DateTimePicker, DurationField } from "@/components/ui";
+import { DateTimePicker, DurationField, ProgressBar } from "@/components/ui";
 import { vars } from "@/lib/theme";
 import { useItem } from "../ItemContext";
 import { IdentityCard } from "../IdentityCard";
@@ -44,7 +44,6 @@ import {
   progressMeta,
   progressMetaStrong,
   progressTrack,
-  progressFill,
   completeRow,
   completeLeftGroup,
   completeCheckbox,
@@ -153,15 +152,12 @@ export default function ItemOverviewPage() {
               {"  ·  "}
               <span className={progressMetaStrong}>{pct}%</span>
             </div>
-            <div className={progressTrack}>
-              <div
-                className={progressFill}
-                style={{
-                  width: `${pct}%`,
-                  background: `linear-gradient(90deg, ${areaColor}, color-mix(in srgb, ${areaColor} 80%, transparent))`,
-                }}
-              />
-            </div>
+            <ProgressBar
+              value={pct}
+              color={areaColor}
+              size="lg"
+              className={progressTrack}
+            />
           </>
         )}
         {isSplitTask && (
@@ -186,15 +182,12 @@ export default function ItemOverviewPage() {
                 <span className={progressMetaStrong}>{splitPct}%</span>
               </span>
             </div>
-            <div className={splitProgressTrack}>
-              <div
-                className={progressFill}
-                style={{
-                  width: `${splitPct}%`,
-                  background: `linear-gradient(90deg, ${areaColor}, color-mix(in srgb, ${areaColor} 80%, transparent))`,
-                }}
-              />
-            </div>
+            <ProgressBar
+              value={splitPct}
+              color={areaColor}
+              size="lg"
+              className={splitProgressTrack}
+            />
           </>
         )}
         {isPlan && (

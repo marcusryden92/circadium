@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ConfirmModal, Field, PasswordInput } from "@/components/ui";
+import {
+  ConfirmModal,
+  Field,
+  PasswordInput,
+  StatusLine,
+  Switch,
+} from "@/components/ui";
 import { setTwoFactor } from "@/lib/api/auth";
 import { useServerAction } from "@/hooks/useServerAction";
 import { ModalErrorText } from "../ModalErrorText";
-import { StatusLine } from "../StatusLine";
 import {
   card,
   cardTitle,
@@ -13,10 +18,6 @@ import {
   toggleMain,
   toggleHead,
   toggleBody,
-  toggleSwitch,
-  toggleSwitchOn,
-  toggleKnob,
-  toggleKnobOn,
   footerRow,
   modalColumn,
   modalText,
@@ -77,19 +78,18 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
               : "Off — sign-in only requires your password."}
           </div>
         </div>
-        <button
-          type="button"
-          className={`${toggleSwitch} ${enabled ? toggleSwitchOn : ""}`}
-          onClick={() => {
+        {/* Controlled by `enabled`, which changes only after the server
+            confirms, so the switch shows the real state while the modal is
+            open and after a cancel or a failure. */}
+        <Switch
+          checked={enabled}
+          onCheckedChange={() => {
             clear();
             setConfirming(true);
           }}
           disabled={isPending}
-          aria-pressed={enabled}
           aria-label="Toggle two-factor authentication"
-        >
-          <span className={`${toggleKnob} ${enabled ? toggleKnobOn : ""}`} />
-        </button>
+        />
       </div>
       {status && !confirming && (
         <div className={footerRow}>

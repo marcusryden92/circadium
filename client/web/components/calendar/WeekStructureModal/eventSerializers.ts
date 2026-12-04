@@ -9,7 +9,8 @@ import type {
   CategoryCalendarEvent,
   TemplateCalendarEvent,
 } from "@circadium/shared/calendar-core/model";
-import { TEMPLATE_PALETTE, UNASSIGNED_COLOR } from "./constants";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
+import { TEMPLATE_PALETTE } from "./constants";
 import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 
 export { startDayAsInt, windowRangeToDates };
@@ -70,7 +71,7 @@ export function windowToEvent(
   focused: boolean,
 ): WeekGridEvent {
   const category = win.categoryId ? categoryById.get(win.categoryId) : null;
-  const color = category?.color || UNASSIGNED_COLOR;
+  const color = category?.color || NEUTRAL_FALLBACK_COLOR;
   const title = category?.name || "Unassigned";
   const [start, end] = windowRangeToDates(
     win.day,

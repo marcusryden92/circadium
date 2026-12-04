@@ -11,7 +11,7 @@ import {
   TypeBadge,
   categoryColor as resolveCategoryColor,
 } from "@/components/ui";
-import { progressTrack } from "@/lib/theme";
+import { progressTrack, categoryGradient } from "@/lib/theme";
 import {
   orderedWeekDays,
   WEEKDAY_TWO_LETTER_LABELS,
@@ -217,7 +217,7 @@ export function HabitCard({
                 className={meterFill}
                 style={{
                   width: `${ratePct}%`,
-                  background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
+                  background: categoryGradient(color),
                 }}
               />
             </div>

@@ -1,12 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ConfirmModal, Field, Input, PasswordInput } from "@/components/ui";
+import {
+  Button,
+  ConfirmModal,
+  Field,
+  Input,
+  PasswordInput,
+  StatusLine,
+} from "@/components/ui";
 import { requestAccountDeletion } from "@/lib/api/auth";
 import { useServerAction } from "@/hooks/useServerAction";
 import { normalizeEmail } from "@/utils/normalizeEmail";
 import { ModalErrorText } from "../ModalErrorText";
-import { StatusLine } from "../StatusLine";
 import {
   card,
   cardTitle,

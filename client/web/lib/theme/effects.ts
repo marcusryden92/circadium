@@ -30,3 +30,13 @@ export const colorMixAlpha = {
 } as const;
 
 export type ColorMixAlphaKey = keyof typeof colorMixAlpha;
+
+// The visual idiom for a category time window: 45deg pinstripes of the window
+// color, 1.5px wide after every `gapPx` of clear space, layered over `fill`.
+export function windowPinstripe(
+  color: string,
+  fill: string,
+  gapPx = 6,
+): string {
+  return `repeating-linear-gradient(45deg, transparent 0 ${gapPx}px, ${color} ${gapPx}px ${gapPx + 1.5}px), ${fill}`;
+}

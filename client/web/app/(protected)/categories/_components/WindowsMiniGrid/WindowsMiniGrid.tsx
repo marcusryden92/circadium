@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { CategoryTimeWindow } from "@/types/prisma";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
+import { windowPinstripe } from "@/lib/theme/effects";
 import {
   timeToMinutes,
   windowSpanMinutes,
@@ -102,9 +103,11 @@ export function WindowsMiniGrid({
     );
   }
 
-  // Pinstripe matches the WeekStructureModal window styling: 45° diagonal lines
-  // on a tinted color fill, the visual idiom for "category time window".
-  const blockBg = `repeating-linear-gradient(45deg, transparent 0 5px, ${color} 5px 6.5px), color-mix(in srgb, ${color} 80%, transparent)`;
+  const blockBg = windowPinstripe(
+    color,
+    `color-mix(in srgb, ${color} 80%, transparent)`,
+    5,
+  );
   const hours = Array.from({ length: TOTAL_HOURS }, (_, i) => i);
 
   return (

@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input, PasswordInput } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Input,
+  PasswordInput,
+  StatusLine,
+} from "@/components/ui";
 import { requestEmailChange } from "@/lib/api/auth";
 import { useServerAction } from "@/hooks/useServerAction";
 import { EmailChangeSchema } from "@/schemas";
 import { normalizeEmail } from "@/utils/normalizeEmail";
-import { StatusLine } from "../StatusLine";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 
 async function sendEmailChange(values: {

@@ -112,5 +112,3 @@ export const footer = style({
   gap: space["3"],
   flexWrap: "wrap",
 });
-
-export const statusText = style([text.bodySm, {}]);

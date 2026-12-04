@@ -38,8 +38,9 @@ import {
 import type { Category } from "@/types/prisma";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
+import { fallbackCalendarColor } from "@circadium/shared/domain/calendarColors";
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
-import { CategoryEditor, SWATCH_PALETTE } from "./_components/CategoryEditor";
+import { CategoryEditor } from "./_components/CategoryEditor";
 import {
   CategoryTreeNode,
   type CategoryDropTarget,
@@ -284,7 +285,6 @@ export default function CategoriesPage() {
   };
 
   const handleCreate = (parentId: string | null = null) => {
-    const swatch = SWATCH_PALETTE[categories.length % SWATCH_PALETTE.length];
     const id = uuidv4();
     const now = new Date().toISOString();
     // Sub-categories append to the end of their sibling group; top-level uses
@@ -294,7 +294,7 @@ export default function CategoriesPage() {
     const created = makeCategoryRow({
       id,
       name: parentId ? "New category" : "New role",
-      color: swatch,
+      color: fallbackCalendarColor(id),
       sortOrder: nextCategorySortOrder(categories, parentId),
       isStrict: false,
       useTimeWindows: false,

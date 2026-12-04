@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { Category } from "@/types/prisma";
 import { WindowExceptionEditor } from "@/components/events/WindowExceptionEditor";
+import { grayscale } from "@/lib/theme/scales";
 import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
@@ -32,8 +33,6 @@ import {
   panelHeading,
   empty,
 } from "./CategoryExceptionsModal.css";
-
-const FALLBACK_COLOR = "#9ca3af";
 
 interface CategoryExceptionsModalProps {
   open: boolean;
@@ -84,7 +83,7 @@ export function CategoryExceptionsModal({
     [selectedWindow],
   );
 
-  const color = category.color || FALLBACK_COLOR;
+  const color = category.color || grayscale[65];
 
   return (
     <Dialog.Root

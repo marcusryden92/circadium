@@ -18,8 +18,13 @@ import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
 import { TRANSPORT_MODES } from "@/utils/locations/transportModes";
-import { Button, ConfirmModal, SegmentedControl } from "@/components/ui";
-import { StatusLine } from "../StatusLine";
+import {
+  Button,
+  ConfirmModal,
+  SegmentedControl,
+  StatusLine,
+  Switch,
+} from "@/components/ui";
 import {
   card,
   cardTitle,
@@ -30,10 +35,6 @@ import {
   toggleMain,
   toggleHead,
   toggleBody,
-  toggleSwitch,
-  toggleSwitchOn,
-  toggleKnob,
-  toggleKnobOn,
   transportRow,
   transportBtn,
   transportBtnActive,
@@ -164,17 +165,11 @@ export function SchedulingSection() {
               surrounding events.
             </div>
           </div>
-          <button
-            type="button"
-            className={`${toggleSwitch} ${enableTravelEvents ? toggleSwitchOn : ""}`}
-            onClick={toggleTravelEvents}
-            aria-pressed={enableTravelEvents}
+          <Switch
+            checked={enableTravelEvents}
+            onCheckedChange={toggleTravelEvents}
             aria-label="Toggle travel events"
-          >
-            <span
-              className={`${toggleKnob} ${enableTravelEvents ? toggleKnobOn : ""}`}
-            />
-          </button>
+          />
         </div>
       </div>
 

@@ -27,6 +27,7 @@ import { useCalendarActions } from "@/context/CalendarProvider";
 import { useExternalSources, useLocations } from "@/hooks/useCalendarData";
 import type { RuntimeEventExtendedProps } from "@/types/ui";
 import { Button, TypeBadge } from "@/components/ui";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
 import { CalendarPopover } from "../CalendarPopover";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
@@ -51,7 +52,6 @@ interface ExternalEventPopoverProps {
 }
 
 const POPOVER_HEIGHT = 360;
-const FALLBACK_ACCENT = "#8b8b8b";
 
 const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
   event,
@@ -209,7 +209,7 @@ const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
             trailing={
               source ? (
                 <PopoverColorPicker
-                  currentColor={source.color ?? FALLBACK_ACCENT}
+                  currentColor={source.color ?? NEUTRAL_FALLBACK_COLOR}
                   onChange={onChangeColor}
                 />
               ) : undefined

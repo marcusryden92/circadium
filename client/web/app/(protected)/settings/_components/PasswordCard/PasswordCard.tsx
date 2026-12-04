@@ -1,8 +1,13 @@
 "use client";
 
-import { Button, Field, PasswordInput, PasswordStrength } from "@/components/ui";
+import {
+  Button,
+  Field,
+  PasswordInput,
+  PasswordStrength,
+  StatusLine,
+} from "@/components/ui";
 import { MIN_PASSWORD_LENGTH } from "@/schemas";
-import { StatusLine } from "../StatusLine";
 import { card, cardTitle, fieldGrid, footerRow } from "../../page.css";
 import { usePasswordChange } from "./usePasswordChange";
 

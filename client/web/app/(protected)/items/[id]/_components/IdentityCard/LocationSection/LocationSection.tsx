@@ -10,6 +10,7 @@ import {
   FieldStack,
   SegmentedControl,
 } from "@/components/ui";
+import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
 import { useLocations } from "@/hooks/useCalendarData";
 import { useItem } from "../../ItemContext";
 import {
@@ -37,24 +38,7 @@ export function LocationSection() {
   const isGoal = item.plannerType === "goal";
 
   const locationOptions = useMemo(
-    () => [
-      { value: null, label: <Caption>Anywhere</Caption> },
-      ...locations.map((l) => ({
-        value: l.id,
-        label: (
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: space["2"],
-            }}
-          >
-            <MapPin size={12} strokeWidth={2} />
-            <span>{l.name}</span>
-          </span>
-        ),
-      })),
-    ],
+    () => locationComboboxOptions(locations),
     [locations],
   );
 

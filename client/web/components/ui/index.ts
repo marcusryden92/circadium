@@ -37,6 +37,7 @@ export { CenteredLoader } from "./CenteredLoader";
 export { UndoRedoControls } from "./UndoRedoControls";
 export { ToastStack } from "./ToastStack";
 export { SaveIndicator } from "./SaveIndicator";
+export { StatusLine } from "./StatusLine";
 export { PageHeader } from "./PageHeader";
 export { InspectionBanner } from "./InspectionBanner";
 export { StubPage } from "./StubPage";

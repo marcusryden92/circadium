@@ -1,4 +1,4 @@
-import { space, progressTrack } from "@/lib/theme";
+import { space, progressTrack, categoryGradient } from "@/lib/theme";
 import {
   Caption,
   CategoryDot,
@@ -73,7 +73,7 @@ export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
                   className={goalFill}
                   style={{
                     width: `${g.pct}%`,
-                    background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
+                    background: categoryGradient(color),
                   }}
                 />
               </div>
