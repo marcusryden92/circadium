@@ -4,12 +4,9 @@ import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
-import { bucketEventsByDay } from "@/utils/calendarUtils";
+import { bucketEventsByDay, eventsForItem } from "@/utils/calendarUtils";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import {
-  plannerHasFlexibleRecurrence,
-  plannerIdFromEventId,
-} from "@circadium/shared/domain/planRecurrence";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { formatDurationCompact, relativeDayLabel } from "@/utils/timeFormatting";
 import { Button } from "@/components/ui";
 import { useItem } from "../_components/ItemContext";
@@ -35,23 +32,10 @@ export default function ItemSchedulePage() {
   const planner = usePlanner();
   const [showPast, setShowPast] = useState(false);
 
-  const treeIds = useMemo(() => {
-    if (item.plannerType !== "goal") return new Set([item.id]);
-    return new Set(getTaskTreeIds(planner, item.id));
-  }, [planner, item.id, item.plannerType]);
-
-  const itemEvents = useMemo(() => {
-    return calendar
-      .filter((e) => {
-        if (treeIds.has(plannerIdFromEventId(e.id))) return true;
-        const ext = e.extendedProps as { parentId?: string | null } | undefined;
-        return !!ext?.parentId && treeIds.has(ext.parentId);
-      })
-      .sort(
-        (a, b) =>
-          new Date(a.start).getTime() - new Date(b.start).getTime(),
-      );
-  }, [calendar, treeIds]);
+  const itemEvents = useMemo(
+    () => eventsForItem(calendar, planner, item),
+    [calendar, planner, item],
+  );
 
   const { upcoming, past } = useMemo(() => {
     const now = Date.now();
@@ -73,8 +57,12 @@ export default function ItemSchedulePage() {
     [past],
   );
 
-  const isGoalWithSubtasks =
-    item.plannerType === "goal" && treeIds.size > 1;
+  const isGoalWithSubtasks = useMemo(
+    () =>
+      item.plannerType === "goal" &&
+      getTaskTreeIds(planner, item.id).length > 1,
+    [planner, item.id, item.plannerType],
+  );
 
   // A flexibly recurring task/goal has no single scheduled block — it recurs
   // per period. Its schedule surface is the per-period instance list (status +

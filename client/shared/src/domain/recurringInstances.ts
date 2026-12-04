@@ -145,13 +145,15 @@ export function isLeafLoggedForPeriod(
 // calendar tile to read a time from): end at now while the period is still
 // open, else at the period's close; start back-dated by the item's duration so
 // the frozen tile and habit-grid dot land inside the period. The occurrence key
-// pins the period regardless — this only sets where it renders.
+// pins the period regardless — this only sets where it renders. A user-picked
+// `endOverride` replaces the derived end.
 export function manualCompletionWindow(
   period: { start: Date; end: Date },
   durationMinutes: number,
   now: Date,
+  endOverride?: Date,
 ): { start: string; end: string } {
-  const end = now < period.end ? now : period.end;
+  const end = endOverride ?? (now < period.end ? now : period.end);
   const start = new Date(
     end.getTime() - Math.max(1, durationMinutes) * 60_000,
   );

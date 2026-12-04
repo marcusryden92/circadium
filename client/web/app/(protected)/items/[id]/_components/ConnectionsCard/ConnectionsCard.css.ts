@@ -6,70 +6,6 @@ import { popover } from "@/lib/theme/recipes.css";
 import { backdropFilters } from "@/lib/theme/effects";
 import { themeTransition, DURATIONS } from "@/lib/theme/transitions";
 
-export const card = style({
-  padding: "12px 0",
-  borderBottom: `1px solid ${vars.rule}`,
-  transition: themeTransition,
-  selectors: {
-    "&:last-child": { borderBottom: "none" },
-  },
-});
-
-export const cardSectionTitle = style([
-  display.listTitle,
-  {
-    color: vars.ink,
-    transition: themeTransition,
-  },
-]);
-
-export const nextCardHeaderRow = style({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: space["2"],
-  marginBottom: space["2"],
-});
-
-export const nextCardLink = style([
-  text.microLabel,
-  {
-    fontWeight: 600,
-    letterSpacing: "0.04em",
-    textTransform: "uppercase",
-    color: vars.muted,
-    textDecoration: "none",
-    transition: themeTransition,
-    selectors: {
-      "&:hover": { color: vars.ink },
-    },
-  },
-]);
-
-export const nextCardTitle = style([
-  display.panelTitle,
-  {
-    color: vars.ink,
-    fontVariantNumeric: "tabular-nums",
-    transition: themeTransition,
-  },
-]);
-
-export const nextCardSub = style([
-  text.bodySm,
-  {
-    color: vars.inkSoft,
-    marginTop: space["0.5"],
-    transition: themeTransition,
-  },
-]);
-
-export const nextCardBody = style({
-  // Reserves room for title (~22px) + marginTop (2) + sub (~17px) so the
-  // empty "Not scheduled yet" state takes the same vertical space.
-  minHeight: 42,
-});
-
 export const whyText = style([
   text.bodySm,
   {
@@ -132,35 +68,6 @@ export const depAddBtn = style([
     },
   },
 ]);
-
-// Quiet single-line structural action (nest under a goal) — the card border
-// comes from the shared card style; this is just the row.
-export const nestActionRow = style([
-  text.bodySm,
-  {
-    display: "flex",
-    alignItems: "center",
-    gap: space["2"],
-    width: "100%",
-    fontWeight: 600,
-    color: vars.inkSoft,
-    background: "transparent",
-    border: "none",
-    padding: "6px 0",
-    cursor: "pointer",
-    textAlign: "left",
-    transition: themeTransition,
-    selectors: {
-      "&:hover": { color: vars.ink },
-    },
-  },
-]);
-
-export const nestModalBody = style({
-  display: "flex",
-  flexDirection: "column",
-  gap: space["3"],
-});
 
 // The resting card is a single count row; the full relation lists live in
 // the connections modal, which scrolls as a whole.
@@ -309,15 +216,6 @@ export const depRemove = style({
     },
   },
 });
-
-export const depError = style([
-  text.bodySm,
-  {
-    color: vars.status.error,
-    marginTop: space["1.5"],
-    lineHeight: 1.45,
-  },
-]);
 
 export const depEmpty = style([
   text.bodySm,

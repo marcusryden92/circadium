@@ -28,11 +28,9 @@ import { useItem } from "../ItemContext";
 import { IdentityCard } from "../IdentityCard";
 import { NotesCard } from "../NotesCard";
 import { RecurrenceExceptionsCard } from "../RecurrenceExceptionsCard";
-import {
-  NextOnCalendarCard,
-  ConnectionsCard,
-  NestIntoGoalCard,
-} from "../SideCards";
+import { NextOnCalendarCard } from "../NextOnCalendarCard";
+import { ConnectionsCard } from "../ConnectionsCard";
+import { NestIntoGoalCard } from "../NestIntoGoalCard";
 import { SHAKE_DURATION_MS } from "../../_constants";
 import {
   overviewRoot,

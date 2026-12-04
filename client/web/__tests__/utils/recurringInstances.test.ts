@@ -253,4 +253,15 @@ describe("manualCompletionWindow", () => {
       period.end.getTime() - 45 * 60_000,
     );
   });
+
+  it("ends at an explicit end when one is given", () => {
+    const period = {
+      start: new Date("2026-01-03T00:00:00"),
+      end: new Date("2026-01-04T00:00:00"),
+    };
+    const picked = new Date("2026-01-03T10:00:00");
+    const { start, end } = manualCompletionWindow(period, 45, NOW, picked);
+    expect(new Date(end).getTime()).toBe(picked.getTime());
+    expect(new Date(start).getTime()).toBe(picked.getTime() - 45 * 60_000);
+  });
 });

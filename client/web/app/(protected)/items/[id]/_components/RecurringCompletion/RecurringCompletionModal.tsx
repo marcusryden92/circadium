@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useSelector } from "react-redux";
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import type { RootState } from "@circadium/shared/state/store";
 import type { Planner } from "@/types/prisma";
 import { DateTimePicker } from "@/components/ui";
 import { useCalendarActions } from "@/context/CalendarProvider";
@@ -15,14 +13,13 @@ import {
 } from "@circadium/shared/domain/goalPageHandlers";
 import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import {
-  buildRecurringInstances,
   isLeafLoggedForPeriod,
   manualCompletionWindow,
-  INSTANCE_HORIZON_DAYS,
-  INSTANCE_MAX_ROWS,
-  type RecurringInstance,
 } from "@circadium/shared/domain/recurringInstances";
+import { CompletionCheckbox } from "../CompletionCheckbox";
 import { useOccurrenceCompletion } from "./useOccurrenceCompletion";
+import { useRecurringInstances } from "./useRecurringInstances";
+import { periodPillText } from "./recurringCompletion";
 import { formatPeriodLabel } from "./periodLabel";
 import {
   overlay,
@@ -43,17 +40,9 @@ import {
   treeName,
   treeNameParent,
   treeRowActions,
-  checkbox,
   rollup,
   modalEmpty,
 } from "./RecurringCompletion.css";
-
-const STATUS_LABEL: Record<RecurringInstance["status"], string> = {
-  completed: "Done",
-  missed: "Missed",
-  pending: "Open",
-  upcoming: "Upcoming",
-};
 
 interface SubtreeRow {
   node: Planner;
@@ -101,21 +90,9 @@ export function RecurringCompletionModal({
   const planner = usePlanner();
   const weekStartDay = useWeekStartDay();
   const { updateAll } = useCalendarActions();
-  const rows = useSelector((s: RootState) => s.occurrenceCompletions.rows);
   const setCompleted = useOccurrenceCompletion(updateAll);
 
-  const instances = useMemo(
-    () =>
-      buildRecurringInstances({
-        item: goal,
-        planners: planner,
-        completions: rows,
-        now: new Date(),
-        horizonDays: INSTANCE_HORIZON_DAYS,
-        limit: INSTANCE_MAX_ROWS,
-      }),
-    [goal, planner, rows],
-  );
+  const { instances, completions: rows } = useRecurringInstances(goal);
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   useEffect(() => {
@@ -154,13 +131,16 @@ export function RecurringCompletionModal({
       setCompleted(leaf.id, selected.key, null);
       return;
     }
-    const start = new Date(
-      new Date(endIso).getTime() - Math.max(1, leaf.duration) * 60_000,
+    setCompleted(
+      leaf.id,
+      selected.key,
+      manualCompletionWindow(
+        selected,
+        leaf.duration,
+        new Date(),
+        new Date(endIso),
+      ),
     );
-    setCompleted(leaf.id, selected.key, {
-      start: start.toISOString(),
-      end: endIso,
-    });
   };
 
   const rollupFor = (nodeId: string): string => {
@@ -215,9 +195,7 @@ export function RecurringCompletionModal({
                       {formatPeriodLabel(inst)}
                     </span>
                     <span className={statusPill} data-status={inst.status}>
-                      {inst.status === "completed"
-                        ? STATUS_LABEL.completed
-                        : `${inst.doneLeaves}/${inst.totalLeaves}`}
+                      {periodPillText(inst)}
                     </span>
                   </button>
                 ))
@@ -255,17 +233,10 @@ export function RecurringCompletionModal({
                                 ariaLabel="Completed at"
                               />
                             )}
-                            <button
-                              type="button"
-                              className={checkbox}
-                              data-completed={done}
-                              onClick={() => toggleLeaf(node)}
-                              aria-label={
-                                done ? "Mark incomplete" : "Mark complete"
-                              }
-                            >
-                              {done && <Check size={14} strokeWidth={3} />}
-                            </button>
+                            <CompletionCheckbox
+                              completed={done}
+                              onToggle={() => toggleLeaf(node)}
+                            />
                           </div>
                         ) : (
                           <span className={rollup}>{rollupFor(node.id)}</span>

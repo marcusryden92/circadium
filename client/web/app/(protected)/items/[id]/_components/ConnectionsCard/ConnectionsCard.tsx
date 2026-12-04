@@ -2,17 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronRight, CornerDownRight, Plus, X } from "lucide-react";
-import {
-  BottomSheet,
-  Caption,
-  ConfirmModal,
-  TypeBadge,
-} from "@/components/ui";
-import { GoalPickerList } from "@/components/GoalPickerList";
+import { ChevronRight, Plus, X } from "lucide-react";
+import { BottomSheet, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   useCalendarUserId,
@@ -20,17 +12,11 @@ import {
   useCalendarLookups,
 } from "@/context/CalendarProvider";
 import {
-  useCalendarEvents,
   usePlanner,
   useQueues,
   useDependencies,
 } from "@/hooks/useCalendarData";
-import {
-  buildDemoteLossManifest,
-  demoteRootIntoGoal,
-} from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
 import { DependencyPickerModal } from "../DependencyPickerModal";
-import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { wouldCreateCycleAddingNodeDependency } from "@circadium/shared/domain/precedence/findCycle";
@@ -41,18 +27,15 @@ import {
 } from "@circadium/shared/domain/precedence/dependencyEdges";
 import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
-import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { PlannerDependency } from "@/types/prisma";
-import { joinQuoted } from "@/utils/joinList";
 import { useItem } from "../ItemContext";
 import {
   card,
-  nextCardHeaderRow,
-  nextCardLink,
-  nextCardTitle,
-  nextCardSub,
-  nextCardBody,
   cardSectionTitle,
+  cardLink,
+  cardError,
+} from "../SideCard/SideCard.css";
+import {
   whyText,
   depGroupLabel,
   depGroupHeader,
@@ -61,7 +44,6 @@ import {
   depRow,
   depTitleLink,
   depRemove,
-  depError,
   depEmpty,
   connectionsRow,
   connectionsCount,
@@ -70,59 +52,7 @@ import {
   connHeader,
   connTitle,
   connBody,
-  nestActionRow,
-  nestModalBody,
-} from "./SideCards.css";
-
-export function NextOnCalendarCard() {
-  const { item } = useItem();
-  const calendar = useCalendarEvents();
-
-  const next = useMemo(() => {
-    const now = Date.now();
-    const isGoal = item.plannerType === "goal";
-    const candidates = calendar
-      .filter((e) => {
-        if (plannerIdFromEventId(e.id) === item.id) return true;
-        if (!isGoal) return false;
-        const ext = e.extendedProps as { parentId?: string | null } | undefined;
-        return ext?.parentId === item.id;
-      })
-      .filter((e) => new Date(e.start).getTime() >= now)
-      .sort(
-        (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime(),
-      );
-    return candidates[0];
-  }, [calendar, item.id, item.plannerType]);
-
-  return (
-    <div className={card}>
-      <div className={nextCardHeaderRow}>
-        <span className={cardSectionTitle}>Next on calendar</span>
-        <Link href="/calendar" className={nextCardLink}>
-          View calendar →
-        </Link>
-      </div>
-      <div className={nextCardBody}>
-        {next ? (
-          <>
-            <div className={nextCardTitle}>
-              {format(new Date(next.start), "EEE")} ·{" "}
-              {format(new Date(next.start), "HH:mm")}
-            </div>
-            <div className={nextCardSub}>
-              {next.title} ·{" "}
-              {dateTimeService.getDuration(next.start, next.end)}
-              m
-            </div>
-          </>
-        ) : (
-          <Caption>Not scheduled yet.</Caption>
-        )}
-      </div>
-    </div>
-  );
-}
+} from "./ConnectionsCard.css";
 
 // Every precedence-ish relation on one card: queue membership, dependency
 // edges (with the add picker), and detour hosts. Groups render only when they
@@ -313,7 +243,7 @@ export function ConnectionsCard() {
               </div>
             ))
           )}
-          {error && <div className={depError}>{error}</div>}
+          {error && <div className={cardError}>{error}</div>}
 
           {requiredBy.length > 0 && (
             <>
@@ -388,7 +318,7 @@ export function ConnectionsCard() {
             <Dialog.Content className={connDialog} aria-describedby={undefined}>
               <div className={connHeader}>
                 <Dialog.Title className={connTitle}>Connections</Dialog.Title>
-                <Link href="/graph" className={nextCardLink}>
+                <Link href="/graph" className={cardLink}>
                   Graph →
                 </Link>
               </div>
@@ -407,160 +337,6 @@ export function ConnectionsCard() {
         dependencies={dependencies}
         linkedIds={linkedIds}
         onPick={handleAdd}
-      />
-    </div>
-  );
-}
-
-// Demote entry point: nest this top-level item as a subtask of another goal.
-// A rare structural action, so it rests as a single quiet row — picking the
-// target and confirming happen in one modal, whose body enumerates everything
-// the thunk's central pruning will drop (the helper itself never prunes).
-export function NestIntoGoalCard() {
-  const { item } = useItem();
-  const planner = usePlanner();
-  const queues = useQueues();
-  const dependencies = useDependencies();
-  const { updatePlannerArray } = useCalendarActions();
-  const router = useRouter();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [targetId, setTargetId] = useState<string | null>(null);
-  const [demoteError, setDemoteError] = useState<string | null>(null);
-
-  const eligible =
-    item.parentId == null && item.isTriaged && item.plannerType !== "plan";
-
-  const targetGoals = useMemo(
-    () =>
-      planner
-        .filter(
-          (p) =>
-            p.parentId == null &&
-            p.isTriaged &&
-            p.plannerType === "goal" &&
-            p.id !== item.id,
-        )
-        .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
-    [planner, item.id],
-  );
-
-  const manifest = useMemo(
-    () =>
-      targetId
-        ? buildDemoteLossManifest(planner, queues, dependencies, item.id)
-        : null,
-    [targetId, planner, queues, dependencies, item.id],
-  );
-
-  if (!eligible || targetGoals.length === 0) return null;
-
-  const dropsAnything =
-    !!manifest &&
-    (manifest.queueTitle !== null || manifest.inboundHostTitles.length > 0);
-
-  const closeModal = () => {
-    setPickerOpen(false);
-    setTargetId(null);
-  };
-
-  const confirmDemote = () => {
-    if (!targetId) return;
-    const result = demoteRootIntoGoal(
-      planner,
-      item.id,
-      targetId,
-      queues,
-      dependencies,
-    );
-    if (!Array.isArray(result)) {
-      setDemoteError(result.error);
-      return;
-    }
-    setDemoteError(null);
-    updatePlannerArray(
-      result,
-      historyMessages.item.demote(
-        item.title,
-        planner.find((p) => p.id === targetId)?.title ?? "goal",
-      ),
-    );
-    router.push(`/items/${targetId}/subtasks`);
-  };
-
-  return (
-    <div className={card}>
-      <button
-        type="button"
-        className={nestActionRow}
-        onClick={() => setPickerOpen(true)}
-      >
-        <CornerDownRight size={13} strokeWidth={2.2} />
-        Nest under a goal…
-      </button>
-      {demoteError && <div className={depError}>{demoteError}</div>}
-
-      <ConfirmModal
-        open={pickerOpen}
-        title="Nest under a goal"
-        body={
-          <div className={nestModalBody}>
-            <div>
-              <strong>{item.title}</strong> and everything under it move inside
-              the goal you pick, adopting its category and readiness. It stops
-              being its own top-level item.
-            </div>
-            <GoalPickerList
-              goals={targetGoals}
-              onSelect={setTargetId}
-              onSubmit={confirmDemote}
-            />
-            {targetId && manifest && (
-              <div>
-                {manifest.queueTitle && (
-                  <div>
-                    It leaves the <strong>{manifest.queueTitle}</strong> queue.
-                  </div>
-                )}
-                {manifest.dependsOnTitles.length > 0 && (
-                  <div>
-                    It keeps waiting for {joinQuoted(manifest.dependsOnTitles)}
-                    .
-                  </div>
-                )}
-                {manifest.requiredByTitles.length > 0 && (
-                  <div>
-                    {joinQuoted(manifest.requiredByTitles)} still wait
-                    {manifest.requiredByTitles.length === 1 ? "s" : ""} for it,
-                    now as part of the new goal.
-                  </div>
-                )}
-                {manifest.inboundHostTitles.length > 0 && (
-                  <div>
-                    Links into it from {joinQuoted(manifest.inboundHostTitles)}{" "}
-                    are removed.
-                  </div>
-                )}
-                {manifest.outboundTargetTitles.length > 0 && (
-                  <div>
-                    Its links to {joinQuoted(manifest.outboundTargetTitles)}{" "}
-                    stay, but now run in the new goal&apos;s order.
-                  </div>
-                )}
-                {dropsAnything && (
-                  <div>
-                    Dropped connections cannot be restored by promoting it back
-                    later.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        }
-        confirmLabel="Nest"
-        cancelLabel="Cancel"
-        confirmDisabled={!targetId}
-        onCancel={closeModal}
-        onConfirm={confirmDemote}
       />
     </div>
   );
