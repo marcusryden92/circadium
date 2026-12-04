@@ -45,7 +45,7 @@ import {
   selectViewType,
   viewDayCount,
 } from "./_components/own/ownCalendarGeometry";
-import { worstUnresolved } from "@/utils/engineTones";
+import { engineSummaryCounts, worstUnresolved } from "@/utils/engineTones";
 
 import { WeekStructureModal } from "@/components/calendar/WeekStructureModal";
 import { useHoverWindowLabel } from "./_hooks/useHoverWindowLabel";
@@ -126,16 +126,6 @@ export default function CalendarPage() {
   const bufferTimeMinutes = useSelector(
     (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
   );
-  // Placed count is derived from live calendar state, not the SCHEDULED_OK
-  // payload, so the header stays accurate after user edits (dismissed card,
-  // pending regen). Both sources agree at emit time; only diverge in the
-  // seam between an edit and the next regen.
-  const placedCount = useMemo(
-    () =>
-      calendarEvents.filter((e) => e.extendedProps?.eventType === "planner")
-        .length,
-    [calendarEvents],
-  );
 
   const { messages: renderedMessages, dismissed: dismissedMessages } =
     useRenderEngineMessages(
@@ -148,8 +138,10 @@ export default function CalendarPage() {
       bufferTimeMinutes,
     );
 
-  const failCount = renderedMessages.filter((m) => m.tone === "fail").length;
-  const warnCount = renderedMessages.filter((m) => m.tone === "warn").length;
+  const { failCount, warnCount, placedCount } = useMemo(
+    () => engineSummaryCounts(renderedMessages, calendarEvents),
+    [renderedMessages, calendarEvents],
+  );
 
   const handleDismiss = useCallback(
     (id: string) => dispatch(dismissEngineMessage(id)),

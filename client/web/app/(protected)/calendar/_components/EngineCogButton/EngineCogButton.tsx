@@ -2,8 +2,7 @@
 
 import { Settings } from "lucide-react";
 import clsx from "clsx";
-import type { EngineTone } from "@/utils/engineTones";
-import { toneColor } from "../EngineConsole";
+import { toneColor, type EngineTone } from "@/utils/engineTones";
 import { engineCogBtn, engineCogAlertDot } from "./EngineCogButton.css";
 
 interface EngineCogButtonProps {
