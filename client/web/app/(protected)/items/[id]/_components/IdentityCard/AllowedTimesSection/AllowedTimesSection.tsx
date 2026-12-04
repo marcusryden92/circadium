@@ -29,7 +29,7 @@ import {
   addButton,
 } from "./AllowedTimesSection.css";
 
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const ALL_DAYS = orderedWeekDays(0);
 const DEFAULT_RANGE: AllowedTimeRange = { startTime: "09:00", endTime: "17:00" };
 
 function daysSummary(days: number[], weekStartDay: WeekDayIntegers): string {

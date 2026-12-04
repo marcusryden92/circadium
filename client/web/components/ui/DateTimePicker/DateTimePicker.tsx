@@ -5,7 +5,11 @@ import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { addDays, addMonths, format, isSameDay, isSameMonth, startOfMonth } from "date-fns";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
+import {
+  orderedWeekDays,
+  WEEKDAY_TWO_LETTER_LABELS,
+} from "@circadium/shared/domain/weekdays";
+import { formatPickerDateTime } from "@/utils/timeFormatting";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { TimePicker } from "../TimePicker";
@@ -32,10 +36,6 @@ import {
   footer,
   quickBtn,
 } from "./DateTimePicker.css";
-
-// Indexed by day integer (0=Sunday .. 6=Saturday); column order comes from
-// the weekStartsOn prop.
-const WEEKDAY_LABELS_BY_INT = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const GRID_CELLS = 42;
 const DEFAULT_TIME = "12:00";
@@ -133,9 +133,13 @@ export function DateTimePicker({
   );
   const today = new Date();
 
-  const label = selected
-    ? format(selected, isDateOnly ? "EEE d MMM yyyy" : "EEE d MMM yyyy · HH:mm")
-    : placeholder ?? (isDateOnly ? "Set date" : "Set date & time");
+  const label =
+    (selected
+      ? formatPickerDateTime(selected, {
+          dateOnly: isDateOnly,
+          fallback: null,
+        })
+      : null) ?? placeholder ?? (isDateOnly ? "Set date" : "Set date & time");
 
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
@@ -194,7 +198,7 @@ export function DateTimePicker({
           <div className={weekHeader}>
             {orderedWeekDays(weekStartsOn).map((dayInt) => (
               <span key={dayInt} className={weekHeaderCell}>
-                {WEEKDAY_LABELS_BY_INT[dayInt]}
+                {WEEKDAY_TWO_LETTER_LABELS[dayInt]}
               </span>
             ))}
           </div>

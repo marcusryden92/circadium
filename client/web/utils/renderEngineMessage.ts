@@ -10,7 +10,6 @@
  *     re-parsing prose.
  */
 
-import { format, isValid } from "date-fns";
 import type {
   Category,
   EventTemplate,
@@ -33,7 +32,7 @@ import {
 import { getEffectiveCategoryId } from "@circadium/shared/domain/goalPageHandlers";
 import { buildQueueCategoryByRootId } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
-import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { formatDurationWithZero, formatShortDate } from "@/utils/timeFormatting";
 import { joinQuoted } from "@/utils/joinList";
 
 export type RenderedEngineMessage = {
@@ -681,8 +680,7 @@ function unschedulableBody(reason: SchedulingFailureReason): string {
 
 // Null for a date that does not parse, so the caller leaves the sentence out.
 function formatDateLabel(iso: string): string | null {
-  const date = new Date(iso);
-  return isValid(date) ? format(date, "MMM d") : null;
+  return formatShortDate(iso, { fallback: null });
 }
 
 function weekdayLabel(day: number): string {

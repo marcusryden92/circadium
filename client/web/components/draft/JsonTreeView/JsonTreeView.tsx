@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { format } from "date-fns";
 import { ChevronRight } from "lucide-react";
 import type { Category } from "@/types/prisma";
 import {
@@ -12,7 +11,11 @@ import {
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
 import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
 import { formatChangedFields } from "@/components/draft/diffLabels";
-import { formatDurationWithZero } from "@/utils/timeFormatting";
+import {
+  formatDurationWithZero,
+  formatShortDate,
+  formatShortDateTime,
+} from "@/utils/timeFormatting";
 import {
   wrap,
   empty,
@@ -286,13 +289,9 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function formatDeadline(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return format(d, "MMM d");
+  return formatShortDate(iso, { fallback: iso });
 }
 
 function formatStarts(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return format(d, "MMM d, HH:mm");
+  return formatShortDateTime(iso, { fallback: iso });
 }

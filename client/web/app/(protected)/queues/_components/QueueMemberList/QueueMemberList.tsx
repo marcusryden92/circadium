@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { X } from "lucide-react";
 import type { Category, Planner, Queue } from "@/types/prisma";
 import { TypeBadge, CategoryBadge } from "@/components/ui";
@@ -14,7 +13,7 @@ import {
   rowInsertIndex,
   useRowDragReorder,
 } from "@/components/draggable/useRowDragReorder";
-import { formatDurationCompact } from "@/utils/timeFormatting";
+import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import {
   list,
@@ -135,7 +134,7 @@ export function QueueMemberList({
                 <span className={memberSpacer} />
                 {completedEnd && (
                   <span className={historyDate}>
-                    {format(new Date(completedEnd), "MMM d")}
+                    {formatShortDate(completedEnd, { fallback: "" })}
                   </span>
                 )}
                 <button

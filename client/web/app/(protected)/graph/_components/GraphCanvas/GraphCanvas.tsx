@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { X } from "lucide-react";
 import type {
   Category,
@@ -25,7 +24,7 @@ import { wouldCreateCycleAddingDependency } from "@circadium/shared/domain/prece
 import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueLookups";
 import { describeCycleRefusal } from "@circadium/shared/domain/precedence/describeCycle";
 import type { PrecedenceEdge } from "@circadium/shared/domain/precedence/types";
-import { formatDurationCompact } from "@/utils/timeFormatting";
+import { formatDurationCompact, formatShortDateTime } from "@/utils/timeFormatting";
 import { logRange } from "@/utils/logScale";
 import {
   useCanvasGestures,
@@ -1034,7 +1033,7 @@ export function GraphCanvas({
     const span = leaf ? leaf.leaf.span : laid.node.span;
     const parts = span
       ? [
-          `${format(span.start, "MMM d, HH:mm")} – ${format(span.end, "MMM d, HH:mm")}`,
+          `${formatShortDateTime(span.start, { fallback: "" })} – ${formatShortDateTime(span.end, { fallback: "" })}`,
         ]
       : [laid.node.unreadyGoal ? "not ready" : "not scheduled"];
     if (row.duration > 0) parts.push(formatDurationCompact(row.duration));

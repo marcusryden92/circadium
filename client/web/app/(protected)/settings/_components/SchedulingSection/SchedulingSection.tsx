@@ -21,6 +21,7 @@ import {
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import type { TransportMode } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
@@ -56,9 +57,9 @@ const MODES: { value: TransportMode; label: string; Icon: LucideIcon }[] = [
 type WeekStartKey = "1" | "6" | "0";
 
 const WEEK_START_OPTIONS: { key: WeekStartKey; label: string }[] = [
-  { key: "1", label: "Monday" },
-  { key: "6", label: "Saturday" },
-  { key: "0", label: "Sunday" },
+  { key: "1", label: WEEKDAY_LONG_LABELS[1] },
+  { key: "6", label: WEEKDAY_LONG_LABELS[6] },
+  { key: "0", label: WEEKDAY_LONG_LABELS[0] },
 ];
 
 export function SchedulingSection() {

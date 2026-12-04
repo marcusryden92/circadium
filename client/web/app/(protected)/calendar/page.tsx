@@ -12,7 +12,6 @@ import {
   ChevronRight,
   RotateCw,
 } from "lucide-react";
-import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
@@ -38,6 +37,8 @@ import {
 } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
+import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
+import { formatDateRange } from "@/utils/timeFormatting";
 import OwnCalendar from "./_components/own/OwnCalendar";
 import {
   anchorForView,
@@ -93,7 +94,7 @@ function renderDayHeader(arg: { date: Date; isToday: boolean }) {
       <span
         className={`${dayHeaderLabel} ${arg.isToday ? dayHeaderLabelToday : ""}`}
       >
-        {format(arg.date, "EEE")}
+        {WEEKDAY_SHORT_LABELS[arg.date.getDay()]}
       </span>
       <span
         className={`${dayHeaderNum} ${arg.isToday ? dayHeaderNumToday : ""}`}
@@ -200,7 +201,7 @@ export default function CalendarPage() {
 
   const windowDays = viewDayCount(view);
   const finalDate = dateTimeService.shiftDays(initialDate, windowDays - 1);
-  const range = `${format(initialDate, "MMM d")} – ${format(finalDate, "MMM d")}`;
+  const range = formatDateRange(initialDate, finalDate, { fallback: "" });
 
   const goPrev = () =>
     setInitialDate((d) => dateTimeService.shiftDays(d, -windowDays));

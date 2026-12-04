@@ -33,6 +33,17 @@ export const WEEKDAY_LETTER_LABELS: readonly string[] = [
   "S",
 ];
 
+// Two-letter weekday labels for compact day headers, same indexing.
+export const WEEKDAY_TWO_LETTER_LABELS: readonly string[] = [
+  "Su",
+  "Mo",
+  "Tu",
+  "We",
+  "Th",
+  "Fr",
+  "Sa",
+];
+
 // Clamp an arbitrary number into a valid weekday (0=Sunday .. 6=Saturday),
 // defaulting to Monday for anything out of range or non-integral.
 export const normalizeWeekStartDay = (value: number): WeekDayIntegers =>

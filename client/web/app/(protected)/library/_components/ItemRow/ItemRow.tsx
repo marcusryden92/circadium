@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Check, ChevronRight, MoreHorizontal, Trash2 } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
-import { format } from "date-fns";
 import { Caption, CategoryDot, TypeBadge, vars } from "@/components/ui";
 import { iconBtn, popover as popoverRecipe } from "@/lib/theme";
 import { isItemOverdue } from "@circadium/shared/domain/plannerStatus";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
-import { formatDurationCompact } from "@/utils/timeFormatting";
+import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
 import { plannerTypeBadgeTone } from "@/utils/badgeTone";
 import type { Planner, Category } from "@/types/prisma";
 import {
@@ -128,14 +127,12 @@ export function ItemRow({
         : item.duration > 0
           ? formatDurationCompact(item.duration)
           : null;
-    const deadlineDate = item.deadline ? new Date(item.deadline) : null;
-    const deadlineLabel = deadlineDate
-      ? format(
-          deadlineDate,
-          deadlineDate.getFullYear() === now.getFullYear()
-            ? "MMM d"
-            : "MMM d, yyyy",
-        )
+    const deadlineLabel = item.deadline
+      ? formatShortDate(item.deadline, {
+          withYear: "notCurrent",
+          now,
+          fallback: null,
+        })
       : null;
 
     return (
@@ -234,7 +231,9 @@ export function ItemRow({
       </div>
       <div className={cellMuted}>{item.priority}</div>
       <div className={`${cellMuted} ${isOverdue ? cellOverdue : ""}`}>
-        {item.deadline ? format(new Date(item.deadline), "MMM d, yyyy") : "—"}
+        {item.deadline
+          ? formatShortDate(item.deadline, { withYear: "always", fallback: "—" })
+          : "—"}
       </div>
       <div className={cellLocation}>
         {category ? (

@@ -2,8 +2,9 @@ import { v4 as uuidv4 } from "uuid";
 import type { EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { hhmmToMinutes } from "@circadium/shared/engine/utils/dateTimeService";
+import { orderedWeekDays } from "@circadium/shared/domain/weekdays";
 
-export const ALL_WEEK_DAYS: WeekDayIntegers[] = [0, 1, 2, 3, 4, 5, 6];
+export const ALL_WEEK_DAYS: WeekDayIntegers[] = orderedWeekDays(0);
 export const WEEKDAYS: WeekDayIntegers[] = [1, 2, 3, 4, 5];
 
 // All drawn from the calendar palette (@circadium/shared/domain/calendarColors).

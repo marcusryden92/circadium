@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { format } from "date-fns";
 
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
@@ -18,6 +17,7 @@ import {
   minutesToPx,
 } from "@circadium/shared/calendar-core/layout";
 import type { CommittedState } from "@circadium/shared/calendar-core/interaction";
+import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import {
   EVENT_MIN_HEIGHT,
   layoutEventsByDay,
@@ -254,7 +254,7 @@ export function WeekGrid({
 
   const columns: TimeGridColumn[] = days.map((date, index) => ({
     key: date.getTime(),
-    header: <span className={styles.dayLabel}>{format(date, "EEE")}</span>,
+    header: <span className={styles.dayLabel}>{WEEKDAY_SHORT_LABELS[date.getDay()]}</span>,
     content: (
       <>
         <div className={gridStyles.backgroundLayer}>

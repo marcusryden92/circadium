@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import type { RecurringInstance } from "@circadium/shared/domain/recurringInstances";
+import { formatDateRange } from "@/utils/timeFormatting";
 import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 
 // "Mon, Jan 5" for single-day (daily) periods, "Jan 5 – Jan 11" for multi-day
@@ -12,5 +13,5 @@ export function formatPeriodLabel(instance: RecurringInstance): string {
   );
   if (spanDays <= 1) return format(instance.start, "EEE, MMM d");
   const lastDay = new Date(instance.end.getTime() - TIME_CONSTANTS.MS_PER_DAY);
-  return `${format(instance.start, "MMM d")} – ${format(lastDay, "MMM d")}`;
+  return formatDateRange(instance.start, lastDay, { fallback: "" });
 }

@@ -48,6 +48,68 @@ export function formatLongDate(date: Date): string {
   return format(date, "EEEE, MMMM d");
 }
 
+type DateInput = string | number | Date;
+
+function parseValidDate(value: DateInput): Date | null {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// "Jan 5". withYear "always" appends ", 2026"; "notCurrent" appends it only
+// when the year differs from `now`'s. An unparseable value yields `fallback`,
+// which the caller chooses to match what it shows for a missing value.
+export function formatShortDate<F>(
+  value: DateInput,
+  options: {
+    fallback: F;
+    withYear?: "always" | "notCurrent";
+    now?: Date;
+  },
+): string | F {
+  const date = parseValidDate(value);
+  if (!date) return options.fallback;
+  const showYear =
+    options.withYear === "always" ||
+    (options.withYear === "notCurrent" &&
+      date.getFullYear() !== (options.now ?? new Date()).getFullYear());
+  return format(date, showYear ? "MMM d, yyyy" : "MMM d");
+}
+
+// "Jan 5, 14:30" (24h).
+export function formatShortDateTime<F>(
+  value: DateInput,
+  options: { fallback: F },
+): string | F {
+  const date = parseValidDate(value);
+  return date ? format(date, "MMM d, HH:mm") : options.fallback;
+}
+
+// Date picker display: "Mon 5 Jan 2026 · 14:30", or without the time when
+// dateOnly is set.
+export function formatPickerDateTime<F>(
+  value: DateInput,
+  options: { fallback: F; dateOnly?: boolean },
+): string | F {
+  const date = parseValidDate(value);
+  if (!date) return options.fallback;
+  return format(
+    date,
+    options.dateOnly ? "EEE d MMM yyyy" : "EEE d MMM yyyy · HH:mm",
+  );
+}
+
+// "Jan 5 – Jan 11" (en dash).
+export function formatDateRange<F>(
+  start: DateInput,
+  end: DateInput,
+  options: { fallback: F },
+): string | F {
+  const from = parseValidDate(start);
+  const to = parseValidDate(end);
+  if (!from || !to) return options.fallback;
+  return `${format(from, "MMM d")} – ${format(to, "MMM d")}`;
+}
+
 // Short relative-day label for upcoming/past dates: "Today", "Tomorrow",
 // "Yesterday", "In 3d", "4d ago". Returns null for dates more than a week
 // out — callers fall back to the absolute date.

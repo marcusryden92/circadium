@@ -6,6 +6,7 @@ import {
   getGoalLeafCounts,
   getNextScheduledForGoal,
 } from "@circadium/shared/domain/plannerStatus";
+import { formatShortDate } from "@/utils/timeFormatting";
 import type { DashboardGoal } from "./types";
 
 export function buildPriorityGoals(args: {
@@ -60,7 +61,7 @@ export function buildPriorityGoals(args: {
       categoryColor: category?.color,
       next: nextLabel,
       deadline: goal.deadline
-        ? format(new Date(goal.deadline), "MMM d")
+        ? formatShortDate(goal.deadline, { fallback: undefined })
         : undefined,
     };
   });

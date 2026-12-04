@@ -1,8 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { format } from "date-fns";
-import { formatDurationWithZero } from "@/utils/timeFormatting";
+import {
+  formatDurationWithZero,
+  formatPickerDateTime,
+} from "@/utils/timeFormatting";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useWeekStartDay } from "@/hooks/useCalendarData";
@@ -202,7 +204,7 @@ export default function ItemOverviewPage() {
             <span className={progressMetaStrong}>Scheduled</span>
             {"  ·  "}
             {item.starts
-              ? format(new Date(item.starts), "EEE d MMM yyyy · HH:mm")
+              ? formatPickerDateTime(item.starts, { fallback: "No date set" })
               : "No date set"}
           </div>
         )}

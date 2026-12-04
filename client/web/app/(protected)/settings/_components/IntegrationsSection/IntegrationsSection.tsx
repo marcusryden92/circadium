@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
-import { format } from "date-fns";
 import { CalendarPlus, RefreshCw, Trash2 } from "lucide-react";
 import type { AppDispatch } from "@circadium/shared/state/store";
 import {
@@ -27,6 +26,7 @@ import {
   type MicrosoftCalendarListEntry,
 } from "@/lib/api/externalCalendars";
 import { apiUrl } from "@/lib/session/config";
+import { formatShortDateTime } from "@/utils/timeFormatting";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useExternalSources, useExternalEvents } from "@/hooks/useCalendarData";
 import { useServerAction } from "@/hooks/useServerAction";
@@ -712,9 +712,9 @@ export function IntegrationsSection() {
                     <span className={sourceMeta}>
                       {count} events
                       {source.lastFetchedAt
-                        ? ` · refreshed ${format(
-                            new Date(source.lastFetchedAt),
-                            "MMM d, HH:mm",
+                        ? ` · refreshed ${formatShortDateTime(
+                            source.lastFetchedAt,
+                            { fallback: "" },
                           )}`
                         : ""}
                       {source.mode === "VISUAL"

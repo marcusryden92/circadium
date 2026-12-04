@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { format } from "date-fns";
-import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
+import { WEEKDAY_LONG_LABELS, orderedWeekDays } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
-import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { formatDurationWithZero, formatShortDate } from "@/utils/timeFormatting";
+import { WEEKDAY_NAMES } from "@circadium/shared/engine/constants";
 import { capitalize } from "@/utils/renderEngineMessage";
 import { groupByParent } from "@circadium/shared/domain/groupByParent";
 import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
@@ -131,15 +131,7 @@ interface Snapshot {
   schedulingPreferences?: { weekStartDay?: number } | null;
 }
 
-const TEMPLATE_DAY_ORDER = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
+const TEMPLATE_DAY_ORDER = orderedWeekDays(1).map((day) => WEEKDAY_NAMES[day]);
 
 const formatMinutes = (minutes: number | undefined): string | null =>
   typeof minutes === "number" && minutes > 0
@@ -148,9 +140,7 @@ const formatMinutes = (minutes: number | undefined): string | null =>
 
 const formatDate = (iso: string | null | undefined): string | null => {
   if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return format(date, "MMM d, yyyy");
+  return formatShortDate(iso, { withYear: "always", fallback: null });
 };
 
 function PlannerChips({

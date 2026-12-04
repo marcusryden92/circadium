@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
 import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import {
   Button,
@@ -19,6 +18,7 @@ import {
   voteSuggestion,
   type SuggestionView,
 } from "@/lib/api/feedback";
+import { formatShortDate } from "@/utils/timeFormatting";
 import {
   card,
   cardHead,
@@ -50,12 +50,6 @@ const sortSuggestions = (items: SuggestionView[]): SuggestionView[] =>
       b.createdAt.localeCompare(a.createdAt) ||
       a.id.localeCompare(b.id),
   );
-
-const formatDate = (iso: string): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return format(date, "MMM d");
-};
 
 export function SuggestionWall() {
   const isAdmin = useCurrentRole() === "ADMIN";
@@ -212,7 +206,7 @@ export function SuggestionWall() {
                 <span className={rowTitle}>{s.title}</span>
                 {s.body && <p className={rowBody}>{s.body}</p>}
                 <span className={rowMeta}>
-                  {s.authorName} · {formatDate(s.createdAt)}
+                  {s.authorName} · {formatShortDate(s.createdAt, { fallback: "" })}
                 </span>
               </div>
               {(s.isMine || isAdmin) && (
