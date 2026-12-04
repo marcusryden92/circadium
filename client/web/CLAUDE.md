@@ -48,7 +48,7 @@
   │   ├── (protected)/                  # Auth-gated routes
   │   │   ├── layout.tsx                # Async server component: reads onboardedAt + aiMode, computes needsOnboarding
   │   │   ├── ProtectedProviders.tsx    # Client: StoreProvider > UserProvider > CalendarProvider > AppShell (+ onboarding overlaySlot)
-  │   │   ├── calendar/                 # Calendar surface: own renderer (_components/own/)
+  │   │   ├── calendar/                 # Calendar surface: own renderer (_components/own/; the drop handlers and scope-prompt state are _components/own/_hooks/useCalendarEdits, template edit routing is _components/editRouting, the header hover chip is _hooks/useHoverWindowLabel, the console toggle is _components/EngineCogButton)
   │   │   ├── capture/                  # Quick-entry surface
   │   │   ├── categories/               # Role + category management (top-level categories are surfaced as "Roles")
   │   │   ├── dashboard/                # Default landing after login
@@ -71,9 +71,9 @@
   │
   ├── components/
   │   ├── auth/                         # AuthCard, the auth forms (post to Java via lib/api/auth), Social (the provider buttons from NEXT_PUBLIC_OAUTH_PROVIDERS; starts a sign-in with a PKCE verifier), OAuthComplete (redeems the handoff code, or shows the "check your email" step), OAuthConfirm (the emailed link after a first Microsoft sign-in: creates the account on a button press, then offers the provider sign-in), LoginButton
-  │   ├── calendar/                     # WeekStructureModal + editors (Template, Window, Event tile) + WeekGrid (the reference-week grid on the calendar core); timeGrid/ = the own time-grid shell, drag adapter and span geometry shared with the own main calendar
+  │   ├── calendar/                     # WeekStructureModal + editors (Template, Window, Event tile) + WeekGrid (the reference-week grid on the calendar core); timeGrid/ = the own time-grid shell, drag adapter and span geometry (timeGridGeometry: tile layout per day column, drag mirror span) shared with the own main calendar
   │   ├── draft/                        # Global AI assistant UI — chat (+ DB-backed history popover) + tabbed Goals/Week/Categories/Queues/Habits diff view; mounted in the AppShell assistant slot, opened anywhere via mod+I / sidebar / item-detail entry points. One folder per component: AIDraftModal, AssistantGate (BYOK key-entry panel shown when AI isn't ready), ChatPane, ChatHistoryPopover, GlobalAssistant, JsonTreeView, TemplateWeekView, WindowsView, PrecedenceView, HabitsView. The draft-domain logic (ops/diff/apply/contracts + the in-browser engine) lives in client/shared/src/draft/, the state hook in hooks/useAIDraftState
-  │   ├── draggable/                    # DragBox, DraggableItem, TaskDivider, DraggableContext
+  │   ├── draggable/                    # DragBox, DraggableItem, TaskDivider, DraggableContext; the shared drag primitives: usePointerGripDrag (grip pointer drag with edge auto-scroll, caller-owned drop target), useRowDragReorder (HTML5 row reorder + rowInsertIndex), FloatingDragPill (pointer-following title pill), autoScroll, touchDropResolution, useTouchDragReorder
   │   ├── events/                       # Calendar event renderers + popovers (Event, Template, Travel, CategoryWrapper, ExternalEventContent/Popover, WindowExceptionEditor, NewPlanModal, RecurrenceScopeModal, color/location pickers)
   │   ├── landing/                        # Landing-page visuals: VectorField/, FeatureVignettes/, ReflowDemo/, Reveal/
   │   ├── tasks/                        # TaskItem, TaskList, task-item-subcomponents/
@@ -81,7 +81,7 @@
   │       ├── Button, Glass, Backdrop, Grain, Masthead, ProgressBar, Loader, Logo,
   │       │   StatusTag, TypeBadge, CategoryBadge, CategoryDot, ConicDot, Caption,
   │       │   Input/Field, FieldStack/FieldValue, BottomSheet, DurationField,
-  │       │   Combobox, SegmentedControl, DateTimePicker, TimePicker, ConfirmModal, Switch, StubPage, Kbd,
+  │       │   Combobox, SegmentedControl, DateTimePicker, TimePicker, RangeSlider (the zoom slider track), srOnly (visually hidden style), ConfirmModal, Switch, StubPage, Kbd,
   │       │   ThemeProvider, useResolvedCategoryColor, CenteredLoader, AppLoadingScreen
   │       └── shell/                    # AppShell architecture
   │           ├── AppShell/             # Outer bezel + canvas + content row (+ assistantSlot inside mainColumn)
@@ -119,7 +119,10 @@
   │   ├── useIsMobile                   # matchMedia on media.mobile (narrow viewport OR landscape phone) — for JS-level mobile treatments (view types, bottom sheets)
   │   ├── useCoarsePointer              # matchMedia on media.touch — drives the touch interaction model (canvas gestures, touch legends, sheet swaps) on all touch devices, tablets included
   │   ├── useAIDraftState               # AI-assistant working drafts (forest/templates/windows/precedence/habits) + chat + conversation persistence
-  │   ├── useCanvasGestures              # Shared graph+mindmap touch gestures (pointer classification, pinch-zoom, coordinate conversion)
+  │   ├── useCanvasGestures              # Shared graph+mindmap touch gestures (pointer classification, pinch-zoom, coordinate conversion) + wheelZoomDelta (the slider delta of one wheel event)
+  │   ├── usePersistedFlag              # A boolean kept in localStorage as "1"/"0", read after mount (collapse flags); optional first-transition suppression
+  │   ├── useFocusOnOpen                # Focuses a field shortly after a dialog opens, once the dialog's own focus handling has run
+  │   ├── useTickingNow                 # A Date refreshed every 30 s (first tick on the minute boundary) so time-derived UI stays current
   │   ├── useRenderEngineMessage         # Maps persisted EngineMessage rows into console cards (shared by the calendar EngineConsole + the item-detail Alerts tab; optional subtree filter; returns {messages, dismissed} — dismissed rows render behind a restore affordance — and prebuilds drillHref matching the calendar popover's /items/{root}/subtasks?focus={leaf} deep-link)
   │   ├── useKeyboardShortcuts, useListKeyboardNav, useClickOutside, usePopoverPosition,
   │   │   useFlashAnimation, usePlatform, useTitleEditor
@@ -171,7 +174,8 @@
   │   ├── draft/assistantEngine/        # anthropicClient.ts only: createBrowserAnthropicClient, the browser Anthropic client factory (the tool-use loop itself is in shared)
   │   └── (loose helpers)               # analytics, badgeTone, calendarUtils, categoryUtils (buildIndentedCategoryList only — the tree
   │                                     # builders are @circadium/shared/domain/categoryTree), colorUtils, engineTones, inspection,
-  │                                     # joinList, matchScore, timeFormatting
+  │                                     # joinList, matchScore, timeFormatting (durations, time of day, relative labels, and the formatShortDate / formatShortDateTime / formatPickerDateTime / formatDateRange display formatters), download (downloadJson), keyboard (activateOnEnterOrSpace),
+  │                                     # logScale (the 0-100 log-slider mapping the graph and mindmap zoom share), retryThrottle (shouldRetryOnce)
   │
   ├── ../shared/src/                    # The @circadium/shared package (sibling of web/, shared with mobile). Import as @circadium/shared/<path under src>, never through a web-side wrapper
   │   ├── engine/                       # The scheduling engine — see deep-dive doc
@@ -198,32 +202,32 @@
   │       ├── taskSplitting.ts              # Split tasks: settings/segments parse + serialize, carving rule (grantChunkMinutes / minChunkRequired), chunk/segment event ids, per-day accounting
   │       ├── allowedTimes.ts               # Scheduling constraints: AllowedTimesSettings parse + serialize, allowed-interval intersection, weekly max-block ceiling, earliest-start parse
   │       ├── habits/                       # Tracker statistics: computeHabitTrackerStats (per-day counts + expected-day flags + single-recurring-item period grading) + habitGridWeeks (week-aligned month layout)
-  │       ├── precedence/                   # Precedence layer: types (PrecedenceEdge), validationEdges (FULL logical order — legality), findCycle + wouldCreateCycle variants, describeCycle, readinessBlockers, prunePrecedenceInputs (thunk-run central pruning)
-  │       └── queue-handlers/               # mutateQueueMembers (THE queue-member write choke point, cycle-validated), sortOrderKeys ({id, sortOrder} generalization), queueLookups (queueCategoryByRootId / queueByPlannerId display seam — built once in CalendarProvider and exposed through `useCalendarLookups()`; consume from there, never per page)
+  │       ├── precedence/                   # Precedence layer: types (PrecedenceEdge), validationEdges (FULL logical order — legality), findCycle + wouldCreateCycle variants, describeCycle (+ describeCycleRefusal, the refusal copy for a link or a queue reorder), dependencyEdges (append / remove / label a PlannerDependency edge), readinessBlockers, prunePrecedenceInputs (thunk-run central pruning)
+  │       └── queue-handlers/               # mutateQueueMembers (THE queue-member write choke point, cycle-validated), sortOrderKeys ({id, sortOrder} generalization + compareBySortOrder), queueLookups (queueAccentColor; queueCategoryByRootId / queueByPlannerId display seam — built once in CalendarProvider and exposed through `useCalendarLookups()`; consume from there, never per page)
   │       ├── plannerStatus.ts              # Derived item status: isUnprocessed, isItemOverdue, isInSmartView (the library smart views), leaf-duration and leaf-count rollups, getNextScheduledForGoal
   │       ├── plannerBulkActions.ts         # Pure subtree ops shared by the Library bulk bar + item detail (delete, category with descendant clear, color cascade, priority)
   │       ├── recurringInstances.ts         # Item-detail completion surface for flexibly recurring items: a recurring item's periods with per-period status (buildRecurringInstances), manualCompletionWindow
-  │       ├── categoryTree.ts               # compareCategoryNames, buildCategoryTree, getCategoryAndDescendants (over groupByParent)
+  │       ├── categoryTree.ts               # compareCategoryNames, buildCategoryTree, getCategoryAndDescendants (over groupByParent), countRootItemsByCategory, nextDenseSortOrder / nextCategorySortOrder, makeCategoryRow (the Category row factory)
   │       ├── travelTime.ts                 # getEffectiveTravelTime / hasCustomOverride (custom minutes win over Google's; deriveTravelTimeMatrix uses them), isTimeVarying
   │       ├── external-calendar/            # modeExceptions + externalBusy (the busy rule), locationExceptions (per-event location overrides), deriveExternalBusyEvents (SimpleEvent-shaped busy blocks for the engine). Fetching/parsing (ICS, Google, Microsoft Graph) lives on the Java API
-  │                                         # (+ loose files: calendarColors, generalUtils, goalPageHandlers (tree walks incl. getDescendantLeaves — the leaves strictly under an item), groupByParent, historyMessages,
-  │                                         # plannerPriority (1-7 scale: clampPriority/PRIORITY_LEVELS), plannerReadiness (defaultReadyForType), weekdays; folders datetime/,
+  │                                         # (+ loose files: calendarColors, generalUtils (incl. toggleSetMember), plannerFactory (newPlannerRow / buildCaptureJot, the new Planner row factories + DEFAULT_ITEM_DURATION_MINUTES / MIN_ITEM_DURATION_MINUTES), goalPageHandlers (tree walks incl. getDescendantLeaves — the leaves strictly under an item), groupByParent, historyMessages,
+  │                                         # plannerPriority (1-7 scale: clampPriority/PRIORITY_LEVELS), plannerReadiness (defaultReadyForType), weekdays (labels incl. WEEKDAY_TWO_LETTER_LABELS, week-order helpers); folders datetime/,
   │                                         # goal-handlers/ (incl. completeFromTile: the completion window when a task is completed from its calendar tile))
   │
   ├── __tests__/
   │   ├── calendar-generation/          # Engine regression tests + fixtures/ (trimmed live-data snapshots)
-  │   ├── calendar/                     # WeekStructureModal overnight window handling
+  │   ├── calendar/                     # WeekStructureModal overnight window handling, template edit routing (editRouting), own-calendar geometry
   │   ├── dashboard/                    # buildTodayAgenda (occurrence-tile completion resolution)
   │   ├── draft/                        # Assistant draft-domain unit tests (forest/templates/windows/precedence ops + applies + diffs + node-edge safety + the recurrence contract)
-  │   ├── draggable/                    # Touch drop-target resolution (TOP_BAND/BOTTOM_BAND)
+  │   ├── draggable/                    # Touch drop-target resolution (TOP_BAND/BOTTOM_BAND) + rowInsertIndex
   │   ├── external-calendar/            # Busy-block derivation + mode/location exceptions
   │   ├── goal-handlers/                # toggleGoalIsReady cascade + sortOrderKeys/moveItem tests
   │   ├── graph/                        # Graph-view model unit tests (root/leaf spans, lane membership, row packing, leaf-view bands, ticks)
   │   ├── hooks/                        # useCanvasGestures (pointer classification, pinch-zoom, coordinate conversion)
-  │   ├── lib/                          # aiKey vault crypto (AES-GCM round trip, fresh IVs, non-extractable keys, masked hint)
-  │   ├── mindmap/                      # Mindmap-view model (buildMindmapTree / layoutMindmap / zoom conversions)
+  │   ├── lib/                          # aiKey vault crypto (AES-GCM round trip, fresh IVs, non-extractable keys, masked hint) + session/isAdminSession
+  │   ├── mindmap/                      # Mindmap-view model (buildMindmapTree / layoutMindmap)
   │   ├── onboarding/                   # Onboarding pure builders (reconcilers, week templates, brain dump)
-  │   └── utils/                        # plannerBulkActions, planRecurrence, promoteSubtree, demoteRootIntoGoal, allowedTimes, taskSplitting, renderEngineMessage, travelRefreshPolicy, windowOccurrences, habitStats (+ precedence/ validators)
+  │   └── utils/                        # plannerBulkActions, planRecurrence, promoteSubtree, demoteRootIntoGoal, allowedTimes, taskSplitting, renderEngineMessage, travelRefreshPolicy, windowOccurrences, habitStats, timeFormatting, logScale, download, keyboard, retryThrottle (+ precedence/ validators)
   │
   ├── documentation/
   │   └── calendar-generation-deep-dive.md
@@ -1016,7 +1020,7 @@
   - **templatesToCalendarEvents** (in `client/shared/src/__tests__/calendar-core/model/templatesToCalendarEvents.test.ts`) — `templatesToCalendarEvents` expands templates over a visible range via `expandTemplateOccurrences` (overlaps-the-range semantics, overnight occurrences included); exceptions, color fallback, composite occurrence ids.
   - **zero-duration-validation** — `validatePlanner` treats a zero-duration item (e.g. a goal retyped to task) as a warning, not a hard error that would blank the calendar.
 
-  Non-engine unit suites live alongside: [__tests__/external-calendar/](__tests__/external-calendar/) (busy-block derivation + mode/location exceptions), [__tests__/mindmap/](__tests__/mindmap/) (`buildMindmapTree`/`layoutMindmap`/zoom conversions), [__tests__/hooks/](__tests__/hooks/) (`useCanvasGestures`), [__tests__/calendar/](__tests__/calendar/) (WeekStructureModal overnight windows), [__tests__/draggable/](__tests__/draggable/) (touch drop-target resolution), and [__tests__/onboarding/](__tests__/onboarding/) (pure builders).
+  Non-engine unit suites live alongside: [__tests__/external-calendar/](__tests__/external-calendar/) (busy-block derivation + mode/location exceptions), [__tests__/mindmap/](__tests__/mindmap/) (`buildMindmapTree`/`layoutMindmap`), [__tests__/hooks/](__tests__/hooks/) (`useCanvasGestures`), [__tests__/calendar/](__tests__/calendar/) (WeekStructureModal overnight windows), [__tests__/draggable/](__tests__/draggable/) (touch drop-target resolution, rowInsertIndex), and [__tests__/onboarding/](__tests__/onboarding/) (pure builders).
 
   Most full-pipeline tests (completed-task-not-rescheduled, ready-gate, ready-goal-watermark, stable-regen) run against trimmed live-data snapshots in `fixtures/` — synthetic minimal fixtures rarely produce a valid slot fabric, so new tests that exercise the whole scheduler should extend the fixture pattern rather than hand-building planners (expansion-seam, category-window-cascade, and category-window-recurrence-exceptions are the deliberate exceptions: they run `generateCalendar` on hand-built minimal inputs shaped for their specific geometry). recurring-plan-events is a module-level unit test of `buildPlanEvents` — no slot fabric needed. Tests use jest fake timers (`{ doNotFake: ["queueMicrotask"] }` + `setSystemTime`) for a deterministic "now", and map fixture template `startDay` weekday names to the integers the engine expects.
 

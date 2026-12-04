@@ -23,6 +23,16 @@ root. "(private)" means not exported.
 - `greetingForHour`: time-of-day greeting with optional first name.
 - `formatLastRun`: ISO to "just now" / "5m ago" / "3h ago" / "2d ago"; em
   dash for null.
+- `formatShortDate`: date-like value to "Jan 5"; option `withYear`
+  "always" appends ", 2026", "notCurrent" only when the year differs from
+  `now`; an unparseable value gives the caller's `fallback`.
+- `formatShortDateTime`: "Jan 5, 14:30" (24h); `fallback` when
+  unparseable.
+- `formatPickerDateTime`: "Mon 5 Jan 2026 · 14:30", or without the time
+  with `dateOnly`; `fallback` when unparseable.
+- `formatDateRange`: two date-like values to "Jan 5 – Jan 11" (en dash);
+  `fallback` when either is unparseable.
+- `parseValidDate` (private): a Date, or null when invalid.
 
 ### categoryUtils.ts
 - `buildIndentedCategoryList`: flat list in tree order, siblings by name, with depth and
@@ -61,11 +71,11 @@ root. "(private)" means not exported.
   may use.
 - `largestWindowCategoryName` (private): category owning the longest window,
   measured with shared `rangeMinutes`.
-- `capitalize` (private): uppercases the first letter.
+- `capitalize`: uppercases the first letter; exported, used by `SnapshotInspector.tsx`.
 - `tooLargeBody`, `impossibleConstraintsBody`, `unschedulableBody` (private):
   message body prose.
-- `formatDateLabel` (private): ISO to "Jun 29" with date-fns; null for an
-  invalid date.
+- `formatDateLabel` (private): ISO to "Jun 29" through `formatShortDate`;
+  null for an invalid date.
 - `weekdayLabel` (private): 0-6 to "Sun".."Sat" from shared
   `WEEKDAY_SHORT_LABELS`.
 
@@ -102,6 +112,16 @@ root. "(private)" means not exported.
   the same with each name in double quotes.
 - `analytics.ts` `captureEvent`: sends an analytics event.
 - `assert/assert.ts` `assert`: throws if the condition is falsy.
+- `download.ts` `downloadJson`: saves a value as a pretty-printed JSON
+  file through a temporary anchor click.
+- `keyboard.ts` `activateOnEnterOrSpace`: keydown handler for a
+  role="button" element; Enter and Space activate it, Space does not scroll.
+- `logScale.ts` `logSliderToValue`: a 0-100 slider position to a value
+  logarithmically between min and max. `valueToLogSlider`: the inverse,
+  clamping the value first. `logRange`: ln(max / min), the span pinch
+  deltas are expressed against. Used by the graph and mindmap zoom.
+- `retryThrottle.ts` `shouldRetryOnce`: true at most once per time window
+  for a session-storage key, recording the attempt when it answers yes.
 - `draft/assistantEngine/anthropicClient.ts` `createBrowserAnthropicClient`:
   builds the browser Anthropic client.
 
@@ -116,6 +136,75 @@ root. "(private)" means not exported.
   from the container edge; larger the closer to the edge.
 - Constant `AUTO_SCROLL_EDGE_PX`.
 
+### components/draggable/usePointerGripDrag.ts
+- `usePointerGripDrag`: grip-initiated pointer drag. Tracks the pointer
+  through window listeners, auto-scrolls near the scroll parent's edges,
+  re-resolves the drop target on every move and scroll step; the caller
+  supplies pointer acceptance, hit-test, target equality and drop. Returns
+  `onGripPointerDown` and `consumeDragClick` (true once after a drag, to
+  swallow the trailing click).
+
+### components/draggable/useRowDragReorder.ts
+- `useRowDragReorder`: HTML5 drag-reorder for a list of rows; returns
+  `draggedId`, `dropZoneFor` and `rowDragProps(id)`, and reports a drop as
+  (sourceId, targetId, "before" | "after").
+- `rowInsertIndex`: the index at which the source row lands before or after
+  the target, counted with the source removed; null when either is missing.
+- Constant `TRANSPARENT_DRAG_IMAGE`: 1x1 transparent drag image.
+
+### components/draggable/FloatingDragPill.tsx
+- `FloatingDragPill`: title pill that follows the pointer; keeps its last
+  text through the fade-out after a drop.
+
+### components/ui/RangeSlider/RangeSlider.tsx
+- `RangeSlider`: styled range input with a filled track; the zoom slider of
+  the graph and mindmap.
+
+### components/ui/srOnly.ts
+- Constant `srOnly`: style object that hides an element visually but keeps
+  it in the accessibility tree.
+
+### hooks/
+- `useFocusOnOpen`: focuses a field shortly after a dialog opens.
+- `usePersistedFlag`: a boolean persisted to localStorage as "1" / "0",
+  read after mount; returns the value, its setter and a transitions-ready
+  flag.
+- `useTickingNow`: a Date refreshed every 30 s, first tick on the minute
+  boundary.
+- `useCanvasGestures.ts` `wheelZoomDelta`: the additive 0-100 slider delta
+  of one wheel event; line-mode wheels count 16px per line.
+
+### lib/session/isAdminSession.ts
+- `isAdminSession`: whether a session is an ADMIN that also signed in with
+  the emailed code.
+
+### app/(protected)/calendar
+- `_components/editRouting.ts` `routeTemplateEdit`: applies a template edit
+  decision at once (reject, or a customized occurrence as "just this one") or
+  raises the scope prompt; false when it handles neither.
+- `_components/editRouting.ts` `applyCompletedLeafRetime`: re-times a
+  completed whole-item leaf to the dropped span; false when the event is not
+  one.
+- `_components/own/_hooks/useCalendarEdits.ts` `useCalendarEdits`: the
+  main calendar's move and resize drop handlers plus the scope-prompt and
+  held-tile state.
+- `_components/own/ownCalendarGeometry.ts` `anchorForView`: the date a view
+  is anchored on (week start for the week view, the date itself for 3-day).
+  `viewDayCount`: 7 for the week view, 3 for the 3-day view.
+- `_hooks/useHoverWindowLabel.ts` `useHoverWindowLabel`: the header chip's
+  category window or travel label under the cursor, by DOM hit-test.
+- `_components/EngineCogButton/EngineCogButton.tsx` `EngineCogButton`: the
+  engine console toggle with an alert dot.
+
+### components/calendar/timeGrid/timeGridGeometry.ts
+- `layoutEventsByDay`: laid-out event tiles bucketed into the range's day
+  columns.
+- `mirrorSpanFor`: where the drag mirror sits: the live move or resize span,
+  else the dragged event's own span.
+
+### app/(protected)/onboarding/_lib/weekTemplates.ts
+- Constant `ALL_WEEK_DAYS`: the seven weekday integers, Sunday first.
+
 ### components/draft/diffLabels.ts
 - `statusLabel`: diff status to the badge word ("new", "edit", "gone").
 - `formatChangedFields`: changed field names to a comma list of labels; a
@@ -126,9 +215,10 @@ root. "(private)" means not exported.
   nothing for unchanged.
 
 ### components/draft/JsonTreeView/JsonTreeView.tsx
-- `formatDeadline` (private): ISO to "Jun 29"; the raw string if invalid.
-- `formatStarts` (private): ISO to "Jun 29, 14:05"; the raw string if
-  invalid.
+- `formatDeadline` (private): ISO to "Jun 29" through `formatShortDate`;
+  the raw string if invalid.
+- `formatStarts` (private): ISO to "Jun 29, 14:05" through
+  `formatShortDateTime`; the raw string if invalid.
 
 ### components/draft/ChatHistoryPopover/ChatHistoryPopover.tsx
 - `formatUpdatedAt` (private): ISO to "5 minutes ago" with date-fns
@@ -136,9 +226,6 @@ root. "(private)" means not exported.
 
 ### components/ui/TimePicker/TimePicker.tsx
 - `pad` (private): number to two digits.
-
-### components/ui/DateTimePicker/DateTimePicker.tsx
-- Constant `WEEKDAY_LABELS_BY_INT`: two-letter weekday labels, 0 = Sunday.
 
 ### app/(protected)/items/[id]/_components/IdentityCard/AllowedTimesSection/AllowedTimesSection.tsx
 - `daysSummary` (private): weekday numbers to one contiguous run
@@ -153,13 +240,18 @@ root. "(private)" means not exported.
 ### app/(protected)/admin/feedback/_components/SnapshotInspector/SnapshotInspector.tsx
 - `formatMinutes` (private): minutes to a duration label through
   `formatDurationWithZero`; null for zero or missing.
-- `formatDate` (private): ISO to "Dec 3, 2026"; null for missing or invalid.
-- Constant `TEMPLATE_DAY_ORDER`: lowercase weekday names, Monday first.
-- Capitalizes a first letter inline, as `SearchPalette.tsx` does.
+- `formatDate` (private): ISO to "Dec 3, 2026" through `formatShortDate`;
+  null for missing or invalid.
+- Constant `TEMPLATE_DAY_ORDER`: lowercase weekday names, Monday first,
+  built from shared `orderedWeekDays` and `WEEKDAY_NAMES`.
+
+### components/ui/shell/SearchPalette/SearchPalette.tsx
+- Capitalizes a first letter inline (the planner type label).
 
 ### app/(protected)/graph/_lib/graphModel.ts
 - Builds a category children-by-parent map inline: siblings by `sortOrder`
-  then name, a category whose parent is missing at top level.
+  then name, a category whose parent is missing at top level. Queue order
+  uses shared `compareBySortOrder`.
 
 ---
 
@@ -173,6 +265,37 @@ root. "(private)" means not exported.
   when out of range.
 - `orderedWeekDays`: the seven weekday integers starting from a week start
   day.
+- Constant `WEEKDAY_TWO_LETTER_LABELS` ("Su".."Sa"), same indexing; used by
+  the date picker.
+
+### domain/generalUtils.ts
+- `toggleSetMember`: a copy of a set with a value removed when present,
+  added otherwise.
+
+### domain/plannerFactory.ts
+- `newPlannerRow`: a new Planner row from the columns a creation path
+  decides; everything else starts empty or null.
+- `buildCaptureJot`: an untriaged top-level task with no duration or color,
+  ready by default.
+- Constants `DEFAULT_ITEM_DURATION_MINUTES` (30),
+  `MIN_ITEM_DURATION_MINUTES` (15).
+
+### domain/precedence/dependencyEdges.ts
+- `appendDependencyEdge`: adds a predecessor-to-successor edge unless that
+  pair exists; cycle and same-goal checks are the caller's.
+- `removeDependencyEdge`: the edges without one id.
+- `dependencyEdgeLabel`: title of an edge's predecessor, for the removal
+  history entry.
+
+### domain/precedence/describeCycle.ts
+- `describeCycleRefusal`: refusal copy for a blocked write, "link" for a new
+  dependency or "order" for a queue reorder, followed by the cycle text.
+
+### domain/queue-handlers/
+- `sortOrderKeys.ts` `compareBySortOrder`: sibling order by `sortOrder`,
+  then `createdAt`, then id.
+- `queueLookups.ts` `queueAccentColor`: a queue's own color, else its
+  category's, else the caller's fallback.
 
 ### domain/goalPageHandlers.ts
 - `getSubtasksById`: the direct children of an item.
@@ -229,6 +352,14 @@ root. "(private)" means not exported.
 - `buildCategoryTree`: nested category tree; a category whose parent is
   missing is left out.
 - `getCategoryAndDescendants`: a category's id plus all descendant ids.
+- `countRootItemsByCategory`: top-level items filed under each category,
+  counting its whole subtree, as a map keyed by category id.
+- `nextDenseSortOrder`: one past the highest `sortOrder` of the rows, 0 when
+  none (dense integer keys for categories and queues).
+- `nextCategorySortOrder`: the key that appends a category under a parent,
+  optionally leaving out a category being moved.
+- `makeCategoryRow`: a new Category row from the columns a creation path
+  decides; no icon, timestamps from `nowIso`.
 - `groupByParent`: rows grouped into sibling lists keyed by parent id (null
   for top-level), optionally sorted. Generic over the row type.
 
