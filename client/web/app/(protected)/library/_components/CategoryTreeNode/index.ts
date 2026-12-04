@@ -1,1 +1,5 @@
-export { CategoryTreeNode, type Selection } from "./CategoryTreeNode";
+export {
+  CategoryTreeNode,
+  type CategoryTreeVariant,
+  type Selection,
+} from "./CategoryTreeNode";

@@ -1,27 +1,18 @@
 "use client";
 
-import { space, listRow, iconBtn } from "@/lib/theme";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { space, iconBtn } from "@/lib/theme";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
   Search,
-  Layers,
-  ChevronLeft,
   ChevronUp,
   ChevronDown,
-  ChevronsUpDown,
   Check,
   Minus,
 } from "lucide-react";
 import {
   Button,
-  Caption,
   Combobox,
   ConfirmModal,
   Input,
@@ -44,21 +35,30 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import {
   buildCategoryTree,
   countRootItemsByCategory,
-  getCategoryAndDescendants,
 } from "@circadium/shared/domain/categoryTree";
-import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   getGoalDurationProgress,
   getRolledUpRemainingDuration,
-  isInSmartView,
-  type SmartView,
 } from "@circadium/shared/domain/plannerStatus";
 import type { Category } from "@/types/prisma";
-import { SMART_VIEWS } from "./_lib/smartViews";
 import {
-  CategoryTreeNode,
-  type Selection,
-} from "./_components/CategoryTreeNode";
+  DEFAULT_SORT_DIR,
+  SORT_OPTIONS,
+  filterAndSortItems,
+  type Readiness,
+  type SortDir,
+  type SortKey,
+  type TypeFilter,
+} from "./_lib/libraryFilters";
+import { countSmartViews } from "./_lib/libraryCounts";
+import { buildNestManifest, nestRootsUnder } from "./_lib/bulkNest";
+import { useLibrarySelection } from "./_hooks/useLibrarySelection";
+import { SMART_VIEWS } from "./_lib/smartViews";
+import { categoryTrail } from "./_lib/categoryTrail";
+import { commonValue } from "./_lib/commonValue";
+import { type Selection } from "./_components/CategoryTreeNode";
+import { LibraryRail } from "./_components/LibraryRail";
+import { SortHeader } from "./_components/SortHeader";
 import { ItemRow } from "./_components/ItemRow";
 import { NewItemModal } from "./_components/NewItemModal";
 import { BulkActionBar } from "./_components/BulkActionBar";
@@ -69,10 +69,6 @@ import {
   setColorOnSubtrees,
   setPriorityOnRoots,
 } from "@circadium/shared/domain/plannerBulkActions";
-import {
-  buildDemoteLossManifest,
-  demoteRootIntoGoal,
-} from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
 import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
@@ -82,18 +78,6 @@ import {
   spacer,
   actionCluster,
   mainGrid,
-  rail,
-  railHeader,
-  railToggle,
-  railToggleIcon,
-  railSection,
-  railSectionHead,
-  railRow,
-  railRowActive,
-  railRowIcon,
-  railRowLabel,
-  railRowCount,
-  railRowCountAlert,
   mainCard,
   filterStrip,
   filterRow,
@@ -113,10 +97,6 @@ import {
   cellCheck,
   rowCheckbox,
   headerCell,
-  headerCellSortable,
-  headerCellActive,
-  headerCellIcon,
-  headerCellIconIdle,
   showCompletedToggle,
   draftHint,
   draftNotice,
@@ -127,71 +107,6 @@ import {
 } from "./page.css";
 
 const RAIL_COLLAPSE_KEY = "circadium.library.railCollapsed";
-
-type TypeFilter = "all" | "task" | "plan" | "goal";
-type SortKey =
-  | "title"
-  | "type"
-  | "duration"
-  | "priority"
-  | "deadline"
-  | "category";
-type SortDir = "asc" | "desc";
-type Readiness = "all" | "ready" | "not-ready";
-
-const DEFAULT_SORT_DIR: Record<SortKey, SortDir> = {
-  title: "asc",
-  type: "asc",
-  duration: "desc",
-  priority: "desc",
-  deadline: "asc",
-  category: "asc",
-};
-
-// Mobile sort control; "newest" stands in for the null sortKey (created-desc).
-const SORT_OPTIONS: Array<{ value: SortKey | "newest"; label: string }> = [
-  { value: "newest", label: "Newest" },
-  { value: "title", label: "Title" },
-  { value: "type", label: "Type" },
-  { value: "duration", label: "Duration" },
-  { value: "priority", label: "Priority" },
-  { value: "deadline", label: "Deadline" },
-  { value: "category", label: "Category" },
-];
-
-function SortHeader({
-  k,
-  label,
-  sortKey,
-  sortDir,
-  onSort,
-}: {
-  k: SortKey;
-  label: string;
-  sortKey: SortKey | null;
-  sortDir: SortDir;
-  onSort: (k: SortKey) => void;
-}) {
-  const active = sortKey === k;
-  const className = `${headerCell} ${headerCellSortable} ${active ? headerCellActive : ""}`;
-  return (
-    <button type="button" className={className} onClick={() => onSort(k)}>
-      <span>{label}</span>
-      <span
-        className={`${headerCellIcon} ${active ? "" : headerCellIconIdle}`}
-        aria-hidden
-      >
-        {!active ? (
-          <ChevronsUpDown size={11} strokeWidth={2.5} />
-        ) : sortDir === "asc" ? (
-          <ChevronUp size={11} strokeWidth={2.5} />
-        ) : (
-          <ChevronDown size={11} strokeWidth={2.5} />
-        )}
-      </span>
-    </button>
-  );
-}
 
 export default function LibraryPage() {
   const router = useRouter();
@@ -207,7 +122,6 @@ export default function LibraryPage() {
   const [scopeSheetOpen, setScopeSheetOpen] = useState(false);
 
   const [selection, setSelection] = useState<Selection>({ kind: "all" });
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null);
   const [nestNotice, setNestNotice] = useState<string | null>(null);
   const [nestPickerOpen, setNestPickerOpen] = useState(false);
@@ -226,12 +140,16 @@ export default function LibraryPage() {
   const [railCollapsed, setRailCollapsed, railTransitionsReady] =
     usePersistedFlag(RAIL_COLLAPSE_KEY, { suppressFirstTransition: true });
 
+  const selectSortKey = (key: SortKey) => {
+    setSortKey(key);
+    setSortDir(DEFAULT_SORT_DIR[key]);
+  };
+
   const onSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
-      setSortKey(key);
-      setSortDir(DEFAULT_SORT_DIR[key]);
+      selectSortKey(key);
     }
   };
 
@@ -256,120 +174,54 @@ export default function LibraryPage() {
     [categories, rootItems],
   );
 
-  const smartViewCounts = useMemo(() => {
-    const counts: Record<SmartView, number> = {
-      today: 0,
-      "this-week": 0,
-      inbox: 0,
-      overdue: 0,
-      "all-goals": 0,
-      "all-plans": 0,
-      "done-7d": 0,
-    };
-    for (const item of rootItems) {
-      for (const v of SMART_VIEWS) {
-        if (isInSmartView(item, v.key, now)) counts[v.key]++;
-      }
-    }
-    return counts;
-  }, [rootItems, now]);
+  const smartViewCounts = useMemo(
+    () => countSmartViews(rootItems, now),
+    [rootItems, now],
+  );
 
-  const filteredItems = useMemo(() => {
-    let result = rootItems;
+  const filteredItems = useMemo(
+    () =>
+      filterAndSortItems(
+        rootItems,
+        {
+          selection,
+          search,
+          typeFilter,
+          readiness,
+          showCompleted,
+          showDrafts,
+          sortKey,
+          sortDir,
+        },
+        categories,
+        categoryIndex,
+        now,
+      ),
+    [
+      rootItems,
+      selection,
+      categories,
+      categoryIndex,
+      search,
+      typeFilter,
+      readiness,
+      showCompleted,
+      showDrafts,
+      sortKey,
+      sortDir,
+      now,
+    ],
+  );
 
-    if (selection.kind === "view") {
-      result = result.filter((i) => isInSmartView(i, selection.view, now));
-    } else if (selection.kind === "category") {
-      const descendantIds = new Set(
-        getCategoryAndDescendants(selection.id, categories),
-      );
-      result = result.filter(
-        (i) => i.categoryId && descendantIds.has(i.categoryId),
-      );
-    }
-
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      result = result.filter((i) => i.title.toLowerCase().includes(q));
-    }
-
-    if (!showCompleted) {
-      result = result.filter((i) => !plannerCompletedEnd(i));
-    }
-
-    if (!showDrafts) {
-      result = result.filter((i) => i.isTriaged);
-    }
-
-    if (typeFilter !== "all") {
-      result = result.filter((i) => i.plannerType === typeFilter);
-    }
-
-    if (readiness !== "all") {
-      const wantReady = readiness === "ready";
-      result = result.filter((i) => !!i.isReady === wantReady);
-    }
-
-    const sorted = [...result].sort((a, b) => {
-      if (sortKey === null) {
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      }
-      let cmp = 0;
-      switch (sortKey) {
-        case "title":
-          cmp = a.title.localeCompare(b.title);
-          break;
-        case "type":
-          cmp = a.plannerType.localeCompare(b.plannerType);
-          break;
-        case "duration":
-          cmp = a.duration - b.duration;
-          break;
-        case "priority":
-          cmp = a.priority - b.priority;
-          break;
-        case "deadline":
-          if (!a.deadline && !b.deadline) cmp = 0;
-          else if (!a.deadline) return 1;
-          else if (!b.deadline) return -1;
-          else
-            cmp =
-              new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
-          break;
-        case "category": {
-          const ca = a.categoryId
-            ? (categoryIndex.get(a.categoryId)?.name ?? "")
-            : "";
-          const cb = b.categoryId
-            ? (categoryIndex.get(b.categoryId)?.name ?? "")
-            : "";
-          if (!ca && !cb) cmp = 0;
-          else if (!ca) return 1;
-          else if (!cb) return -1;
-          else cmp = ca.localeCompare(cb);
-          break;
-        }
-      }
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-
-    return sorted;
-  }, [
-    rootItems,
-    selection,
-    categories,
-    categoryIndex,
-    search,
-    typeFilter,
-    readiness,
-    showCompleted,
-    showDrafts,
-    sortKey,
-    sortDir,
-    now,
-  ]);
+  const {
+    selectedIds,
+    setSelectedIds,
+    selectedTargets,
+    toggleSelect,
+    toggleSelectAll,
+    allVisibleSelected,
+    someVisibleSelected,
+  } = useLibrarySelection(rootItems, filteredItems);
 
   const draftCount = useMemo(
     () => rootItems.filter((i) => !i.isTriaged).length,
@@ -381,21 +233,27 @@ export default function LibraryPage() {
     [rootItems, selectedIds],
   );
 
+  const plannerById = useMemo(
+    () => new Map(planner.map((p) => [p.id, p])),
+    [planner],
+  );
+
+  const titleOf = (id: string) => plannerById.get(id)?.title;
+
   const selectedRoots = useMemo(
     () => planner.filter((p) => selectedIds.has(p.id)),
     [planner, selectedIds],
   );
 
-  const sharedColor = useMemo(() => {
-    const first = selectedRoots[0]?.color ?? "";
-    return first && selectedRoots.every((p) => p.color === first) ? first : "";
-  }, [selectedRoots]);
+  const sharedColor = useMemo(
+    () => commonValue(selectedRoots, (p) => p.color ?? "") || "",
+    [selectedRoots],
+  );
 
-  const sharedPriority = useMemo(() => {
-    if (selectedRoots.length === 0) return null;
-    const first = selectedRoots[0].priority;
-    return selectedRoots.every((p) => p.priority === first) ? first : null;
-  }, [selectedRoots]);
+  const sharedPriority = useMemo(
+    () => commonValue(selectedRoots, (p) => p.priority),
+    [selectedRoots],
+  );
 
   useEffect(() => {
     if (!nestNotice) return;
@@ -406,46 +264,6 @@ export default function LibraryPage() {
   const toggleExpand = (id: string) => {
     setExpanded((prev) => toggleSetMember(prev, id));
   };
-
-  // Selected rows that get deleted elsewhere (another tab, the AI assistant)
-  // must not linger as ghost targets for bulk actions.
-  useEffect(() => {
-    setSelectedIds((prev) => {
-      if (prev.size === 0) return prev;
-      const rootIdSet = new Set(
-        planner.filter((p) => !p.parentId).map((p) => p.id),
-      );
-      const next = new Set([...prev].filter((id) => rootIdSet.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [planner]);
-
-  useEffect(() => {
-    if (selectedIds.size === 0) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      setSelectedIds(new Set());
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedIds.size]);
-
-  const toggleSelect = useCallback((id: string) => {
-    setSelectedIds((prev) => toggleSetMember(prev, id));
-  }, []);
-
-  const allVisibleSelected =
-    filteredItems.length > 0 &&
-    filteredItems.every((i) => selectedIds.has(i.id));
-  const someVisibleSelected = filteredItems.some((i) => selectedIds.has(i.id));
-
-  const toggleSelectAll = () => {
-    setSelectedIds(
-      allVisibleSelected ? new Set() : new Set(filteredItems.map((i) => i.id)),
-    );
-  };
-
-  const selectedTargets = useMemo(() => [...selectedIds], [selectedIds]);
 
   const handleAssignCategory = (categoryId: string | null) => {
     const categoryHasLocation = categoryId
@@ -477,29 +295,13 @@ export default function LibraryPage() {
     );
   };
 
-  // Aggregated loss preview for the bulk nest confirm — the per-item version
-  // (NestIntoGoalCard) enumerates everything, but across N items that reads
-  // as a wall of text, so this collapses to counts.
-  const nestManifest = useMemo(() => {
-    if (!nestPickerOpen) return null;
-    let queueLeavers = 0;
-    const queueTitles = new Set<string>();
-    let inboundLosers = 0;
-    for (const id of selectedTargets) {
-      const manifest = buildDemoteLossManifest(
-        planner,
-        queues,
-        dependencies,
-        id,
-      );
-      if (manifest.queueTitle) {
-        queueLeavers += 1;
-        queueTitles.add(manifest.queueTitle);
-      }
-      if (manifest.inboundHostTitles.length > 0) inboundLosers += 1;
-    }
-    return { queueLeavers, queueTitles: [...queueTitles], inboundLosers };
-  }, [nestPickerOpen, selectedTargets, planner, queues, dependencies]);
+  const nestManifest = useMemo(
+    () =>
+      nestPickerOpen
+        ? buildNestManifest(selectedTargets, planner, queues, dependencies)
+        : null,
+    [nestPickerOpen, selectedTargets, planner, queues, dependencies],
+  );
 
   const closeNestPicker = () => {
     setNestPickerOpen(false);
@@ -513,33 +315,22 @@ export default function LibraryPage() {
   };
 
   const handleNestUnder = (targetRootId: string) => {
-    let next = planner;
-    const failures: string[] = [];
-    for (const id of selectedTargets) {
-      if (id === targetRootId) continue;
-      const result = demoteRootIntoGoal(
-        next,
-        id,
-        targetRootId,
-        queues,
-        dependencies,
-      );
-      if (Array.isArray(result)) {
-        next = result;
-      } else {
-        const title = planner.find((p) => p.id === id)?.title || "Untitled";
-        failures.push(`"${title}" — ${result.error}`);
-      }
-    }
+    const { next, failures } = nestRootsUnder(
+      planner,
+      selectedTargets,
+      targetRootId,
+      queues,
+      dependencies,
+      titleOf,
+    );
     if (next !== planner)
       updatePlannerArray(
         next,
         historyMessages.item.demote(
           selectedTargets.length === 1
-            ? (planner.find((p) => p.id === selectedTargets[0])?.title ??
-                "item")
+            ? (titleOf(selectedTargets[0]) ?? "item")
             : `${selectedTargets.length} items`,
-          planner.find((p) => p.id === targetRootId)?.title ?? "goal",
+          titleOf(targetRootId) ?? "goal",
         ),
       );
     setSelectedIds(new Set());
@@ -551,9 +342,7 @@ export default function LibraryPage() {
     updatePlannerArray(
       (prev) => deleteSubtrees(prev, deleteTargetIds),
       deleteTargetIds.length === 1
-        ? historyMessages.item.delete(
-            planner.find((p) => p.id === deleteTargetIds[0])?.title,
-          )
+        ? historyMessages.item.delete(titleOf(deleteTargetIds[0]))
         : historyMessages.item.deleteMany(deleteTargetIds.length),
     );
     setSelectedIds((prev) => {
@@ -566,7 +355,7 @@ export default function LibraryPage() {
 
   const deleteTargetTitle =
     deleteTargetIds?.length === 1
-      ? planner.find((p) => p.id === deleteTargetIds[0])?.title
+      ? titleOf(deleteTargetIds[0])
       : undefined;
 
   const goalProgressByItemId = useMemo(() => {
@@ -590,13 +379,7 @@ export default function LibraryPage() {
 
   const breadcrumbPath = useMemo((): Category[] => {
     if (selection.kind !== "category") return [];
-    const trail: Category[] = [];
-    let cur: Category | undefined = categoryIndex.get(selection.id);
-    while (cur) {
-      trail.unshift(cur);
-      cur = cur.parentId ? categoryIndex.get(cur.parentId) : undefined;
-    }
-    return trail;
+    return categoryTrail(selection.id, categoryIndex);
   }, [selection, categoryIndex]);
 
   const selectionLabel = (() => {
@@ -643,90 +426,18 @@ export default function LibraryPage() {
 
       <div className={mainGrid}>
         {!isMobile && (
-          <aside className={rail}>
-            <div className={railHeader}>
-              <button
-                type="button"
-                className={railToggle}
-                onClick={() => setRailCollapsed((c) => !c)}
-                title={railCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-label={
-                  railCollapsed ? "Expand sidebar" : "Collapse sidebar"
-                }
-                aria-expanded={!railCollapsed}
-              >
-                <span className={railToggleIcon} aria-hidden>
-                  <ChevronLeft size={16} strokeWidth={2} />
-                </span>
-              </button>
-            </div>
-            <div className={railSection}>
-              <div className={railSectionHead}>Smart views</div>
-              <button
-                className={`${listRow()} ${railRow} ${selection.kind === "all" ? railRowActive : ""}`}
-                onClick={() => setSelection({ kind: "all" })}
-              >
-                <span className={railRowIcon}>
-                  <Layers size={13} strokeWidth={2} />
-                </span>
-                <span className={railRowLabel}>Browse all</span>
-                <span className={railRowCount}>{rootItems.length}</span>
-              </button>
-              {SMART_VIEWS.map((v) => {
-                const Icon = v.icon;
-                const count = smartViewCounts[v.key];
-                const active =
-                  selection.kind === "view" && selection.view === v.key;
-                return (
-                  <button
-                    key={v.key}
-                    className={`${listRow()} ${railRow} ${active ? railRowActive : ""}`}
-                    onClick={() => setSelection({ kind: "view", view: v.key })}
-                  >
-                    <span className={railRowIcon}>
-                      <Icon size={13} strokeWidth={2} />
-                    </span>
-                    <span className={railRowLabel}>{v.label}</span>
-                    <span
-                      className={`${railRowCount} ${
-                        v.alert && count > 0 ? railRowCountAlert : ""
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={railSection}>
-              <div className={railSectionHead}>Categories</div>
-              {categoryTree.length === 0 ? (
-                <div
-                  style={{
-                    padding: space["2"],
-                    fontSize: 12.5,
-                    color: vars.muted,
-                  }}
-                >
-                  <Caption>No categories yet</Caption>
-                </div>
-              ) : (
-                categoryTree.map((node) => (
-                  <CategoryTreeNode
-                    key={node.id}
-                    node={node}
-                    depth={0}
-                    expanded={expanded}
-                    toggleExpand={toggleExpand}
-                    selection={selection}
-                    setSelection={setSelection}
-                    counts={categoryCounts}
-                  />
-                ))
-              )}
-            </div>
-          </aside>
+          <LibraryRail
+            collapsed={railCollapsed}
+            onToggleCollapsed={() => setRailCollapsed((c) => !c)}
+            selection={selection}
+            onSelect={setSelection}
+            rootItemCount={rootItems.length}
+            smartViewCounts={smartViewCounts}
+            categoryTree={categoryTree}
+            categoryCounts={categoryCounts}
+            expanded={expanded}
+            toggleExpand={toggleExpand}
+          />
         )}
 
         <section className={mainCard}>
@@ -857,8 +568,7 @@ export default function LibraryPage() {
                       if (v === "newest") {
                         setSortKey(null);
                       } else {
-                        setSortKey(v);
-                        setSortDir(DEFAULT_SORT_DIR[v]);
+                        selectSortKey(v);
                       }
                     }}
                     ariaLabel="Sort by"

@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Check, ChevronRight, MoreHorizontal, Trash2 } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
-import { Caption, CategoryDot, TypeBadge, vars } from "@/components/ui";
+import { CategoryDot, TypeBadge, vars } from "@/components/ui";
 import { iconBtn, popover as popoverRecipe } from "@/lib/theme";
 import { isItemOverdue } from "@circadium/shared/domain/plannerStatus";
-import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
-import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
 import { plannerTypeBadgeTone } from "@/utils/badgeTone";
 import type { Planner, Category } from "@/types/prisma";
 import {
@@ -19,7 +17,6 @@ import {
   cellOverdue,
   cellLocation,
   cellProgress,
-  cellProgressPct,
   rowActions,
   rowMenuBtn,
   rowMenu,
@@ -40,6 +37,12 @@ import {
   cardSide,
   cardMenuBtn,
 } from "./ItemRow.css";
+import { StatusCell } from "./_components/StatusCell";
+import {
+  itemDeadlineLabel,
+  itemDurationLabel,
+  itemStatusLabel,
+} from "./_utils/itemLabels";
 
 export function ItemRow({
   item,
@@ -67,17 +70,7 @@ export function ItemRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const isOverdue = isItemOverdue(item, now);
 
-  const showProgressInstead =
-    goalProgress != null && goalProgress > 0 && goalProgress < 1;
-  // Draftness is the untriaged state, not readiness. A triaged item is either
-  // ready to schedule or deliberately held off the calendar ("Not ready").
-  const statusLabel = plannerCompletedEnd(item)
-    ? "Done"
-    : !item.isTriaged
-      ? "Draft"
-      : item.isReady
-        ? "Ready"
-        : "Not ready";
+  const statusLabel = itemStatusLabel(item);
 
   const menu = (
     <Popover.Root open={menuOpen} onOpenChange={setMenuOpen}>
@@ -119,21 +112,8 @@ export function ItemRow({
   );
 
   if (mobile) {
-    const durationLabel =
-      remainingDuration != null
-        ? remainingDuration > 0
-          ? formatDurationCompact(remainingDuration)
-          : null
-        : item.duration > 0
-          ? formatDurationCompact(item.duration)
-          : null;
-    const deadlineLabel = item.deadline
-      ? formatShortDate(item.deadline, {
-          withYear: "notCurrent",
-          now,
-          fallback: null,
-        })
-      : null;
+    const durationLabel = itemDurationLabel(item, remainingDuration, true);
+    const deadlineLabel = itemDeadlineLabel(item, true, now);
 
     return (
       <div
@@ -179,13 +159,7 @@ export function ItemRow({
               </span>
             )}
             <span className={cardMetaItem}>
-              {showProgressInstead ? (
-                <Caption className={cellProgressPct}>
-                  {Math.round(goalProgress * 100)}%
-                </Caption>
-              ) : (
-                <Caption>{statusLabel}</Caption>
-              )}
+              <StatusCell goalProgress={goalProgress} label={statusLabel} />
             </span>
           </span>
         </div>
@@ -225,15 +199,11 @@ export function ItemRow({
         </TypeBadge>
       </div>
       <div className={cellMuted}>
-        {remainingDuration != null
-          ? formatDurationCompact(remainingDuration)
-          : formatDurationCompact(item.duration)}
+        {itemDurationLabel(item, remainingDuration, false)}
       </div>
       <div className={cellMuted}>{item.priority}</div>
       <div className={`${cellMuted} ${isOverdue ? cellOverdue : ""}`}>
-        {item.deadline
-          ? formatShortDate(item.deadline, { withYear: "always", fallback: "—" })
-          : "—"}
+        {itemDeadlineLabel(item, false, now)}
       </div>
       <div className={cellLocation}>
         {category ? (
@@ -256,13 +226,7 @@ export function ItemRow({
         )}
       </div>
       <div className={cellProgress}>
-        {showProgressInstead ? (
-          <Caption className={cellProgressPct}>
-            {Math.round(goalProgress * 100)}%
-          </Caption>
-        ) : (
-          <Caption>{statusLabel}</Caption>
-        )}
+        <StatusCell goalProgress={goalProgress} label={statusLabel} />
       </div>
       <div className={rowActions}>
         {menu}
