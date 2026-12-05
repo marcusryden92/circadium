@@ -11,7 +11,7 @@ import {
   useCalendarLookups,
 } from "@/context/CalendarProvider";
 import {
-  usePlanner,
+  useAllPlanner,
   useCalendarEvents,
   useCategories,
   useWeekStartDay,
@@ -95,7 +95,10 @@ const EventPopover: React.FC<EventPopoverProps> = ({
   setShowPopover,
 }) => {
   const router = useRouter();
-  const planner = usePlanner();
+  // Tiles exist only for rows the engine emitted, which includes the
+  // completed history of archived goals, so the row behind a tile is looked
+  // up among every row.
+  const planner = useAllPlanner();
   const calendar = useCalendarEvents();
   const categories = useCategories();
   const weekStartDay = useWeekStartDay();
@@ -112,17 +115,21 @@ const EventPopover: React.FC<EventPopoverProps> = ({
 
   const applyColor = (color: string) => {
     const tree = getCompleteTaskTreeIds(planner, plannerId);
-    const newPlanner = planner.map((item) =>
-      tree.includes(item.id) ? { ...item, color } : item,
-    );
     const newCalendar = calendar.map((item) =>
       tree.includes(plannerIdFromEventId(item.id))
         ? { ...item, backgroundColor: color }
         : item,
     );
-    updateAll(newPlanner, newCalendar, undefined, undefined, undefined, undefined, {
-      label: historyMessages.item.field("color", plannerItem?.title),
-    });
+    updateAll(
+      (prev) =>
+        prev.map((item) => (tree.includes(item.id) ? { ...item, color } : item)),
+      newCalendar,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { label: historyMessages.item.field("color", plannerItem?.title) },
+    );
   };
 
   const plannerItem = useMemo(

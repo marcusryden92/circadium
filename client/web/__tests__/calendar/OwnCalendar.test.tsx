@@ -213,6 +213,7 @@ jest.mock("../../context/CalendarProvider", () => ({
 }));
 jest.mock("../../hooks/useCalendarData", () => ({
   usePlanner: () => mockContext.planner,
+  useAllPlanner: () => mockContext.planner,
   useTemplate: () => mockContext.template,
   useCategories: () => mockContext.categories,
   useCalendarEvents: () => mockContext.calendar,

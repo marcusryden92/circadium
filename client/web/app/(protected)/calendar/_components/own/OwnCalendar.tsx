@@ -26,7 +26,7 @@ import {
   useTravelEvents,
   useExternalSources,
   useExternalEvents,
-  usePlanner,
+  useAllPlanner,
   useLocations,
 } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -182,7 +182,9 @@ function OwnCalendar({
   const travelEvents = useTravelEvents();
   const externalSources = useExternalSources();
   const externalEvents = useExternalEvents();
-  const planner = usePlanner();
+  // Edit routing resolves a tile to its row; a goal archived as completed
+  // still renders its completed tiles, so every row must be findable.
+  const planner = useAllPlanner();
   const locations = useLocations();
   const { updatePlannerArray } = useCalendarActions();
   const isMobile = useIsMobile();

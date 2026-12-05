@@ -1,7 +1,7 @@
 import React, { ReactNode, useLayoutEffect, useMemo } from "react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { Lock, Pin } from "lucide-react";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
 import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
@@ -63,7 +63,10 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   setEventRect,
   children,
 }: EventWrapperProps) => {
-  const planner = usePlanner();
+  // Tiles exist only for rows the engine emitted, which includes the
+  // completed history of archived goals, so the row behind a tile is looked
+  // up among every row.
+  const planner = useAllPlanner();
   const isMobile = useIsMobile();
 
   // Constraints inherit down the tree, so the lock reflects the whole chain.

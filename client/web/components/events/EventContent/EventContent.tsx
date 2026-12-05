@@ -4,7 +4,7 @@ import { Check, ArrowRight, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { usePlanner, useCalendarEvents } from "@/hooks/useCalendarData";
+import { useAllPlanner, useCalendarEvents } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { ConfirmModal } from "@/components/ui";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
@@ -56,7 +56,10 @@ interface EventContentProps {
 }
 
 const EventContent: React.FC<EventContentProps> = ({ event }) => {
-  const planner = usePlanner();
+  // Tiles exist only for rows the engine emitted, which includes the
+  // completed history of archived goals, so the row behind a tile is looked
+  // up among every row.
+  const planner = useAllPlanner();
   const calendar = useCalendarEvents();
   const { updateAll, updatePlannerArray } = useCalendarActions();
   const dispatch = useDispatch<AppDispatch>();
@@ -265,7 +268,6 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
         setOptimisticCompleted(
           typeof value === "function" ? value(isCompleted) : value,
         ),
-      planner,
       calendar,
       updateAll,
     );

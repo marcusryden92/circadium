@@ -1,4 +1,4 @@
-import { SimpleEvent, Planner, PlannerType } from "@/types/prisma";
+import { SimpleEvent, PlannerType } from "@/types/prisma";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
@@ -103,7 +103,6 @@ export const handleClickCompleteTask = (
   event: TileEvent,
   isCompleted: boolean,
   setIsCompleted: React.Dispatch<React.SetStateAction<boolean>>,
-  planner: Planner[],
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {
@@ -203,19 +202,17 @@ export const handleClickCompleteTask = (
   } else {
     setIsCompleted(true);
     setTimeout(() => {
-      const result = getPlannerAndCalendarForCompletedTask(
-        planner,
-        calendar,
-        event,
+      const result = getPlannerAndCalendarForCompletedTask([], calendar, event);
+      if (!result) return;
+      // The completion is applied to the store's own array, never to a
+      // component's read of it, so rows hidden from that read are kept.
+      updateAll(
+        (prev) =>
+          getPlannerAndCalendarForCompletedTask(prev, [], event)
+            ?.manuallyUpdatedTaskArray ?? prev,
+        result.manuallyUpdatedCalendar,
+        ...restOptions(historyMessages.item.complete(event.title)),
       );
-      if (result) {
-        const { manuallyUpdatedTaskArray, manuallyUpdatedCalendar } = result;
-        updateAll(
-          (prev) => manuallyUpdatedTaskArray || prev,
-          manuallyUpdatedCalendar,
-          ...restOptions(historyMessages.item.complete(event.title)),
-        );
-      }
     }, 500);
   }
 };
