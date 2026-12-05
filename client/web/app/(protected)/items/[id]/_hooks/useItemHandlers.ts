@@ -1,9 +1,5 @@
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-  deleteGoal,
-  getGoalTree,
-} from "@circadium/shared/domain/goalPageHandlers";
+import { getGoalTree } from "@circadium/shared/domain/goalPageHandlers";
 import { toggleGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
 import {
   assignCategoryToSubtrees,
@@ -30,8 +26,6 @@ export function useItemHandlers(
   categoryHasLocation: boolean = false,
   categories: Category[] = [],
 ) {
-  const router = useRouter();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showResetLocationsConfirm, setShowResetLocationsConfirm] =
     useState(false);
   const [locationOverrideEnabled, setLocationOverrideEnabled] = useState(
@@ -49,12 +43,6 @@ export function useItemHandlers(
     },
     [item, updatePlannerArray],
   );
-
-  const handleDelete = useCallback(() => {
-    if (!item) return;
-    deleteGoal({ updateAll, taskId: item.id, title: item.title });
-    router.push("/items");
-  }, [item, updateAll, router]);
 
   const handleToggleReady = useCallback(() => {
     if (!item) return;
@@ -170,11 +158,8 @@ export function useItemHandlers(
   }, [item, planner, updatePlannerArray]);
 
   return {
-    showDeleteConfirm,
-    setShowDeleteConfirm,
     locationOverrideEnabled,
     handleSaveTitle,
-    handleDelete,
     handleToggleReady,
     handleUpdateField,
     handleColorChange,

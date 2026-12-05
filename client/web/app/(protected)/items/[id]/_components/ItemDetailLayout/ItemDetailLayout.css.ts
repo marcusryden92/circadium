@@ -223,3 +223,19 @@ export const deleteDock = style({
     [media.mobile]: { marginBottom: `-${space["6"]}px` },
   },
 });
+
+// A non-active item: its overview stays readable but takes no input until it
+// is restored.
+export const readOnlyNote = style([
+  caption,
+  {
+    color: vars.muted,
+    marginTop: space["3.5"],
+  },
+]);
+
+export const readOnlyBody = style({
+  marginTop: space["3.5"],
+  opacity: 0.72,
+  userSelect: "text",
+});

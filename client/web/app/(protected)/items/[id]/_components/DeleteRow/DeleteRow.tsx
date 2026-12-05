@@ -8,14 +8,14 @@ import { useItem } from "../ItemContext";
 // Border, background, and stickiness live on the host's dock element — this
 // is just the button row.
 export function DeleteRow() {
-  const { requestDelete } = useItem();
+  const { deleteItem } = useItem();
 
   return (
     <div style={{ display: "flex", justifyContent: "flex-start" }}>
       <Button
         variant="ghost"
         size="sm"
-        onClick={requestDelete}
+        onClick={deleteItem}
         aria-label="Delete item"
         style={{ marginLeft: `-${space["3.5"]}`, minHeight: 37 }}
       >

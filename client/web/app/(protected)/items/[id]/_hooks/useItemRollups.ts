@@ -1,12 +1,8 @@
 import { useMemo } from "react";
-import { useSelector } from "react-redux";
-import type { RootState } from "@circadium/shared/state/store";
 import {
   getEffectiveCategory,
   getSubtasksById,
-  getTaskTreeIds,
 } from "@circadium/shared/domain/goalPageHandlers";
-import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
   getGoalLeafCounts,
@@ -16,8 +12,7 @@ import {
 import type { Category, Planner } from "@/types/prisma";
 
 // Everything the item detail derives from the item and its subtree: direct
-// subtasks, duration and leaf-count progress, the effective category, and the
-// recurring-history count the delete confirm warns about.
+// subtasks, duration and leaf-count progress, and the effective category.
 export function useItemRollups(
   item: Planner | undefined,
   planner: Planner[],
@@ -65,18 +60,6 @@ export function useItemRollups(
     [item, planner],
   );
 
-  // Recurring completion history lives in the occurrence log (keyed on the
-  // item's tree), and deleting the item cascade-removes it. Surface the count
-  // so the delete confirm can warn that history goes with it.
-  const completionRows = useSelector(
-    (state: RootState) => state.occurrenceCompletions.rows,
-  );
-  const loggedHistoryCount = useMemo(() => {
-    if (!item || !plannerHasFlexibleRecurrence(item)) return 0;
-    const treeIds = new Set(getTaskTreeIds(planner, item.id));
-    return completionRows.filter((r) => treeIds.has(r.plannerId)).length;
-  }, [item, planner, completionRows]);
-
   return {
     subtasks,
     totalDuration,
@@ -85,6 +68,5 @@ export function useItemRollups(
     category,
     completedSubtasks,
     totalSubtasks,
-    loggedHistoryCount,
   };
 }

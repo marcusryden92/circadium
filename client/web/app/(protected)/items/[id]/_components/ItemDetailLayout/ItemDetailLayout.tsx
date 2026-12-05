@@ -18,19 +18,29 @@ import {
 } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useCategories,
   useDependencies,
   useIsCalendarLoaded,
 } from "@/hooks/useCalendarData";
 import { DraggableContextProvider } from "@/components/draggable/DraggableContext";
+import { getRootItem } from "@circadium/shared/domain/goalPageHandlers";
+import {
+  isActive,
+  lifecycleStateOf,
+} from "@circadium/shared/domain/plannerLifecycle";
 import { DependencyGatePopover } from "./DependencyGatePopover";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
 import { useItemRollups } from "../../_hooks/useItemRollups";
 import { useReadinessGate } from "../../_hooks/useReadinessGate";
+import { useLifecycleActions } from "../../_hooks/useLifecycleActions";
+import { itemViewRows } from "../../_utils/itemLifecycle";
 import type { PlannerType } from "@/types/prisma";
 
 import { ItemProvider } from "../ItemContext";
 import { ItemTabs } from "../ItemTabs";
+import { LifecycleControls } from "../LifecycleControls";
+import ItemOverviewPage from "../ItemDetailPage";
 import { ConfirmModal } from "@/components/ui";
 import {
   page,
@@ -50,9 +60,10 @@ import {
   readyHint,
   tabBodyWrap,
   deleteDock,
+  readOnlyNote,
+  readOnlyBody,
 } from "./ItemDetailLayout.css";
 import { DeleteRow } from "../DeleteRow";
-import { pluralize } from "@/utils/pluralize";
 
 export default function ItemDetailLayout({
   children,
@@ -66,7 +77,10 @@ export default function ItemDetailLayout({
   // Categories come from the provider (Redux) like every other surface — a
   // page-local fetch showed stale data after edits elsewhere and blocked
   // first paint on its own round-trip.
-  const planner = usePlanner();
+  const activeRows = usePlanner();
+  // A paused, parked, archived or trashed item still opens: it is looked up
+  // among every row.
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const dependencies = useDependencies();
   const isCalendarLoaded = useIsCalendarLoaded();
@@ -91,8 +105,22 @@ export default function ItemDetailLayout({
   }, [previousPathname]);
 
   const item = useMemo(
-    () => planner.find((p) => p.id === itemId),
-    [planner, itemId],
+    () => allPlanner.find((p) => p.id === itemId),
+    [allPlanner, itemId],
+  );
+  const root = useMemo(
+    () => (item ? (getRootItem(allPlanner, item.id) ?? item) : undefined),
+    [allPlanner, item],
+  );
+  // A non-active item's page is read-only: its rows are hidden from the
+  // subtask list, the calendar and every picker, so an edit made here would
+  // land on rows nothing else shows. Restore (or Resume) makes it editable.
+  const live = !!item && isActive(item);
+  // An active item reads the active rows like every other surface; a
+  // non-active one adds the rows of its own tree that share its state.
+  const planner = useMemo(
+    () => (item && !live ? itemViewRows(allPlanner, item) : activeRows),
+    [item, live, allPlanner, activeRows],
   );
 
   const {
@@ -103,7 +131,6 @@ export default function ItemDetailLayout({
     category,
     completedSubtasks,
     totalSubtasks,
-    loggedHistoryCount,
   } = useItemRollups(item, planner, categories, queueCategoryByRootId);
   const categoryHasLocation = !!category?.locationId;
 
@@ -115,10 +142,9 @@ export default function ItemDetailLayout({
     categoryHasLocation,
     categories,
   );
+  const lifecycle = useLifecycleActions(item, root);
 
   const {
-    showDeleteConfirm,
-    setShowDeleteConfirm,
     locationOverrideEnabled,
     handleSaveTitle,
     handleToggleReady,
@@ -132,12 +158,6 @@ export default function ItemDetailLayout({
     setShowResetLocationsConfirm,
     confirmResetSubgoalLocations,
   } = handlers;
-
-  const handleDelete = () => {
-    if (!item) return;
-    handlers.handleDelete();
-    router.push("/library");
-  };
 
   const {
     showReadyToggle,
@@ -216,6 +236,12 @@ export default function ItemDetailLayout({
   };
 
   const isGoal = item.plannerType === "goal";
+  const rootRow = root ?? item;
+  const readOnlyHint =
+    lifecycleStateOf(rootRow) === "PAUSED" &&
+    lifecycleStateOf(item) !== "TRASHED"
+      ? "Resume it to make changes."
+      : "Restore it to make changes.";
 
   return (
     <DraggableContextProvider>
@@ -242,7 +268,7 @@ export default function ItemDetailLayout({
           toggleLocationOverride: handleToggleLocationOverride,
           changeDate: handleDateChange,
           toggleReady: handleToggleReady,
-          requestDelete: () => setShowDeleteConfirm(true),
+          deleteItem: lifecycle.remove,
           requestResetSubgoalLocations: () =>
             setShowResetLocationsConfirm(true),
         }}
@@ -263,7 +289,9 @@ export default function ItemDetailLayout({
 
               <div className={titleBlock}>
                 <div className={editableTitleWrap}>
-                  {editingTitle ? (
+                  {!live ? (
+                    <h1 className={titleStyle}>{item.title}</h1>
+                  ) : editingTitle ? (
                     <Input
                       autoFocus
                       variant="titleInline"
@@ -295,7 +323,13 @@ export default function ItemDetailLayout({
                 </div>
 
                 <div className={headActions}>
-                  {showReadyToggle && (
+                  <LifecycleControls
+                    item={item}
+                    root={rootRow}
+                    allPlanner={allPlanner}
+                    actions={lifecycle}
+                  />
+                  {live && showReadyToggle && (
                     <div className={readyCluster}>
                       <Button
                         variant={item.isReady ? "solid" : "glass"}
@@ -345,48 +379,28 @@ export default function ItemDetailLayout({
                 </div>
               </div>
 
-              <ItemTabs
-                itemId={item.id}
-                subtaskCount={totalSubtasks}
-                subtasksEnabled={isGoal}
-              />
-
-              <div className={tabBodyWrap}>{children}</div>
-              <div className={deleteDock}>
-                <DeleteRow />
-              </div>
+              {live ? (
+                <>
+                  <ItemTabs
+                    itemId={item.id}
+                    subtaskCount={totalSubtasks}
+                    subtasksEnabled={isGoal}
+                  />
+                  <div className={tabBodyWrap}>{children}</div>
+                  <div className={deleteDock}>
+                    <DeleteRow />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className={readOnlyNote}>{readOnlyHint}</p>
+                  <div className={readOnlyBody} inert>
+                    <ItemOverviewPage />
+                  </div>
+                </>
+              )}
             </div>
           </div>
-
-          <ConfirmModal
-            open={showDeleteConfirm}
-            title="Delete item"
-            body={
-              <>
-                Are you sure you want to delete <strong>{item.title}</strong>?
-                {isGoal && totalSubtasks > 0 && (
-                  <>
-                    {" "}
-                    This will also delete {totalSubtasks}{" "}
-                    {pluralize(totalSubtasks, "subtask")}.
-                  </>
-                )}
-                {loggedHistoryCount > 0 && (
-                  <>
-                    {" "}
-                    Its {loggedHistoryCount} completed{" "}
-                    {pluralize(loggedHistoryCount, "instance")} of history will
-                    be erased too.
-                  </>
-                )}
-              </>
-            }
-            confirmLabel="Delete"
-            cancelLabel="Cancel"
-            tone="danger"
-            onCancel={() => setShowDeleteConfirm(false)}
-            onConfirm={handleDelete}
-          />
 
           <ConfirmModal
             open={showResetLocationsConfirm}
