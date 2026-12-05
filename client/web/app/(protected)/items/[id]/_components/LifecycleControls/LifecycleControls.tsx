@@ -106,6 +106,14 @@ export function LifecycleControls({
             Open it
           </Link>
         )}
+        {view.stepOf && (
+          <Link
+            href={`/items/${view.stepOf.id}/subtasks`}
+            className={parentLink}
+          >
+            Step of “{view.stepOf.title || "Untitled"}”
+          </Link>
+        )}
       </div>
 
       {isRoot && view.state === "PAUSED" && (

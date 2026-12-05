@@ -104,6 +104,19 @@ describe("lifecycleView", () => {
     expect(view.detail).toBe("Deleted for good on 2026-07-31");
     expect(view.blockedBy).toBeNull();
     expect(view.restoreTargetId).toBe("T");
+    expect(view.stepOf).toBeNull();
+  });
+
+  it("names the goal a step in Trash on its own came from, and opens it read-only with Restore", () => {
+    const all = trashItem(sample(), "S1", T1);
+    const step = byId(all, "S1");
+    const view = lifecycleView(all, step, fmt)!;
+    expect(view.label).toBe("Trash");
+    expect(view.stepOf?.id).toBe("G");
+    expect(view.restoreTargetId).toBe("S1");
+    expect(view.restoreLabel).toBe("Restore");
+    expect(view.blockedBy).toBeNull();
+    expect(ids(itemViewRows(all, step))).toEqual(["G", "S1", "S2", "T"]);
   });
 
   it("says why a trashed step cannot come back while its parent is in Trash", () => {
@@ -111,6 +124,7 @@ describe("lifecycleView", () => {
     const all = trashItem(stepFirst, "G", T2);
     const view = lifecycleView(all, byId(all, "S1"), fmt)!;
     expect(view.blockedBy?.id).toBe("G");
+    expect(view.stepOf).toBeNull();
     expect(view.detail).toBe("Its parent “G” is in Trash too. Restore that first.");
   });
 });

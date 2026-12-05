@@ -53,6 +53,9 @@ export type LifecycleView = {
   // Set when Restore cannot act: the trashed parent that has to come back
   // first.
   blockedBy: Planner | null;
+  // For a step in Trash on its own: the item it was a step of, whose
+  // subtasks it rejoins on Restore. The Trash view links a single step here.
+  stepOf: Planner | null;
 };
 
 const STATE_LABELS: Record<LifecycleView["state"], string> = {
@@ -92,6 +95,7 @@ export function lifecycleView(
       restoreTargetId: item.id,
       restoreLabel: "Restore",
       blockedBy,
+      stepOf: !isRoot && !blockedBy ? root : null,
     };
   }
 
@@ -111,6 +115,7 @@ export function lifecycleView(
     restoreTargetId: root.id,
     restoreLabel: state === "PAUSED" ? "Resume" : "Restore",
     blockedBy: null,
+    stepOf: null,
   };
 }
 
