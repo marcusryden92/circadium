@@ -90,6 +90,7 @@ import {
 import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
 import {
   hiddenPlannerIds,
+  restoreHiddenQueueSlots,
   withoutHiddenHabitItems,
   withoutHiddenPrecedence,
 } from "@circadium/shared/draft/hiddenScope";
@@ -1078,6 +1079,10 @@ export function AIDraftModal({
     let nextQueues: typeof queues | undefined;
     let nextDependencies: typeof dependencies | undefined;
     if (hasPrecedenceChanges) {
+      const plannerWithHidden = withHiddenRows(
+        allPlanner,
+        plannerForSync ?? planner,
+      );
       const applied = applyDraftPrecedence({
         currentQueues: queues,
         currentDependencies: dependencies,
@@ -1086,12 +1091,19 @@ export function AIDraftModal({
         nodeIdMap,
         // Every row, so its loop defense sees order running through hidden
         // items; the assistant cannot reference a hidden item to add one.
-        nextPlanner: withHiddenRows(allPlanner, plannerForSync ?? planner),
+        nextPlanner: plannerWithHidden,
         validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
         userId,
         now,
       });
-      nextQueues = applied.queues;
+      nextQueues = restoreHiddenQueueSlots(
+        queues,
+        applied.queues,
+        applied.dependencies,
+        plannerWithHidden,
+        hiddenIds,
+        now,
+      );
       nextDependencies = applied.dependencies;
       // Assistant-created dependencies exist only now (with permanent ids),
       // so the forest apply's readiness clamp could not see them — re-run it
@@ -1209,6 +1221,7 @@ export function AIDraftModal({
     isLoaded,
     planner,
     allPlanner,
+    hiddenIds,
     template,
     categories,
     locations,

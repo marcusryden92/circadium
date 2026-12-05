@@ -16,8 +16,10 @@ import { applyDraftPrecedence } from "@circadium/shared/draft/applyDraftPreceden
 import { precedenceToDraft } from "@circadium/shared/draft/draftPrecedence";
 import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
 import { buildHabitChangeSet } from "@circadium/shared/draft/applyDraftHabits";
+import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 import {
   hiddenPlannerIds,
+  restoreHiddenQueueSlots,
   withoutHiddenHabitItems,
   withoutHiddenPrecedence,
 } from "@circadium/shared/draft/hiddenScope";
@@ -105,6 +107,7 @@ function dependency(
 const all: Planner[] = [
   row("A"),
   row("B"),
+  row("C"),
   row("G", { plannerType: "goal", deadline: "2026-09-01T00:00:00.000Z" }),
   row("g1", { parentId: "G", sortOrder: 1024 }),
   row("gT", {
@@ -153,16 +156,16 @@ describe("the assistant's save keeps hidden items", () => {
     expect(saved.find((p) => p.id === "g1")?.title).toBe("g1 edited");
   });
 
-  it("keeps a hidden queue member and the dependencies of hidden items through a queue edit", () => {
-    const queues = [queue("q1", ["A", "P", "B"])];
-    const dependencies = [dependency("P", "A"), dependency("B", "gT")];
+  it("keeps a hidden queue member in its place and the dependencies of hidden items through a queue edit", () => {
+    const queues = [queue("q1", ["A", "P", "B", "C"])];
+    const dependencies = [dependency("P", "G"), dependency("B", "gT")];
     const visible = withoutHiddenPrecedence(queues, dependencies, hidden);
     const canonical = precedenceToDraft(visible.queues, visible.dependencies);
-    expect(canonical.queues[0].memberPlannerIds).toEqual(["A", "B"]);
+    expect(canonical.queues[0].memberPlannerIds).toEqual(["A", "B", "C"]);
     expect(canonical.dependencies).toEqual([]);
     const working = {
       ...canonical,
-      queues: [{ ...canonical.queues[0], memberPlannerIds: ["B", "A"] }],
+      queues: [{ ...canonical.queues[0], memberPlannerIds: ["A", "C", "B"] }],
     };
     const result = applyDraftPrecedence({
       currentQueues: queues,
@@ -175,8 +178,40 @@ describe("the assistant's save keeps hidden items", () => {
       userId: USER_ID,
       now: NOW,
     });
-    expect(result.queues[0].members.map((m) => m.plannerId)).toContain("P");
     expect(result.dependencies).toBe(dependencies);
+    const order = (qs: Queue[]) =>
+      sortQueueMembers(qs[0].members).map((m) => m.plannerId);
+    expect(order(result.queues)).toEqual(["A", "C", "B", "P"]);
+    const restored = restoreHiddenQueueSlots(
+      queues,
+      result.queues,
+      result.dependencies,
+      all,
+      hidden,
+      NOW,
+    );
+    expect(order(restored)).toEqual(["A", "P", "C", "B"]);
+  });
+
+  it("leaves the hidden member at the end when its old place would close a loop", () => {
+    const before = [queue("q1", ["A", "P", "B", "C"])];
+    const after = [queue("q1", ["A", "C", "B", "P"])];
+    const restored = restoreHiddenQueueSlots(
+      before,
+      after,
+      [dependency("C", "P")],
+      all,
+      hidden,
+      NOW,
+    );
+    expect(restored).toBe(after);
+  });
+
+  it("changes nothing when no queue holds a hidden member", () => {
+    const after = [queue("q1", ["A", "B"])];
+    expect(
+      restoreHiddenQueueSlots(after, after, [], all, hidden, NOW),
+    ).toBe(after);
   });
 
   it("would drop them if the canonical state still listed them", () => {

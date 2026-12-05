@@ -3,8 +3,17 @@ import type {
   Planner,
   PlannerDependency,
   Queue,
+  QueueMember,
 } from "../contracts";
 import { isActive } from "../domain/plannerLifecycle";
+import { sortQueueMembers } from "../domain/queue-handlers/mutateQueueMembers";
+import { SORT_ORDER_STEP } from "../domain/queue-handlers/sortOrderKeys";
+import { findCycleInGraph } from "../domain/precedence/findCycle";
+import {
+  collectValidationEdges,
+  contractPrecedenceEdges,
+  detourComponentMap,
+} from "../domain/precedence/validationEdges";
 
 // The assistant works on the active items only. Its working precedence and
 // habit states are pruned against the forest it sees, and a save reads a
@@ -44,4 +53,72 @@ export function withoutHiddenHabitItems(
 ): HabitItem[] {
   if (hidden.size === 0) return items;
   return items.filter((item) => !hidden.has(item.plannerId));
+}
+
+// The save keeps a hidden member of a queue the assistant edited, but as an
+// edit made elsewhere it lands at the end. Put it back right after the member
+// it followed before, so resuming the item finds its old place. The appended
+// order stays when the restored one would close a loop.
+export function restoreHiddenQueueSlots(
+  before: Queue[],
+  after: Queue[],
+  dependencies: PlannerDependency[],
+  planner: Planner[],
+  hidden: ReadonlySet<string>,
+  now: string,
+): Queue[] {
+  if (hidden.size === 0) return after;
+  const beforeById = new Map(before.map((queue) => [queue.id, queue]));
+  let changed = false;
+  const restored = after.map((queue) => {
+    const previous = beforeById.get(queue.id);
+    if (!previous) return queue;
+    const previousOrder = sortQueueMembers(previous.members).map(
+      (m) => m.plannerId,
+    );
+    if (!previousOrder.some((id) => hidden.has(id))) return queue;
+    const current = sortQueueMembers(queue.members);
+    const hiddenMembers = new Map(
+      current
+        .filter((m) => hidden.has(m.plannerId))
+        .map((m) => [m.plannerId, m]),
+    );
+    const order: QueueMember[] = current.filter(
+      (m) => !hidden.has(m.plannerId),
+    );
+    previousOrder.forEach((plannerId, index) => {
+      const member = hiddenMembers.get(plannerId);
+      if (!member) return;
+      let at = 0;
+      for (let j = index - 1; j >= 0; j--) {
+        const found = order.findIndex((m) => m.plannerId === previousOrder[j]);
+        if (found !== -1) {
+          at = found + 1;
+          break;
+        }
+      }
+      order.splice(at, 0, member);
+      hiddenMembers.delete(plannerId);
+    });
+    order.push(...hiddenMembers.values());
+    if (order.every((m, i) => m === current[i])) return queue;
+    changed = true;
+    return {
+      ...queue,
+      members: order.map((member, i) => {
+        const sortOrder = (i + 1) * SORT_ORDER_STEP;
+        return member.sortOrder === sortOrder
+          ? member
+          : { ...member, sortOrder, updatedAt: now };
+      }),
+    };
+  });
+  if (!changed) return after;
+  const loop = findCycleInGraph(
+    contractPrecedenceEdges(
+      collectValidationEdges(restored, dependencies, planner),
+      detourComponentMap(planner),
+    ),
+  );
+  return loop ? after : restored;
 }
