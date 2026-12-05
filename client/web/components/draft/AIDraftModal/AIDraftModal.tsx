@@ -187,6 +187,9 @@ interface AIDraftModalProps {
   resumeConversationId?: string | null;
   // Reports the active conversation id so the host can persist it for resume.
   onConversationIdChange?: (id: string) => void;
+  // Told when a turn ends in an error (daily budget spent, Anthropic
+  // unreachable), so a host with its own non-assistant path can offer it.
+  onTurnError?: (message: string) => void;
 }
 
 export function AIDraftModal({
@@ -200,6 +203,7 @@ export function AIDraftModal({
   onStateChange,
   resumeConversationId = null,
   onConversationIdChange,
+  onTurnError,
 }: AIDraftModalProps) {
   const userId = useCalendarUserId();
   const planner = usePlanner();
@@ -848,6 +852,7 @@ export function AIDraftModal({
                 : `[Error: ${message}]`,
             streaming: false,
           });
+          onTurnError?.(message);
         },
       });
 
@@ -898,6 +903,7 @@ export function AIDraftModal({
       recurringPlanIds,
       intent,
       embedded,
+      onTurnError,
     ],
   );
 
@@ -915,7 +921,7 @@ export function AIDraftModal({
     kickoffSentRef.current = true;
     void handleSend(
       canonical.goals.length > 0
-        ? "Please help me sort out the things I wrote down and get them ready to schedule."
+        ? "Please help me sort out the things I wrote down: suggest a few roles to file them under and get them ready to schedule."
         : "I haven't written anything down yet — help me figure out what I should be working on.",
     );
   }, [
