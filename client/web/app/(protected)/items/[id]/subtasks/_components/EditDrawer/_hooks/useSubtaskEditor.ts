@@ -11,6 +11,7 @@ import type { Planner } from "@/types/prisma";
 import { useCalendarActions, useCalendarLookups } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useCategories,
   useQueues,
   useDependencies,
@@ -27,6 +28,7 @@ import {
   isSubtaskCompletionLocked,
 } from "@circadium/shared/domain/goalPageHandlers";
 import { promoteSubtree } from "@circadium/shared/domain/goal-handlers/promoteSubtree";
+import { withHiddenRows } from "@circadium/shared/domain/plannerLifecycle";
 import {
   setSubtaskCompletedAt,
   toggleSubtaskCompletion,
@@ -49,6 +51,9 @@ import { buildLinkTargets } from "../_utils/buildLinkTargets";
 
 export function useSubtaskEditor(task: Planner) {
   const planner = usePlanner();
+  // Every row: link loops are checked over hidden items too, and edits built
+  // from the visible rows are written back with the hidden ones kept.
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
   const dependencies = useDependencies();
@@ -76,8 +81,8 @@ export function useSubtaskEditor(task: Planner) {
   }, [planner, task.id]);
 
   const linkTargets = useMemo(
-    () => buildLinkTargets(planner, task.id, queues, dependencies),
-    [planner, task.id, queues, dependencies],
+    () => buildLinkTargets(allPlanner, task.id, queues, dependencies),
+    [allPlanner, task.id, queues, dependencies],
   );
 
   const [titleDraft, setTitleDraft] = useState("");
@@ -124,8 +129,9 @@ export function useSubtaskEditor(task: Planner) {
   );
   const progressColor = effectiveCategory?.color ?? vars.accent.primary;
 
+  // A paused target keeps its link, so the placeholder still names it.
   const linkedTarget = task.linkedItemId
-    ? planner.find((p) => p.id === task.linkedItemId)
+    ? allPlanner.find((p) => p.id === task.linkedItemId)
     : undefined;
 
   const close = () => setFocusedTask(null);
@@ -258,7 +264,7 @@ export function useSubtaskEditor(task: Planner) {
     const result = duplicateSubtree({ planner, taskId: task.id });
     if (!result) return;
     updatePlannerArray(
-      result.newPlanner,
+      withHiddenRows(allPlanner, result.newPlanner),
       historyMessages.item.duplicate(task.title),
     );
     setFocusedTask(result.newRootId);
@@ -268,7 +274,10 @@ export function useSubtaskEditor(task: Planner) {
     const result = promoteSubtree(planner, task.id);
     setShowPromoteConfirm(false);
     if (!Array.isArray(result)) return;
-    updatePlannerArray(result, historyMessages.item.promote(task.title));
+    updatePlannerArray(
+      withHiddenRows(allPlanner, result),
+      historyMessages.item.promote(task.title),
+    );
     setFocusedTask(null);
     router.push(`/items/${task.id}`);
   };

@@ -4,6 +4,7 @@ import { canLinkAsDetour } from "@circadium/shared/domain/precedence/detourLinks
 import { isValidPrecedenceEndpoint } from "@circadium/shared/domain/precedence/endpoints";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
 
 export interface LinkTargets {
   options: ComboboxOption<string | null>[];
@@ -11,8 +12,10 @@ export interface LinkTargets {
 }
 
 // Linkable detour targets: triaged root goals/tasks, excluding this item's
-// own root and completed items. Cycle-forming targets stay listed but
-// annotated and blocked at commit (the Combobox has no per-option disable).
+// own root, completed items and items that are not active. `planner` is every
+// row, so a loop through a hidden item still blocks. Cycle-forming targets
+// stay listed but annotated and blocked at commit (the Combobox has no
+// per-option disable).
 export function buildLinkTargets(
   planner: Planner[],
   taskId: string,
@@ -24,6 +27,7 @@ export function buildLinkTargets(
   const options: ComboboxOption<string | null>[] = planner
     .filter(
       (p) =>
+        isActive(p) &&
         isValidPrecedenceEndpoint(p) &&
         p.id !== ownRoot &&
         !plannerIsCompleted(p),
