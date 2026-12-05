@@ -47,7 +47,6 @@ function runAddSubtask(
   let next: Planner[] = planner;
   const id = addSubtask({
     userId: "user-1",
-    planner,
     updatePlannerArray: (value) => {
       next = typeof value === "function" ? value(planner) : value;
     },
@@ -126,5 +125,39 @@ describe("addSubtask", () => {
       color: calendarColors[0],
       sortOrder: 1024,
     });
+  });
+
+  it("builds on the store's whole array, so hidden rows survive and keep their place", () => {
+    const goal = row({ id: "goal" });
+    const step = row({
+      id: "step",
+      parentId: "goal",
+      plannerType: "task",
+      sortOrder: 1024,
+    });
+    const trashedStep = row({
+      id: "trashed-step",
+      parentId: "goal",
+      plannerType: "task",
+      sortOrder: 2048,
+      lifecycleState: "TRASHED",
+      trashedAt: NOW,
+    });
+    const paused = row({ id: "paused", lifecycleState: "PAUSED" });
+    const all = [goal, step, trashedStep, paused];
+    let next: Planner[] = [];
+    const id = addSubtask({
+      userId: "user-1",
+      updatePlannerArray: (value) => {
+        next = typeof value === "function" ? value(all) : value;
+      },
+      task: goal,
+      taskDuration: 30,
+      taskTitle: "New step",
+      resetTaskState: () => {},
+    });
+    expect(next.find((p) => p.id === "trashed-step")).toBe(trashedStep);
+    expect(next.find((p) => p.id === "paused")).toBe(paused);
+    expect(next.find((p) => p.id === id)?.sortOrder).toBe(3072);
   });
 });

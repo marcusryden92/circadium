@@ -16,7 +16,6 @@ import {
 
 interface AddSubtaskInterface {
   userId?: string;
-  planner: Planner[];
   updatePlannerArray: (
     planner: Planner[] | ((prev: Planner[]) => Planner[]),
     label: string,
@@ -27,9 +26,11 @@ interface AddSubtaskInterface {
   resetTaskState: () => void;
 }
 
+// The new row is built against the store's own array, not a caller's read of
+// it, so rows hidden from that read survive the write and the step sorts
+// after every sibling, hidden ones included.
 export function addSubtask({
   userId,
-  planner,
   updatePlannerArray,
   task,
   taskDuration,
@@ -40,42 +41,43 @@ export function addSubtask({
   const now = new Date();
 
   if (userId && taskDuration && taskTitle) {
-    // Readiness cascades from the root: a subtree is ready or unready as one.
-    const rootId = getRootParentId(planner, task.id);
-    const rootItem = rootId ? planner.find((p) => p.id === rootId) : undefined;
+    updatePlannerArray((planner) => {
+      // Readiness cascades from the root: a subtree is ready or unready as one.
+      const rootId = getRootParentId(planner, task.id);
+      const rootItem = rootId
+        ? planner.find((p) => p.id === rootId)
+        : undefined;
 
-    const newTask = newPlannerRow({
-      id: newId,
-      title: taskTitle,
-      parentId: task.id || null,
-      plannerType: PlannerType.goal,
-      isReady: rootItem?.isReady ?? false,
-      isTriaged: true,
-      duration:
-        taskDuration < MIN_ITEM_DURATION_MINUTES
-          ? MIN_ITEM_DURATION_MINUTES
-          : taskDuration,
-      sortOrder: appendKey(getSubtasksById(planner, task.id)),
-      priority: Number(task.priority),
-      userId,
-      color: (task?.color) || calendarColors[0],
-      useParentLocation: true,
-      nowIso: now.toISOString(),
-    });
+      const newTask = newPlannerRow({
+        id: newId,
+        title: taskTitle,
+        parentId: task.id || null,
+        plannerType: PlannerType.goal,
+        isReady: rootItem?.isReady ?? false,
+        isTriaged: true,
+        duration:
+          taskDuration < MIN_ITEM_DURATION_MINUTES
+            ? MIN_ITEM_DURATION_MINUTES
+            : taskDuration,
+        sortOrder: appendKey(getSubtasksById(planner, task.id)),
+        priority: Number(task.priority),
+        userId,
+        color: (task?.color) || calendarColors[0],
+        useParentLocation: true,
+        nowIso: now.toISOString(),
+      });
 
-    // A task that gains a child stops scheduling as its own block — retype
-    // the parent to goal so the subtree behaves like one.
-    const nextPlanner =
-      task.plannerType === PlannerType.task
-        ? planner.map((p) =>
-            p.id === task.id ? { ...p, plannerType: PlannerType.goal } : p,
-          )
-        : planner;
+      // A task that gains a child stops scheduling as its own block — retype
+      // the parent to goal so the subtree behaves like one.
+      const nextPlanner =
+        task.plannerType === PlannerType.task
+          ? planner.map((p) =>
+              p.id === task.id ? { ...p, plannerType: PlannerType.goal } : p,
+            )
+          : planner;
 
-    updatePlannerArray(
-      [...nextPlanner, newTask],
-      historyMessages.item.addSubtask(taskTitle),
-    );
+      return [...nextPlanner, newTask];
+    }, historyMessages.item.addSubtask(taskTitle));
     resetTaskState();
     return newId;
   }

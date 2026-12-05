@@ -11,7 +11,6 @@ import {
   useCalendarUserId,
   useCalendarActions,
 } from "@/context/CalendarProvider";
-import { usePlanner } from "@/hooks/useCalendarData";
 import { addSubtask } from "@circadium/shared/domain/goalPageHandlers";
 import { iconBtn as iconBtnRecipe } from "@/lib/theme";
 import {
@@ -34,7 +33,6 @@ const AddSubtask: React.FC<AddSubtaskProps> = ({
   const [taskTitle, setTaskTitle] = useState<string>("");
 
   const userId = useCalendarUserId();
-  const planner = usePlanner();
   const { updatePlannerArray } = useCalendarActions();
   const refs = useRef(
     new Map<string, React.RefObject<HTMLInputElement | null>>(),
@@ -57,7 +55,6 @@ const AddSubtask: React.FC<AddSubtaskProps> = ({
     if (taskTitle) {
       addSubtask({
         userId,
-        planner,
         updatePlannerArray,
         task,
         taskDuration: taskDuration ?? 15,

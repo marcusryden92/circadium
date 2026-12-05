@@ -13,7 +13,7 @@ import {
   useCalendarUserId,
   useCalendarActions,
 } from "@/context/CalendarProvider";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import { addSubtask } from "@circadium/shared/domain/goalPageHandlers";
 import { parseTaskSplitting } from "@circadium/shared/domain/taskSplitting";
 import { iconBtn } from "@/lib/theme";
@@ -39,7 +39,8 @@ export const TaskHeader = ({
 }: TaskHeaderProps) => {
   const { currentlyClickedItem, displayDragBox } = useDraggableContext();
   const userId = useCalendarUserId();
-  const planner = usePlanner();
+  // Only names a detour target, which keeps its link while it is paused.
+  const planner = useAllPlanner();
   const { updatePlannerArray } = useCalendarActions();
   void devMode;
 
@@ -51,7 +52,6 @@ export const TaskHeader = ({
     e.stopPropagation();
     const newId = addSubtask({
       userId,
-      planner,
       updatePlannerArray,
       task,
       taskDuration: 15,
