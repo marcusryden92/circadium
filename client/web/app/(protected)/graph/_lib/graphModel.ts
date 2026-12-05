@@ -250,7 +250,8 @@ export type GraphLane = {
   // Category heading with no lane body — its items live in lanes below it.
   headerOnly: boolean;
   nodes: GraphNode[];
-  // Full member order (completed included) — drop-index math runs against it.
+  // Full member order (completed and hidden included) — drop-index math runs
+  // against it.
   memberOrderRows: Planner[];
 };
 
@@ -280,6 +281,7 @@ export function buildGraphLanes({
   leafSpans,
   showCompleted,
   showLooseTasks,
+  allPlanner,
 }: {
   planner: Planner[];
   queues: Queue[];
@@ -292,6 +294,10 @@ export function buildGraphLanes({
   showCompleted: boolean;
   /** Admit root tasks with no queue/dependency involvement as nodes. */
   showLooseTasks?: boolean;
+  // Every row, hidden ones included: a queue lane's member order must
+  // keep a hidden member's place for the drop-index math. Defaults to
+  // `planner`.
+  allPlanner?: Planner[];
 }): GraphLane[] {
   const plannerById = new Map(planner.map((p) => [p.id, p]));
   const knownCategoryIds = new Set(categories.map((c) => c.id));
@@ -329,12 +335,22 @@ export function buildGraphLanes({
 
   const queuedIds = new Set<string>();
   const memberRowsByQueueId = new Map<string, Planner[]>();
+  const memberOrderRowsByQueueId = new Map<string, Planner[]>();
+  const allById = allPlanner
+    ? new Map(allPlanner.map((p) => [p.id, p]))
+    : plannerById;
   for (const queue of orderedQueues) {
     const rows = sortQueueMembers(queue.members)
       .map((m) => plannerById.get(m.plannerId))
       .filter((p): p is Planner => !!p);
     for (const row of rows) queuedIds.add(row.id);
     memberRowsByQueueId.set(queue.id, rows);
+    memberOrderRowsByQueueId.set(
+      queue.id,
+      sortQueueMembers(queue.members)
+        .map((m) => allById.get(m.plannerId))
+        .filter((p): p is Planner => !!p),
+    );
   }
 
   // A category-attached queue nests under its category like a subcategory.
@@ -362,7 +378,7 @@ export function buildGraphLanes({
       nodes: rows
         .map((row) => toNode(row, queue.id))
         .filter((n) => showCompleted || !n.completed),
-      memberOrderRows: rows,
+      memberOrderRows: memberOrderRowsByQueueId.get(queue.id) ?? [],
     };
   };
 

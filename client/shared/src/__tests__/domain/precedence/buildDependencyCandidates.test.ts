@@ -151,4 +151,19 @@ describe("buildDependencyCandidates", () => {
       "loop",
     ]);
   });
+
+  it("offers only active items, while a loop through a hidden one still blocks", () => {
+    // A precedes the paused H, which precedes C: picking C as A's
+    // prerequisite would close A -> H -> C -> A.
+    const planner = [
+      row("A"),
+      row("H", { lifecycleState: "PAUSED" }),
+      row("T", { lifecycleState: "TRASHED" }),
+      row("C"),
+    ];
+    const result = build(planner, "A", [dep("A", "H"), dep("H", "C")]);
+    const byId = new Map(result.map((r) => [r.planner.id, r]));
+    expect([...byId.keys()]).toEqual(["C"]);
+    expect(byId.get("C")?.blockedReason).toBe("loop");
+  });
 });

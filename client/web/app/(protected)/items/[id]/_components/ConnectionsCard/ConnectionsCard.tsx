@@ -13,6 +13,7 @@ import {
 } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useQueues,
   useDependencies,
 } from "@/hooks/useCalendarData";
@@ -61,6 +62,9 @@ export function ConnectionsCard() {
   const { item } = useItem();
   const userId = useCalendarUserId();
   const planner = usePlanner();
+  // Loop checks and the picker need every row; the picker offers active
+  // items only.
+  const allPlanner = useAllPlanner();
   const queues = useQueues();
   const dependencies = useDependencies();
   const { updateDependencyArray } = useCalendarActions();
@@ -145,7 +149,7 @@ export function ConnectionsCard() {
     // Commit-time hard check — the picker ghosts prohibited options, but the
     // add must stand on its own.
     const refusal = wouldCreateCycleAddingNodeDependency(
-      planner,
+      allPlanner,
       queues,
       dependencies,
       predecessorId,
@@ -157,7 +161,7 @@ export function ConnectionsCard() {
     }
     if (refusal) {
       setError(
-        describeCycleRefusal("link", refusal, planner, queues),
+        describeCycleRefusal("link", refusal, allPlanner, queues),
       );
       return;
     }
@@ -332,7 +336,7 @@ export function ConnectionsCard() {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         anchor={item}
-        planner={planner}
+        planner={allPlanner}
         queues={queues}
         dependencies={dependencies}
         linkedIds={linkedIds}

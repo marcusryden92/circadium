@@ -1,5 +1,6 @@
 import type { Planner, PlannerDependency, Queue } from "../../contracts";
 import { plannerIsCompleted } from "../plannerCompletion";
+import { isActive } from "../plannerLifecycle";
 import { getRootParentId } from "../goalPageHandlers";
 import { isValidDependencyEndpoint } from "./endpoints";
 import {
@@ -28,6 +29,9 @@ export type BuildDependencyCandidatesArgs = {
   linkedIds: ReadonlySet<string>;
 };
 
+// `planner` is every row: a loop through a hidden item still blocks, while
+// only active items are offered.
+//
 // One reverse-reachability set instead of a cycle check per option: adding
 // cand -> anchor closes a loop iff the anchor's expanded node already reaches
 // cand's expanded node over the contracted graph.
@@ -84,6 +88,7 @@ export function buildDependencyCandidates({
   return planner
     .filter(
       (p) =>
+        isActive(p) &&
         p.id !== anchorId &&
         !linkedIds.has(p.id) &&
         !plannerIsCompleted(p) &&

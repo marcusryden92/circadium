@@ -1131,4 +1131,31 @@ describe("lane reorder geometry", () => {
       reorderDropIndex(laidLane, "m1", { id: "m2", zone: "before" }),
     ).toBeNull();
   });
+
+  it("keeps a hidden member's place in the full order the drop index counts", () => {
+    const hiddenMember = makePlanner({ id: "hidden", lifecycleState: "PAUSED" });
+    const withHidden = layoutGraph(
+      buildGraphLanes({
+        planner,
+        allPlanner: [...planner, hiddenMember],
+        queues: [makeQueue("queue-1", ["m1", "hidden", "m2", "m3"])],
+        dependencies: [],
+        categories: [],
+        spans,
+        showCompleted: false,
+      }),
+      { pxPerDay: 30, now: NOW },
+    );
+    const lane = withHidden.lanes.find((l) => l.lane.key === "queue-1")!;
+    expect(lane.nodes.map((laid) => laid.node.id)).toEqual(["m1", "m2", "m3"]);
+    expect(lane.lane.memberOrderRows.map((p) => p.id)).toEqual([
+      "m1",
+      "hidden",
+      "m2",
+      "m3",
+    ]);
+    // Before m2 in the order without m3 is index 2: the hidden member keeps
+    // its slot ahead of m2.
+    expect(reorderDropIndex(lane, "m3", { id: "m2", zone: "before" })).toBe(2);
+  });
 });

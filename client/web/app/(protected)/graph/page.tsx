@@ -19,6 +19,7 @@ import {
 import {
   useIsCalendarLoaded,
   usePlanner,
+  useAllPlanner,
   useCategories,
   useQueues,
   useDependencies,
@@ -92,6 +93,10 @@ export default function GraphPage() {
   const userId = useCalendarUserId();
   const isLoaded = useIsCalendarLoaded();
   const planner = usePlanner();
+  // The graph draws the active items; a commit is checked against every row
+  // so a loop through a hidden item is still refused, and a lane reorder
+  // keeps a hidden member's place.
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
   const dependencies = useDependencies();
@@ -200,6 +205,7 @@ export default function GraphPage() {
         leafSpans,
         showCompleted,
         showLooseTasks,
+        allPlanner,
       }),
     [
       planner,
@@ -211,6 +217,7 @@ export default function GraphPage() {
       leafSpans,
       showCompleted,
       showLooseTasks,
+      allPlanner,
     ],
   );
   const layout = useMemo(
@@ -228,11 +235,11 @@ export default function GraphPage() {
       dependencies,
       predecessorId,
       successorId,
-      planner,
+      allPlanner,
     );
     if (cycle) {
       setCycleError(
-        describeCycleRefusal("link", cycle, planner, queues),
+        describeCycleRefusal("link", cycle, allPlanner, queues),
       );
       return;
     }
@@ -268,11 +275,11 @@ export default function GraphPage() {
       queueId,
       plannerId,
       toIndex,
-      planner,
+      planner: allPlanner,
     });
     if (!result.ok) {
       setCycleError(
-        describeCycleRefusal("order", result.cycle, planner, queues),
+        describeCycleRefusal("order", result.cycle, allPlanner, queues),
       );
       return;
     }
