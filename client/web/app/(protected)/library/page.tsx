@@ -40,6 +40,8 @@ import {
 import {
   getGoalDurationProgress,
   getRolledUpRemainingDuration,
+  isLifecycleView,
+  lifecycleViewRows,
 } from "@circadium/shared/domain/plannerStatus";
 import type { Category } from "@/types/prisma";
 import {
@@ -53,7 +55,9 @@ import {
 } from "./_lib/libraryFilters";
 import { countSmartViews } from "./_lib/libraryCounts";
 import { buildNestManifest, nestRootsUnder } from "./_lib/bulkNest";
+import { buildLifecycleRows } from "./_lib/lifecycleRows";
 import { useLibrarySelection } from "./_hooks/useLibrarySelection";
+import { useLifecycleActions } from "./_hooks/useLifecycleActions";
 import { SMART_VIEWS } from "./_lib/smartViews";
 import { categoryTrail } from "./_lib/categoryTrail";
 import { commonValue } from "./_lib/commonValue";
@@ -63,6 +67,9 @@ import { SortHeader } from "./_components/SortHeader";
 import { ItemRow } from "./_components/ItemRow";
 import { NewItemModal } from "./_components/NewItemModal";
 import { BulkActionBar } from "./_components/BulkActionBar";
+import { LifecycleBulkBar } from "./_components/LifecycleBulkBar";
+import { LifecycleList } from "./_components/LifecycleList";
+import { PermanentDeleteModal } from "./_components/PermanentDeleteModal";
 import { ScopeSheet } from "./_components/ScopeSheet";
 import {
   assignCategoryToSubtrees,
@@ -113,8 +120,9 @@ const RAIL_COLLAPSE_KEY = "circadium.library.railCollapsed";
 export default function LibraryPage() {
   const router = useRouter();
   const planner = usePlanner();
-  // Bulk nesting rewrites the whole array and checks loops over it, so it
-  // works on every row, hidden ones included.
+  // Bulk nesting rewrites the whole array and checks loops over it, and the
+  // Paused, Parking Lot, Archive and Trash views list hidden rows, so those
+  // work on every row.
   const allPlanner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
@@ -217,6 +225,31 @@ export default function LibraryPage() {
     ],
   );
 
+  const lifecycleView =
+    selection.kind === "view" && isLifecycleView(selection.view)
+      ? selection.view
+      : null;
+
+  const lifecycleAll = useMemo(
+    () => (lifecycleView ? lifecycleViewRows(allPlanner, lifecycleView) : []),
+    [allPlanner, lifecycleView],
+  );
+
+  const lifecycleRows = useMemo(
+    () =>
+      lifecycleView
+        ? buildLifecycleRows(allPlanner, lifecycleView, { search, typeFilter })
+        : [],
+    [allPlanner, lifecycleView, search, typeFilter],
+  );
+
+  const lifecycleItems = useMemo(
+    () => lifecycleRows.map((row) => row.item),
+    [lifecycleRows],
+  );
+
+  // A lifecycle view selects among its own rows, so switching views drops a
+  // selection the new view does not list.
   const {
     selectedIds,
     setSelectedIds,
@@ -225,7 +258,21 @@ export default function LibraryPage() {
     toggleSelectAll,
     allVisibleSelected,
     someVisibleSelected,
-  } = useLibrarySelection(rootItems, filteredItems);
+  } = useLibrarySelection(
+    lifecycleView ? lifecycleAll : rootItems,
+    lifecycleView ? lifecycleItems : filteredItems,
+  );
+
+  const lifecycle = useLifecycleActions({
+    allPlanner,
+    queues,
+    dependencies,
+    setSelectedIds,
+  });
+
+  const visibleCount = lifecycleView
+    ? lifecycleItems.length
+    : filteredItems.length;
 
   const draftCount = useMemo(
     () => rootItems.filter((i) => !i.isTriaged).length,
@@ -454,7 +501,7 @@ export default function LibraryPage() {
                 <span className={scopePillLabel}>
                   {breadcrumbCrumbs.join(" › ")}
                 </span>
-                <span className={scopePillCount}>{filteredItems.length}</span>
+                <span className={scopePillCount}>{visibleCount}</span>
                 <span className={scopePillChevron} aria-hidden>
                   <ChevronDown size={14} strokeWidth={2.2} />
                 </span>
@@ -506,44 +553,53 @@ export default function LibraryPage() {
                 ]}
               />
 
-              <ResponsiveSegmentedControl<Readiness>
-                value={readiness}
-                onChange={setReadiness}
-                ariaLabel="Filter by readiness"
-                options={[
-                  { key: "all", label: "All" },
-                  { key: "ready", label: "Ready" },
-                  { key: "not-ready", label: "Not ready" },
-                ]}
-              />
+              {!lifecycleView && (
+                <>
+                  <ResponsiveSegmentedControl<Readiness>
+                    value={readiness}
+                    onChange={setReadiness}
+                    ariaLabel="Filter by readiness"
+                    options={[
+                      { key: "all", label: "All" },
+                      { key: "ready", label: "Ready" },
+                      { key: "not-ready", label: "Not ready" },
+                    ]}
+                  />
 
-              <span className={spacer} />
+                  <span className={spacer} />
 
-              <label className={showCompletedToggle}>
-                <Switch checked={showDrafts} onCheckedChange={setShowDrafts} />
-                <span>Show drafts</span>
-              </label>
-              {draftCount > 0 && (
-                <span className={draftHint}>
-                  {draftCount === 1 ? "1 draft stays" : `${draftCount} drafts stay`}{" "}
-                  off the calendar until processed —{" "}
-                  <button
-                    type="button"
-                    className={draftNoticeLink}
-                    onClick={() => router.push("/capture")}
-                  >
-                    Open Capture
-                  </button>
-                </span>
+                  <label className={showCompletedToggle}>
+                    <Switch
+                      checked={showDrafts}
+                      onCheckedChange={setShowDrafts}
+                    />
+                    <span>Show drafts</span>
+                  </label>
+                  {draftCount > 0 && (
+                    <span className={draftHint}>
+                      {draftCount === 1
+                        ? "1 draft stays"
+                        : `${draftCount} drafts stay`}{" "}
+                      off the calendar until processed —{" "}
+                      <button
+                        type="button"
+                        className={draftNoticeLink}
+                        onClick={() => router.push("/capture")}
+                      >
+                        Open Capture
+                      </button>
+                    </span>
+                  )}
+
+                  <label className={showCompletedToggle}>
+                    <Switch
+                      checked={showCompleted}
+                      onCheckedChange={setShowCompleted}
+                    />
+                    <span>Show completed</span>
+                  </label>
+                </>
               )}
-
-              <label className={showCompletedToggle}>
-                <Switch
-                  checked={showCompleted}
-                  onCheckedChange={setShowCompleted}
-                />
-                <span>Show completed</span>
-              </label>
             </div>
 
             <div className={filterRow}>
@@ -561,7 +617,7 @@ export default function LibraryPage() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
-              {isMobile && (
+              {isMobile && !lifecycleView && (
                 <div className={sortCluster}>
                   <Combobox<SortKey | "newest">
                     value={sortKey ?? "newest"}
@@ -623,6 +679,22 @@ export default function LibraryPage() {
             >
               <Loader size="md" label="Loading items" />
             </div>
+          ) : lifecycleView ? (
+            <LifecycleList
+              view={lifecycleView}
+              rows={lifecycleRows}
+              now={now}
+              selectedIds={selectedIds}
+              allSelected={allVisibleSelected}
+              someSelected={someVisibleSelected}
+              onToggleSelect={toggleSelect}
+              onToggleSelectAll={toggleSelectAll}
+              onOpen={(id) => router.push(`/items/${id}`)}
+              onRestore={(id) => lifecycle.restore([id])}
+              onDeletePermanently={(id) =>
+                lifecycle.requestPermanentDelete([id])
+              }
+            />
           ) : filteredItems.length === 0 ? (
             <div className={emptyState}>
               <div className={emptyStateTitle}>Nothing here yet</div>
@@ -734,7 +806,26 @@ export default function LibraryPage() {
         </section>
       </div>
 
-      {selectedIds.size > 0 && (
+      {selectedIds.size > 0 && lifecycleView && (
+        <LifecycleBulkBar
+          count={selectedIds.size}
+          onRestore={() => lifecycle.restore(selectedTargets)}
+          onDeletePermanently={
+            lifecycleView === "trash"
+              ? () => lifecycle.requestPermanentDelete(selectedTargets)
+              : undefined
+          }
+          onClear={() => setSelectedIds(new Set())}
+        />
+      )}
+
+      <PermanentDeleteModal
+        manifest={lifecycle.permanentManifest}
+        onCancel={lifecycle.cancelPermanentDelete}
+        onConfirm={lifecycle.confirmPermanentDelete}
+      />
+
+      {selectedIds.size > 0 && !lifecycleView && (
         <BulkActionBar
           count={selectedIds.size}
           categories={categories}
