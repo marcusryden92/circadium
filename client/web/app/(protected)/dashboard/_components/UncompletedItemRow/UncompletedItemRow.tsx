@@ -1,8 +1,10 @@
-import { Redo, Check } from "lucide-react";
+import { format } from "date-fns";
+import { Redo, Check, Trash2 } from "lucide-react";
 import clsx from "clsx";
 import { Button, Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
+import { uncompletedAgeLabel } from "../../_data/uncompletedLabels";
 import type { UncompletedItem } from "../../_data/types";
 import type { FlashTone } from "../../_hooks/useFlashAction";
 import {
@@ -32,6 +34,7 @@ type Props = {
   onOpen: (plannerId: string) => void;
   onComplete: () => void;
   onPostpone: () => void;
+  onDrop: () => void;
 };
 
 export function UncompletedItemRow({
@@ -40,6 +43,7 @@ export function UncompletedItemRow({
   onOpen,
   onComplete,
   onPostpone,
+  onDrop,
 }: Props) {
   const rowClass = clsx(
     listRow(),
@@ -62,11 +66,9 @@ export function UncompletedItemRow({
     >
       <div className={agendaTimeCol}>
         <div className={`${agendaTime} ${uncompletedDaysLabel}`}>
-          {item.daysAgo === 0 ? "today" : `${item.daysAgo}d`}
+          {uncompletedAgeLabel(item.daysAgo)}
         </div>
-        <div className={agendaDur}>
-          {item.daysAgo === 0 ? "missed" : "late"}
-        </div>
+        <div className={agendaDur}>{format(item.scheduledStart, "h:mm a")}</div>
       </div>
 
       <div>
@@ -109,6 +111,20 @@ export function UncompletedItemRow({
         >
           <span className={mobileGuard}>Postpone</span>
           <Redo size={13} strokeWidth={2} className={actionIcon} />
+        </Button>
+        <Button
+          variant="glass"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDrop();
+          }}
+          aria-label="Drop"
+          title="Drop"
+          className={mobileButton}
+        >
+          <span className={mobileGuard}>Drop</span>
+          <Trash2 size={13} strokeWidth={2} className={actionIcon} />
         </Button>
       </div>
     </div>

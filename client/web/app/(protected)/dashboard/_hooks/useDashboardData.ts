@@ -11,6 +11,7 @@ import {
 import {
   useIsCalendarLoaded,
   usePlanner,
+  useAllPlanner,
   useCalendarEvents,
   useTemplate,
   useCategories,
@@ -18,13 +19,11 @@ import {
   useLocations,
 } from "@/hooks/useCalendarData";
 import type { RootState } from "@circadium/shared/state/store";
-import {
-  formatLongDate,
-  greetingForHour,
-} from "@/utils/timeFormatting";
+import { formatLongDate, greetingForHour } from "@/utils/timeFormatting";
 import { buildTodayAgenda } from "../_data/buildTodayAgenda";
 import { buildUncompletedItems } from "../_data/buildUncompletedItems";
 import { buildPriorityGoals } from "../_data/buildPriorityGoals";
+import { buildLifecycleBar } from "../_data/buildLifecycleBar";
 import { groupAgenda } from "../_data/groupAgenda";
 import {
   pruneAgendaForRollover,
@@ -34,11 +33,24 @@ import type {
   AgendaRow,
   DashboardGoal,
   DashboardSummary,
+  LifecycleBarModel,
   UncompletedItem,
 } from "../_data/types";
 import { useTickingNow } from "@/hooks/useTickingNow";
 import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
 import { handlePostponeTask } from "@/utils/calendarEventHandlers";
+import {
+  parkItem,
+  resumeItem,
+  trashItem,
+} from "@circadium/shared/domain/plannerLifecycle";
+import {
+  optOutOfParkPrompt,
+  remindDateFrom,
+  resetPostponeCount,
+  setPausedRemindAt,
+  type RemindOffset,
+} from "@circadium/shared/domain/plannerPromptAnswers";
 import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
 import {
   isRecurrenceOccurrenceId,
@@ -56,11 +68,19 @@ type DashboardData = {
   dateText: string;
   summary: DashboardSummary;
   uncompleted: UncompletedItem[];
+  olderUncompleted: UncompletedItem[];
+  lifecycleBar: LifecycleBarModel | null;
   agendaRows: AgendaRow[];
   goals: DashboardGoal[];
   openItem: (plannerId: string) => void;
   completeUncompleted: (item: UncompletedItem) => void;
   postponeUncompleted: (item: UncompletedItem) => void;
+  dropUncompleted: (item: UncompletedItem) => void;
+  parkItemFromBar: (plannerId: string) => void;
+  keepActiveFromBar: (plannerId: string) => void;
+  stopAskingToPark: (plannerId: string) => void;
+  resumeFromBar: (plannerId: string) => void;
+  remindLater: (plannerId: string, offset: RemindOffset) => void;
 };
 
 export function useDashboardData(): DashboardData {
@@ -69,6 +89,7 @@ export function useDashboardData(): DashboardData {
 
   const isLoaded = useIsCalendarLoaded();
   const planner = usePlanner();
+  const allPlanner = useAllPlanner();
   const calendar = useCalendarEvents();
   const template = useTemplate();
   const categories = useCategories();
@@ -110,7 +131,7 @@ export function useDashboardData(): DashboardData {
     ],
   );
 
-  const uncompleted = useMemo(
+  const { recent: uncompleted, older: olderUncompleted } = useMemo(
     () =>
       buildUncompletedItems({
         now,
@@ -128,6 +149,16 @@ export function useDashboardData(): DashboardData {
   );
 
   const summary = useMemo(() => summarizeAgenda(agenda), [agenda]);
+
+  const lifecycleBar = useMemo(
+    () =>
+      buildLifecycleBar({
+        now,
+        planners: allPlanner,
+        olderCount: olderUncompleted.length,
+      }),
+    [now, allPlanner, olderUncompleted.length],
+  );
 
   const goals = useMemo(
     () =>
@@ -208,16 +239,64 @@ export function useDashboardData(): DashboardData {
     [calendar, updateAll],
   );
 
+  // Every write below is a functional updater on the store's array, so a row
+  // hidden from the planner selector is carried through untouched.
+  const dropUncompleted = useCallback(
+    (item: UncompletedItem) =>
+      updateAll((prev) =>
+        trashItem(prev, item.plannerId, new Date().toISOString()),
+      ),
+    [updateAll],
+  );
+
+  const parkItemFromBar = useCallback(
+    (plannerId: string) => updateAll((prev) => parkItem(prev, plannerId)),
+    [updateAll],
+  );
+
+  const keepActiveFromBar = useCallback(
+    (plannerId: string) =>
+      updateAll((prev) => resetPostponeCount(prev, plannerId)),
+    [updateAll],
+  );
+
+  const stopAskingToPark = useCallback(
+    (plannerId: string) =>
+      updateAll((prev) => optOutOfParkPrompt(prev, plannerId)),
+    [updateAll],
+  );
+
+  const resumeFromBar = useCallback(
+    (plannerId: string) => updateAll((prev) => resumeItem(prev, plannerId)),
+    [updateAll],
+  );
+
+  const remindLater = useCallback(
+    (plannerId: string, offset: RemindOffset) => {
+      const remindAt = remindDateFrom(new Date(), offset);
+      updateAll((prev) => setPausedRemindAt(prev, plannerId, remindAt));
+    },
+    [updateAll],
+  );
+
   return {
     isLoaded,
     greetingText,
     dateText,
     summary,
     uncompleted,
+    olderUncompleted,
+    lifecycleBar,
     agendaRows,
     goals,
     openItem,
     completeUncompleted,
     postponeUncompleted,
+    dropUncompleted,
+    parkItemFromBar,
+    keepActiveFromBar,
+    stopAskingToPark,
+    resumeFromBar,
+    remindLater,
   };
 }

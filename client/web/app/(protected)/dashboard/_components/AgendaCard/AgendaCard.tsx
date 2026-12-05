@@ -2,12 +2,15 @@ import Link from "next/link";
 import { Button, Caption, CategoryDot, Loader, vars } from "@/components/ui";
 import { TYPE_COLOR } from "../../_constants";
 import { useFlashAction } from "../../_hooks/useFlashAction";
+import type { RemindOffset } from "@circadium/shared/domain/plannerPromptAnswers";
 import type {
   AgendaRow,
   DashboardSummary,
+  LifecycleBarModel,
   UncompletedItem,
 } from "../../_data/types";
 import { AgendaItemRow } from "../AgendaItemRow/AgendaItemRow";
+import { LifecycleBar } from "../LifecycleBar/LifecycleBar";
 import { UncompletedItemRow } from "../UncompletedItemRow/UncompletedItemRow";
 import {
   leftCard,
@@ -35,6 +38,14 @@ type Props = {
   onOpenItem: (plannerId: string) => void;
   onCompleteUncompleted: (item: UncompletedItem) => void;
   onPostponeUncompleted: (item: UncompletedItem) => void;
+  onDropUncompleted: (item: UncompletedItem) => void;
+  lifecycleBar: LifecycleBarModel | null;
+  onCatchUp: () => void;
+  onParkItem: (plannerId: string) => void;
+  onKeepActive: (plannerId: string) => void;
+  onStopAsking: (plannerId: string) => void;
+  onResumeItem: (plannerId: string) => void;
+  onRemindLater: (plannerId: string, offset: RemindOffset) => void;
 };
 
 export function AgendaCard({
@@ -45,6 +56,14 @@ export function AgendaCard({
   onOpenItem,
   onCompleteUncompleted,
   onPostponeUncompleted,
+  onDropUncompleted,
+  lifecycleBar,
+  onCatchUp,
+  onParkItem,
+  onKeepActive,
+  onStopAsking,
+  onResumeItem,
+  onRemindLater,
 }: Props) {
   const flash = useFlashAction();
   const hasAnyAgenda = agendaRows.length > 0 || uncompleted.length > 0;
@@ -60,6 +79,17 @@ export function AgendaCard({
         </Link>
       </div>
       <div className={agendaList}>
+        {isLoaded && lifecycleBar && (
+          <LifecycleBar
+            model={lifecycleBar}
+            onCatchUp={onCatchUp}
+            onPark={onParkItem}
+            onKeepActive={onKeepActive}
+            onStopAsking={onStopAsking}
+            onResume={onResumeItem}
+            onRemindLater={onRemindLater}
+          />
+        )}
         <div className={agendaRowsClass}>
           {!isLoaded ? (
             <div className={agendaEmpty}>
@@ -101,6 +131,11 @@ export function AgendaCard({
                           onPostponeUncompleted(item),
                         )
                       }
+                      onDrop={() =>
+                        flash.run(item.id, "info", () =>
+                          onDropUncompleted(item),
+                        )
+                      }
                     />
                   ))}
                 </div>
@@ -116,8 +151,7 @@ export function AgendaCard({
                   >
                     <span className={agendaSectionHeaderText}>Today</span>
                     <span className={agendaSectionHeaderCount}>
-                      {summary.itemCount}{" "}
-                      {pluralize(summary.itemCount, "item")}
+                      {summary.itemCount} {pluralize(summary.itemCount, "item")}
                     </span>
                   </div>
                   {agendaRows.map((row, i) => {
