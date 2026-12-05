@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Archive, Pause, Play, RotateCcw, SquareParking, Trash2 } from "lucide-react";
 import { Button, StatusTag } from "@/components/ui";
@@ -52,8 +52,13 @@ export function LifecycleControls({
   // Opened by Pause itself: the non-blocking "Remind me?" offer.
   const [reminderOpen, setReminderOpen] = useState(false);
   const isRoot = item.id === root.id;
+  const active = isActive(item);
+  // An undone pause must not leave the offer armed for a later redo.
+  useEffect(() => {
+    if (active) setReminderOpen(false);
+  }, [active]);
 
-  if (isActive(item)) {
+  if (active) {
     if (!isRoot) return null;
     return (
       <div className={controls}>
