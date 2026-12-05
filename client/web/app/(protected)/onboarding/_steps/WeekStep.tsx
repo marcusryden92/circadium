@@ -1,9 +1,8 @@
 "use client";
 
-import { MapPin } from "lucide-react";
 import clsx from "clsx";
-import { Switch, Combobox, TimePicker } from "@/components/ui";
-import { useLocations, useWeekStartDay } from "@/hooks/useCalendarData";
+import { Switch, TimePicker } from "@/components/ui";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   orderedWeekDays,
@@ -11,28 +10,17 @@ import {
 } from "@circadium/shared/domain/weekdays";
 import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";
-import {
-  ALL_WEEK_DAYS,
-  expandDailyRange,
-  type WeekUIState,
-} from "../_lib/weekTemplates";
-import { workWindowSpans } from "../_lib/workCategory";
+import type { WeekUIState } from "../_lib/weekTemplates";
 import {
   fieldStack,
   fieldLabel,
-  fieldHelp,
   timeRow,
   timeDash,
   dayToggles,
   dayToggle,
   dayToggleOn,
   sectionToggleRow,
-  previewNote,
-  locationOption,
 } from "../onboarding.css";
-import { pluralize } from "@/utils/pluralize";
-
-export type { WeekUIState } from "../_lib/weekTemplates";
 
 type WeekStepProps = {
   stepIndex: number;
@@ -45,6 +33,10 @@ type WeekStepProps = {
   continueDisabled?: boolean;
 };
 
+type TimeKey = "sleepStart" | "sleepEnd" | "workStart" | "workEnd";
+
+// Only the two anchors that decide where everything else can go. Exercise,
+// routines, and the full week grid stay on the calendar's own Week structure.
 export function WeekStep({
   stepIndex,
   totalSteps,
@@ -55,55 +47,16 @@ export function WeekStep({
   onSkip,
   continueDisabled = false,
 }: WeekStepProps) {
-  const locations = useLocations();
   const weekStartDay = useWeekStartDay();
-  const dayButtons = orderedWeekDays(weekStartDay).map((day) => ({
-    day,
-    label: WEEKDAY_LETTER_LABELS[day],
-  }));
   const patch = (next: Partial<WeekUIState>) => onChange({ ...value, ...next });
 
-  const toggleDayIn = (
-    key: "workDays" | "exerciseDays",
-    day: WeekDayIntegers,
-  ) => {
-    const current = value[key];
+  const toggleWorkDay = (day: WeekDayIntegers) => {
     patch({
-      [key]: current.includes(day)
-        ? current.filter((d) => d !== day)
-        : [...current, day],
+      workDays: value.workDays.includes(day)
+        ? value.workDays.filter((d) => d !== day)
+        : [...value.workDays, day],
     });
   };
-
-  const dayToggleRow = (key: "workDays" | "exerciseDays") => (
-    <div className={dayToggles}>
-      {dayButtons.map(({ day, label }) => {
-        const on = value[key].includes(day);
-        return (
-          <button
-            key={day}
-            type="button"
-            className={clsx(dayToggle, on && dayToggleOn)}
-            onClick={() => toggleDayIn(key, day)}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  type TimeKey =
-    | "sleepStart"
-    | "sleepEnd"
-    | "workStart"
-    | "workEnd"
-    | "exerciseStart"
-    | "exerciseEnd"
-    | "morningStart"
-    | "morningEnd"
-    | "eveningStart"
-    | "eveningEnd";
 
   const timeRange = (startKey: TimeKey, endKey: TimeKey, label: string) => (
     <div className={timeRow}>
@@ -121,51 +74,12 @@ export function WeekStep({
     </div>
   );
 
-  const sleepBlocks = value.sleepEnabled
-    ? expandDailyRange(ALL_WEEK_DAYS, value.sleepStart, value.sleepEnd).length
-    : 0;
-  // Counted the way work hours are saved, so an overnight shift is the two
-  // windows the Calendar will show for it.
-  const workBlocks = value.workEnabled
-    ? workWindowSpans({
-        start: value.workStart,
-        end: value.workEnd,
-        days: value.workDays,
-      }).length
-    : 0;
-  const exerciseBlocks = value.exerciseEnabled
-    ? expandDailyRange(
-        value.exerciseDays,
-        value.exerciseStart,
-        value.exerciseEnd,
-        false,
-      ).length
-    : 0;
-  const morningBlocks = value.morningEnabled
-    ? expandDailyRange(
-        ALL_WEEK_DAYS,
-        value.morningStart,
-        value.morningEnd,
-        false,
-      ).length
-    : 0;
-  const eveningBlocks = value.eveningEnabled
-    ? expandDailyRange(
-        ALL_WEEK_DAYS,
-        value.eveningStart,
-        value.eveningEnd,
-        false,
-      ).length
-    : 0;
-  const totalBlocks =
-    sleepBlocks + workBlocks + exerciseBlocks + morningBlocks + eveningBlocks;
-
   return (
     <StepFrame
       stepIndex={stepIndex}
       totalSteps={totalSteps}
-      title="Sketch your week"
-      subtitle="A few anchors so the first generated week looks like your life. Refine the full grid anytime in Calendar."
+      title="Two quick questions"
+      subtitle="So nothing gets planned while you sleep or work."
       onSkip={onSkip}
       footer={
         <StepFooter
@@ -197,87 +111,25 @@ export function WeekStep({
         {value.workEnabled && (
           <>
             {timeRange("workStart", "workEnd", "Work")}
-            {dayToggleRow("workDays")}
-            {locations.length > 0 ? (
-              <Combobox<string | null>
-                value={value.workLocationId}
-                onChange={(v) => patch({ workLocationId: v })}
-                options={[
-                  { value: null, label: "Anywhere" },
-                  ...locations.map((loc) => ({
-                    value: loc.id,
-                    label: loc.name,
-                  })),
-                ]}
-                renderValue={(opt) =>
-                  opt && opt.value ? (
-                    <span className={locationOption}>
-                      <MapPin size={12} strokeWidth={2} />
-                      {opt.label}
-                    </span>
-                  ) : (
-                    "Anywhere"
-                  )
-                }
-                ariaLabel="Work location"
-                width={240}
-              />
-            ) : (
-              <span className={fieldHelp}>
-                Add a location on the previous step to attach one to these
-                blocks.
-              </span>
-            )}
+            <div className={dayToggles}>
+              {orderedWeekDays(weekStartDay).map((day) => {
+                const on = value.workDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={clsx(dayToggle, on && dayToggleOn)}
+                    onClick={() => toggleWorkDay(day)}
+                    aria-pressed={on}
+                  >
+                    {WEEKDAY_LETTER_LABELS[day]}
+                  </button>
+                );
+              })}
+            </div>
           </>
         )}
       </div>
-
-      <div className={fieldStack}>
-        <div className={sectionToggleRow}>
-          <span className={fieldLabel}>Do you exercise on set days?</span>
-          <Switch
-            checked={value.exerciseEnabled}
-            onCheckedChange={(checked) => patch({ exerciseEnabled: checked })}
-          />
-        </div>
-        {value.exerciseEnabled && (
-          <>
-            {timeRange("exerciseStart", "exerciseEnd", "Exercise")}
-            {dayToggleRow("exerciseDays")}
-          </>
-        )}
-      </div>
-
-      <div className={fieldStack}>
-        <div className={sectionToggleRow}>
-          <span className={fieldLabel}>A morning routine?</span>
-          <Switch
-            checked={value.morningEnabled}
-            onCheckedChange={(checked) => patch({ morningEnabled: checked })}
-          />
-        </div>
-        {value.morningEnabled &&
-          timeRange("morningStart", "morningEnd", "Morning routine")}
-      </div>
-
-      <div className={fieldStack}>
-        <div className={sectionToggleRow}>
-          <span className={fieldLabel}>An evening routine?</span>
-          <Switch
-            checked={value.eveningEnabled}
-            onCheckedChange={(checked) => patch({ eveningEnabled: checked })}
-          />
-        </div>
-        {value.eveningEnabled &&
-          timeRange("eveningStart", "eveningEnd", "Evening routine")}
-      </div>
-
-      {totalBlocks > 0 && (
-        <span className={previewNote}>
-          This adds {totalBlocks} weekly {pluralize(totalBlocks, "block")} —
-          refine anytime in Calendar.
-        </span>
-      )}
     </StepFrame>
   );
 }

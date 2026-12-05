@@ -35,6 +35,9 @@ import {
   selectionCaption,
 } from "../onboarding.css";
 
+// The non-assistant path: shown in the assistant's place when the assistant
+// can't be used (daily budget spent, Anthropic unreachable), so setup still
+// ends with roles.
 type RolesStepProps = {
   stepIndex: number;
   totalSteps: number;
@@ -129,7 +132,7 @@ export function RolesStep({
       stepIndex={stepIndex}
       totalSteps={totalSteps}
       title="Choose your roles"
-      subtitle="The key roles you play in life — you'll set goals within each one. Group finer categories under them later."
+      subtitle="The assistant isn't available right now, so pick the key roles you play in life yourself. Everything you wrote down is already saved as tasks."
       onSkip={onSkip}
       footer={
         <StepFooter

@@ -18,47 +18,21 @@ import {
   weekFormFromState,
 } from "@/app/(protected)/onboarding/_lib/weekTemplates";
 import {
-  incompleteLabel,
-  incompleteRowsMessage,
-  isIncomplete,
-} from "@/app/(protected)/onboarding/_lib/locationRowRules";
+  migrateProgress,
+  toWeekState,
+} from "@/app/(protected)/onboarding/_lib/onboardingProgress";
 import {
-  patchRowByKey,
-  rowFromLocation,
-  type LocationRow,
-} from "@/app/(protected)/onboarding/_components/LocationRows";
-import { migrateProgress } from "@/app/(protected)/onboarding/_lib/onboardingProgress";
+  nextStepIndex,
+  prevStepIndex,
+  STEP,
+  stepIndexFromV4,
+  TOTAL_STEPS,
+} from "@/app/(protected)/onboarding/_lib/onboardingSteps";
 import type { Category } from "@/types/prisma";
-
-// LocationRows renders through the design system and the Places hooks; only
-// its pure row helpers are exercised here.
-jest.mock("../../components/ui", () => ({ Input: () => null }));
-jest.mock("../../hooks/usePlaceSearch", () => ({ usePlaceSearch: jest.fn() }));
-jest.mock("../../components/locations/PredictionsList", () => ({
-  usePredictionsList: jest.fn(),
-}));
 
 function category(id: string, name: string, parentId: string | null): Category {
   return { id, name, parentId } as Category;
 }
-
-function row(overrides: Partial<LocationRow> = {}): LocationRow {
-  return {
-    key: "k",
-    name: "",
-    query: "",
-    selected: null,
-    createdId: null,
-    ...overrides,
-  };
-}
-
-const prediction = {
-  placeId: "p1",
-  description: "1 Main St",
-  mainText: "1 Main St",
-  secondaryText: "",
-};
 
 describe("name matching", () => {
   it("normalizes by trimming and lower-casing", () => {
@@ -175,22 +149,12 @@ describe("weekFormFromState", () => {
     expect(weekFormFromState(DEFAULT_WEEK, "home-1")).toEqual({
       sleep: { start: "22:00", end: "07:00", locationId: "home-1" },
       work: null,
-      exercise: null,
-      morning: null,
-      evening: null,
     });
   });
 
-  it("maps every enabled section", () => {
+  it("maps enabled work hours with their location", () => {
     const form = weekFormFromState(
-      {
-        ...DEFAULT_WEEK,
-        workEnabled: true,
-        workLocationId: "work-1",
-        exerciseEnabled: true,
-        morningEnabled: true,
-        eveningEnabled: true,
-      },
+      { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "work-1" },
       null,
     );
     expect(form.sleep?.locationId).toBeNull();
@@ -200,72 +164,60 @@ describe("weekFormFromState", () => {
       days: [1, 2, 3, 4, 5],
       locationId: "work-1",
     });
-    expect(form.exercise).toEqual({
-      start: "18:00",
-      end: "19:00",
-      days: [1, 3, 5],
-    });
-    expect(form.morning).toEqual({
-      start: "07:00",
-      end: "07:30",
-      locationId: null,
-    });
-    expect(form.evening).toEqual({
-      start: "21:30",
-      end: "22:00",
-      locationId: null,
-    });
+  });
+
+  it("maps a disabled sleep section to null", () => {
+    expect(
+      weekFormFromState({ ...DEFAULT_WEEK, sleepEnabled: false }, "home-1"),
+    ).toEqual({ sleep: null, work: null });
   });
 });
 
-describe("location rows", () => {
-  it("builds a created row without a session token", () => {
-    const built = rowFromLocation({ id: "l1", name: "Gym", address: "2 Elm" });
-    expect(built).toMatchObject({
-      name: "Gym",
-      query: "2 Elm",
-      selected: null,
-      createdId: "l1",
-    });
-    expect(built.sessionToken).toBeUndefined();
+describe("toWeekState", () => {
+  it("keeps the sleep and work fields and drops a v4 snapshot's routines", () => {
+    const v4Week = {
+      ...DEFAULT_WEEK,
+      workEnabled: true,
+      exerciseEnabled: true,
+      exerciseStart: "18:00",
+      exerciseEnd: "19:00",
+      exerciseDays: [1, 3, 5],
+      morningEnabled: false,
+      morningStart: "07:00",
+      morningEnd: "07:30",
+    };
+    expect(toWeekState(v4Week)).toEqual({ ...DEFAULT_WEEK, workEnabled: true });
   });
 
-  it("patches only the row with the key", () => {
-    const rows = [row({ key: "a" }), row({ key: "b" })];
-    const next = patchRowByKey(rows, "b", { createdId: "x" });
-    expect(next[0]).toBe(rows[0]);
-    expect(next[1].createdId).toBe("x");
-    expect(patchRowByKey(rows, "missing", { name: "n" })).toEqual(rows);
+  it("rejects a snapshot with a malformed sleep or work field", () => {
+    expect(toWeekState({ ...DEFAULT_WEEK, sleepEnd: "7am" })).toBeNull();
+    expect(toWeekState({ ...DEFAULT_WEEK, workDays: [1, 9] })).toBeNull();
+    expect(toWeekState({ ...DEFAULT_WEEK, workLocationId: 3 })).toBeNull();
+    expect(toWeekState(null)).toBeNull();
+  });
+});
+
+describe("step order", () => {
+  it("passes over the priorities step when there is nothing to star", () => {
+    expect(nextStepIndex(STEP.capture, true)).toBe(STEP.priorities);
+    expect(nextStepIndex(STEP.capture, false)).toBe(STEP.assistant);
+    expect(prevStepIndex(STEP.assistant, true)).toBe(STEP.priorities);
+    expect(prevStepIndex(STEP.assistant, false)).toBe(STEP.capture);
   });
 
-  it("flags a started row that cannot be created", () => {
-    expect(isIncomplete(row())).toBe(false);
-    expect(isIncomplete(row({ query: "somewhere" }))).toBe(true);
-    expect(isIncomplete(row({ name: "Home", selected: prediction }))).toBe(
-      false,
-    );
-    expect(isIncomplete(row({ selected: prediction }))).toBe(true);
-    expect(isIncomplete(row({ query: "x", createdId: "l1" }))).toBe(false);
+  it("walks the rest in order and stops at both ends", () => {
+    expect(nextStepIndex(STEP.assistant, false)).toBe(STEP.rhythm);
+    expect(nextStepIndex(STEP.rhythm, false)).toBe(STEP.reveal);
+    expect(nextStepIndex(STEP.reveal, true)).toBe(STEP.reveal);
+    expect(prevStepIndex(STEP.reveal, false)).toBe(STEP.rhythm);
+    expect(prevStepIndex(STEP.capture, true)).toBe(STEP.capture);
+    expect(TOTAL_STEPS).toBe(5);
   });
 
-  it("labels an incomplete row by name, else by a shortened address", () => {
-    expect(incompleteLabel(row({ name: " Home " }))).toBe("Home");
-    expect(incompleteLabel(row({ query: "short" }))).toBe("short");
-    expect(incompleteLabel(row({ query: "a".repeat(50) }))).toBe(
-      `${"a".repeat(40)}…`,
-    );
-  });
-
-  it("builds the blocking message", () => {
-    expect(incompleteRowsMessage([row()])).toBeNull();
-    expect(incompleteRowsMessage([row({ name: "Home", query: "x" })])).toMatch(
-      /^Home needs both/,
-    );
-    expect(
-      incompleteRowsMessage([
-        row({ name: "A", query: "x" }),
-        row({ name: "B", query: "y" }),
-      ]),
-    ).toMatch(/^A, B need both/);
+  it("resumes a six-step session on capture, or on the assistant from its AI step", () => {
+    for (const v4Index of [0, 1, 2, 3, 4]) {
+      expect(stepIndexFromV4(v4Index)).toBe(STEP.capture);
+    }
+    expect(stepIndexFromV4(5)).toBe(STEP.assistant);
   });
 });

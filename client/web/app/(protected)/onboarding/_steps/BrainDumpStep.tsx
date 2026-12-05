@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
+import { Button } from "@/components/ui";
 import { AddRow } from "../_components/AddRow";
-import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";
 import type { DumpItem } from "../_lib/brainDumpRows";
 import {
@@ -13,6 +13,8 @@ import {
   dumpRowTitle,
   dumpRemove,
   dumpEmpty,
+  footerActions,
+  skipLink,
 } from "../onboarding.css";
 
 type BrainDumpStepProps = {
@@ -20,20 +22,30 @@ type BrainDumpStepProps = {
   totalSteps: number;
   items: DumpItem[];
   onChange: (next: DumpItem[]) => void;
-  onBack: () => void;
-  onContinue: () => void;
-  onSkip: () => void;
+  // Receives the jots to commit, including one still sitting in the input:
+  // typing a single thought and pressing Continue must not lose it.
+  onContinue: (items: DumpItem[]) => void;
+  onSkipSetup: () => void;
+  finishing: boolean;
+  // True while the initial calendar snapshot is still loading — committing
+  // before it lands would be wholesale-replaced by the fetch.
   continueDisabled?: boolean;
 };
 
+function newJot(title: string): DumpItem {
+  return { id: uuidv4(), title, type: "task", starred: false };
+}
+
+// The first screen is the welcome and the brain dump at once, so the flow
+// starts with relief (getting things out of the head) instead of a form.
 export function BrainDumpStep({
   stepIndex,
   totalSteps,
   items,
   onChange,
-  onBack,
   onContinue,
-  onSkip,
+  onSkipSetup,
+  finishing,
   continueDisabled = false,
 }: BrainDumpStepProps) {
   const [jot, setJot] = useState("");
@@ -41,7 +53,7 @@ export function BrainDumpStep({
   const addItem = () => {
     const title = jot.trim();
     if (!title) return;
-    onChange([...items, { id: uuidv4(), title, type: "task", starred: false }]);
+    onChange([...items, newJot(title)]);
     setJot("");
   };
 
@@ -49,19 +61,42 @@ export function BrainDumpStep({
     onChange(items.filter((it) => it.id !== id));
   };
 
+  const handleContinue = () => {
+    const pending = jot.trim();
+    if (!pending) {
+      onContinue(items);
+      return;
+    }
+    setJot("");
+    onContinue([...items, newJot(pending)]);
+  };
+
   return (
     <StepFrame
       stepIndex={stepIndex}
       totalSteps={totalSteps}
-      title="Clear your mental desk"
-      subtitle="Write down the things on your mind that you need to do — big or small, vague or specific. The assistant sorts them out with you next: what's a quick task, what's a bigger goal, what needs a deadline."
-      onSkip={onSkip}
+      title="Welcome to Circadium"
+      subtitle="What's on your mind? Write down the things you need to do, big or small, vague or specific. Nothing needs sorting yet."
       footer={
-        <StepFooter
-          onBack={onBack}
-          onContinue={onContinue}
-          continueDisabled={continueDisabled}
-        />
+        <>
+          <button
+            type="button"
+            className={skipLink}
+            onClick={onSkipSetup}
+            disabled={finishing}
+          >
+            Skip setup
+          </button>
+          <div className={footerActions}>
+            <Button
+              variant="glassInk"
+              onClick={handleContinue}
+              disabled={continueDisabled || finishing}
+            >
+              Continue
+            </Button>
+          </div>
+        </>
       }
     >
       <AddRow

@@ -26,8 +26,8 @@ type StepFrameProps = {
   footer: ReactNode;
   onSkip?: () => void;
   skipDisabled?: boolean;
-  // Breaks out of the narrow form width — used by the embedded AI step's
-  // split-pane workspace.
+  // Breaks out of the narrow form width — used by the embedded assistant's
+  // split-pane workspace and the week reveal.
   wide?: boolean;
 };
 

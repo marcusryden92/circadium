@@ -29,6 +29,7 @@ import {
   type DumpItem,
 } from "@/app/(protected)/onboarding/_lib/brainDumpRows";
 import { migrateProgress } from "@/app/(protected)/onboarding/_lib/onboardingProgress";
+import { STEP } from "@/app/(protected)/onboarding/_lib/onboardingSteps";
 import type { Planner } from "@/types/prisma";
 
 function candidateIdsFor(selections: RoleSelection[]): Map<string, string> {
@@ -204,30 +205,13 @@ describe("buildWeekTemplates", () => {
     expect(new Set(templates.map((t) => t.id)).size).toBe(templates.length);
   });
 
-  it("emits a within-day routine as one short block per day", () => {
+  it("puts sleep at the given location", () => {
     const templates = buildWeekTemplates(
-      { sleep: null, work: null, morning: { start: "07:00", end: "07:30" } },
+      { sleep: { start: "23:00", end: "07:00", locationId: "home-1" }, work: null },
       USER_ID,
       NOW,
     );
-    expect(templates).toHaveLength(ALL_WEEK_DAYS.length);
-    expect(templates.every((t) => t.title === "Morning routine")).toBe(true);
-    expect(templates.every((t) => t.duration === 30)).toBe(true);
-  });
-
-  it("drops a routine whose end is not after its start instead of wrapping overnight", () => {
-    // "10:00" meant as 10 PM but read as 10 AM: end <= start. A within-day
-    // routine must not balloon into a multi-hour overnight block.
-    const templates = buildWeekTemplates(
-      {
-        sleep: null,
-        work: null,
-        evening: { start: "21:30", end: "10:00" },
-      },
-      USER_ID,
-      NOW,
-    );
-    expect(templates).toEqual([]);
+    expect(templates.every((t) => t.locationId === "home-1")).toBe(true);
   });
 });
 
@@ -527,26 +511,24 @@ describe("reconcileWeekTemplateRows", () => {
     }
   });
 
-  it("keeps fresh rows for changed blocks and never reuses one row twice", () => {
-    const withRoutine: WeekFormInput = {
-      sleep: { start: "23:00", end: "07:00" },
-      work: null,
-      morning: { start: "07:00", end: "07:30" },
-    };
-    const first = buildWeekTemplates(withRoutine, USER_ID, NOW);
+  it("keeps fresh rows for changed blocks", () => {
+    const first = buildWeekTemplates(input, USER_ID, NOW);
     const changed = buildWeekTemplates(
-      { ...withRoutine, sleep: { start: "22:00", end: "07:00" } },
+      { ...input, sleep: { start: "22:00", end: "07:00" } },
       USER_ID,
       "2026-07-06T00:00:00.000Z",
     );
     const reconciled = reconcileWeekTemplateRows(first, changed);
-    // Sleep moved to 22:00 (fresh rows); the untouched morning routine rows
-    // are reused from the previous commit.
-    const sleep = reconciled.filter((t) => t.title === "Sleep");
-    const morning = reconciled.filter((t) => t.title === "Morning routine");
-    expect(sleep.every((t) => !first.includes(t))).toBe(true);
-    expect(morning.every((t) => first.includes(t))).toBe(true);
+    expect(reconciled.every((t) => !first.includes(t))).toBe(true);
     expect(new Set(reconciled.map((t) => t.id)).size).toBe(reconciled.length);
+  });
+
+  it("never reuses one previous row twice", () => {
+    const [only] = buildWeekTemplates(input, USER_ID, NOW);
+    const twin = { ...only, id: "fresh" };
+    const reconciled = reconcileWeekTemplateRows([only], [twin, { ...twin }]);
+    expect(reconciled[0]).toBe(only);
+    expect(reconciled[1]).not.toBe(only);
   });
 });
 
@@ -990,14 +972,14 @@ describe("migrateProgress", () => {
     expect(migrateProgress("nope")).toBeNull();
   });
 
-  it("maps a versionless AI-step payload to the new AI index and empties the dump", () => {
+  it("maps a versionless AI-step payload to the assistant and empties the dump", () => {
     const migrated = migrateProgress({
       stepIndex: 4,
       weekTemplateIds: ["t-1", "t-2"],
     });
     expect(migrated).toEqual({
-      version: 4,
-      stepIndex: 5,
+      version: 5,
+      stepIndex: STEP.assistant,
       roleCommittedIds: [],
       weekTemplateIds: ["t-1", "t-2"],
       week: null,
@@ -1008,27 +990,26 @@ describe("migrateProgress", () => {
     });
   });
 
-  it("leaves an early versionless step index untouched", () => {
-    expect(migrateProgress({ stepIndex: 1 })?.stepIndex).toBe(1);
+  it("resumes an early versionless step on capture", () => {
+    expect(migrateProgress({ stepIndex: 1 })?.stepIndex).toBe(STEP.capture);
   });
 
   it("rebuilds v2 dumpCommittedIds into snapshots from the persisted jots", () => {
-    const dumpItems: DumpItem[] = [{ id: "d-1", title: "Ship", type: "goal", starred: false }];
     const migrated = migrateProgress({
       version: 2,
       stepIndex: 4,
       weekTemplateIds: [],
-      dumpItems,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "goal" }],
       dumpCommittedIds: ["d-1"],
     });
     expect(migrated).toEqual({
-      version: 4,
-      stepIndex: 4,
+      version: 5,
+      stepIndex: STEP.capture,
       roleCommittedIds: [],
       weekTemplateIds: [],
       week: null,
       weekWorkApplied: false,
-      dumpItems,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
       dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
       aiConversationId: null,
     });
@@ -1044,28 +1025,68 @@ describe("migrateProgress", () => {
       dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal" }],
     };
     expect(migrateProgress(payload)).toEqual({
-      ...payload,
-      version: 4,
+      version: 5,
+      stepIndex: STEP.capture,
+      roleCommittedIds: ["cat-1"],
+      weekTemplateIds: ["t-1"],
       week: null,
       weekWorkApplied: false,
-      aiConversationId: null,
       dumpItems: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
-      dumpCommitted: [
-        { id: "d-1", title: "Ship", type: "goal", starred: false },
-      ],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
+      aiConversationId: null,
     });
   });
 
-  it("passes a v4 payload through, keeping a valid week snapshot", () => {
-    const payload = {
+  it("maps a v4 payload's six-step index and keeps its owned ids, jots, and week", () => {
+    const v4Week = {
+      ...DEFAULT_WEEK,
+      workEnabled: true,
+      workLocationId: "loc-1",
+      exerciseEnabled: true,
+      exerciseStart: "18:00",
+      exerciseEnd: "19:00",
+      exerciseDays: [1, 3, 5],
+      morningEnabled: false,
+      morningStart: "07:00",
+      morningEnd: "07:30",
+      eveningEnabled: false,
+      eveningStart: "21:30",
+      eveningEnd: "22:00",
+    };
+    const migrated = migrateProgress({
       version: 4,
-      stepIndex: 3,
+      stepIndex: 5,
+      roleCommittedIds: ["cat-1"],
+      weekTemplateIds: ["t-1"],
+      week: v4Week,
+      weekWorkApplied: true,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "task" }],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "task" }],
+      aiConversationId: "conv-1",
+    });
+    expect(migrated).toEqual({
+      version: 5,
+      stepIndex: STEP.assistant,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
       week: { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "loc-1" },
       weekWorkApplied: true,
-      dumpItems: [],
-      dumpCommitted: [],
+      dumpItems: [{ id: "d-1", title: "Ship", type: "task", starred: false }],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "task", starred: false }],
+      aiConversationId: "conv-1",
+    });
+  });
+
+  it("passes a v5 payload through, keeping its step and stars", () => {
+    const payload = {
+      version: 5,
+      stepIndex: STEP.rhythm,
+      roleCommittedIds: ["cat-1"],
+      weekTemplateIds: ["t-1"],
+      week: { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "loc-1" },
+      weekWorkApplied: true,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "task", starred: true }],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "task", starred: true }],
       aiConversationId: "conv-1",
     };
     expect(migrateProgress(payload)).toEqual(payload);
@@ -1073,8 +1094,8 @@ describe("migrateProgress", () => {
 
   it("rejects a malformed week snapshot instead of half-restoring it", () => {
     const migrated = migrateProgress({
-      version: 4,
-      stepIndex: 3,
+      version: 5,
+      stepIndex: STEP.rhythm,
       roleCommittedIds: [],
       weekTemplateIds: [],
       week: { ...DEFAULT_WEEK, sleepStart: "25:0", workDays: [1, "x"] },
@@ -1087,12 +1108,12 @@ describe("migrateProgress", () => {
 
   it("drops non-string ids and malformed dump items", () => {
     const migrated = migrateProgress({
-      version: 3,
-      stepIndex: 4,
+      version: 5,
+      stepIndex: STEP.priorities,
       roleCommittedIds: ["a", 2, null],
       weekTemplateIds: ["ok", 3, null],
       dumpItems: [
-        { id: "d-1", title: "Ok", type: "task" },
+        { id: "d-1", title: "Ok", type: "task", starred: "yes" },
         { id: "", title: "no id", type: "task" },
         { id: "d-2", title: "bad type", type: "nope" },
       ],
@@ -1100,7 +1121,9 @@ describe("migrateProgress", () => {
     });
     expect(migrated?.roleCommittedIds).toEqual(["a"]);
     expect(migrated?.weekTemplateIds).toEqual(["ok"]);
-    expect(migrated?.dumpItems).toEqual([{ id: "d-1", title: "Ok", type: "task", starred: false }]);
+    expect(migrated?.dumpItems).toEqual([
+      { id: "d-1", title: "Ok", type: "task", starred: false },
+    ]);
     expect(migrated?.dumpCommitted).toEqual([
       { id: "d-1", title: "Ok", type: "task", starred: false },
     ]);
