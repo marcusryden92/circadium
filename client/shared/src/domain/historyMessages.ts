@@ -26,7 +26,7 @@ export const historyMessages = {
     uncomplete: (title: string | null | undefined) =>
       `mark ${q(title)} not done`,
     ready: (title: string, ready: boolean) =>
-      ready ? `mark ${q(title)} ready` : `pause ${q(title)}`,
+      ready ? `mark ${q(title)} ready` : `mark ${q(title)} not ready`,
     move: (title: string | null | undefined) => `move ${q(title)}`,
     reorder: (title: string | null | undefined) => `reorder ${q(title)}`,
     promote: (title: string) => `promote ${q(title)} to top level`,
@@ -38,6 +38,40 @@ export const historyMessages = {
     priorityMany: (count: number) => `set priority on ${count} items`,
     colorMany: (count: number) => `set color on ${count} items`,
     categoryMany: (count: number) => `assign category on ${count} items`,
+  },
+  // Moves between Active, Paused, Parking Lot, Archive and Trash, and the
+  // answers the dashboard's prompts record. The Delete buttons that send an
+  // item to Trash keep item.delete, the word the user clicked.
+  lifecycle: {
+    pause: (title: string | null | undefined) => `pause ${q(title)}`,
+    resume: (title: string | null | undefined) => `resume ${q(title)}`,
+    park: (title: string | null | undefined) =>
+      `move ${q(title)} to the Parking Lot`,
+    archive: (title: string | null | undefined) => `archive ${q(title)}`,
+    trash: (title: string | null | undefined) => `move ${q(title)} to Trash`,
+    restore: (title: string | null | undefined) => `restore ${q(title)}`,
+    deletePermanently: (title: string | null | undefined) =>
+      `delete ${q(title)} permanently`,
+    drop: (title: string | null | undefined) => `drop ${q(title)}`,
+    postpone: (title: string | null | undefined) => `postpone ${q(title)}`,
+    remind: (title: string | null | undefined, set: boolean) =>
+      set
+        ? `set a reminder for ${q(title)}`
+        : `clear the reminder for ${q(title)}`,
+    keepActive: (title: string | null | undefined) =>
+      `keep ${q(title)} active`,
+    stopParkPrompt: (title: string | null | undefined) =>
+      `stop asking to park ${q(title)}`,
+    trashMany: (count: number) =>
+      count === 1 ? "move 1 item to Trash" : `move ${count} items to Trash`,
+    restoreMany: (count: number) =>
+      count === 1 ? "restore 1 item" : `restore ${count} items`,
+    deletePermanentlyMany: (count: number) =>
+      count === 1
+        ? "delete 1 item permanently"
+        : `delete ${count} items permanently`,
+    catchUp: (count: number) =>
+      count === 1 ? "answer 1 older item" : `answer ${count} older items`,
   },
   capture: {
     jot: (title: string) => `capture ${q(title)}`,
