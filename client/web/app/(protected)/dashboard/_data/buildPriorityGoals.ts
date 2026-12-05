@@ -2,6 +2,7 @@ import { format, isValid } from "date-fns";
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { PlannerType } from "@/types/prisma";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
 import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
 import {
   getGoalDurationProgress,
@@ -31,13 +32,17 @@ export function buildPriorityGoals(args: {
   } = args;
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
+  // Paused, parked, archived and trashed goals stay out even when the caller
+  // hands over every row.
   const rootGoals = planners.filter(
     (p) =>
       p.plannerType === PlannerType.goal &&
       !p.parentId &&
+      isActive(p) &&
       !plannerIsCompleted(p),
   );
 
+  const activeRows = planners.filter(isActive);
   const hasScores = Object.keys(plannerScores).length > 0;
   const sorted = [...rootGoals].sort((a, b) => {
     if (hasScores) {
@@ -52,16 +57,16 @@ export function buildPriorityGoals(args: {
   });
 
   return sorted.slice(0, limit).map((goal) => {
-    const pctRaw = getGoalDurationProgress(goal, planners);
+    const pctRaw = getGoalDurationProgress(goal, activeRows);
     const pct = pctRaw == null ? 0 : Math.round(pctRaw * 100);
-    const { done, total } = getGoalLeafCounts(goal, planners);
+    const { done, total } = getGoalLeafCounts(goal, activeRows);
     const category = getEffectiveCategory(
       planners,
       goal.id,
       categoryById,
       queueCategoryByRootId,
     );
-    const upcoming = getNextScheduledForGoal(goal, planners, calendar, now);
+    const upcoming = getNextScheduledForGoal(goal, activeRows, calendar, now);
 
     const upcomingStart = upcoming ? new Date(upcoming.start) : null;
     const nextLabel =

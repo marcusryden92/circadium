@@ -74,3 +74,55 @@ describe("buildPriorityGoals next label", () => {
     expect(row.next).toBeUndefined();
   });
 });
+
+describe("buildPriorityGoals lifecycle", () => {
+  const goalsOf = (rows: Planner[]) =>
+    buildPriorityGoals({
+      now: NOW,
+      planners: rows,
+      categories: [],
+      calendar: [],
+      plannerScores: {},
+    }).map((g) => g.id);
+
+  it("leaves out paused, parked, archived and trashed goals", () => {
+    const rows = [
+      goal("active"),
+      { ...goal("paused"), lifecycleState: "PAUSED" as const },
+      { ...goal("parked"), lifecycleState: "PARKED" as const },
+      { ...goal("archived"), lifecycleState: "ARCHIVED" as const },
+      { ...goal("trashed"), lifecycleState: "TRASHED" as const },
+    ];
+    expect(goalsOf(rows)).toEqual(["active"]);
+  });
+
+  it("leaves out a completed goal", () => {
+    const done = {
+      ...goal("done"),
+      completedStartTime: "2026-01-09T09:00:00.000Z",
+      completedEndTime: "2026-01-09T10:00:00.000Z",
+    };
+    expect(goalsOf([done, goal("open")])).toEqual(["open"]);
+  });
+
+  it("does not count a trashed step in the fraction", () => {
+    const rows: Planner[] = [
+      goal("g"),
+      { ...goal("s1"), parentId: "g", plannerType: "task" },
+      {
+        ...goal("s2"),
+        parentId: "g",
+        plannerType: "task",
+        lifecycleState: "TRASHED",
+      },
+    ];
+    const [row] = buildPriorityGoals({
+      now: NOW,
+      planners: rows,
+      categories: [],
+      calendar: [],
+      plannerScores: {},
+    });
+    expect(row.fraction).toBe("0 / 1");
+  });
+});
