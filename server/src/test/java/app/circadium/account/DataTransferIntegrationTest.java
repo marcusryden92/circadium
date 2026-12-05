@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import app.circadium.TestcontainersConfiguration;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -316,6 +317,34 @@ class DataTransferIntegrationTest {
                 String.class, user)).isEqualTo("OFF");
     }
 
+    /** Exports written before the item lifecycle carry none of its keys; their planners come in active. */
+    @Test
+    void anOlderExportWithoutLifecycleKeysImportsItsPlannersActive() throws Exception {
+        String user = "transfer-fail-user";
+        seedUser(user, null, "transfer-fail-user@example.test");
+
+        String older = """
+                {"meta":{"format":"circadium.data-export.v1"},
+                 "planners":[{"id":"p-old","title":"Old item","parentId":null,"plannerType":"task",
+                   "isReady":true,"isTriaged":true,"duration":10,"deadline":null,"starts":null,
+                   "recurrence":null,"recurrenceExceptions":null,"splitting":null,
+                   "completedSegments":null,"maxMinutesPerDay":null,"earliestStartDate":null,
+                   "allowedTimes":null,"linkedItemId":null,"notes":null,"sortOrder":0,
+                   "completedStartTime":null,"completedEndTime":null,"priority":1,
+                   "userId":"x","color":null,"locationId":null,"useParentLocation":false,
+                   "categoryId":null,
+                   "createdAt":"2026-01-02T03:04:05.678Z","updatedAt":"2026-01-02T03:04:05.678Z"}]}
+                """;
+        mockMvc.perform(post("/account/import").with(asUser(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mode\":\"replace\",\"data\":" + older + "}"))
+                .andExpect(status().isOk());
+
+        assertThat(jdbcTemplate.queryForMap("SELECT \"lifecycleState\", \"archivedReason\", \"pausedRemindAt\", "
+                + "\"postponeCount\", \"parkPromptOptOut\", \"trashedAt\" FROM \"Planners\" WHERE \"userId\" = ?",
+                user)).containsExactlyInAnyOrderEntriesOf(lifecycleDefaults());
+    }
+
     @Test
     void bothEndpointsRequireAnAccessToken() throws Exception {
         mockMvc.perform(get("/account/export")).andExpect(status().isUnauthorized());
@@ -342,6 +371,17 @@ class DataTransferIntegrationTest {
     private String plannerId(String userId, String title) {
         return jdbcTemplate.queryForObject("SELECT \"id\" FROM \"Planners\" WHERE \"userId\" = ? "
                 + "AND \"title\" = ?", String.class, userId, title);
+    }
+
+    private static Map<String, Object> lifecycleDefaults() {
+        Map<String, Object> defaults = new HashMap<>();
+        defaults.put("lifecycleState", "ACTIVE");
+        defaults.put("archivedReason", null);
+        defaults.put("pausedRemindAt", null);
+        defaults.put("postponeCount", 0);
+        defaults.put("parkPromptOptOut", false);
+        defaults.put("trashedAt", null);
+        return defaults;
     }
 
     private static String fixture() throws Exception {

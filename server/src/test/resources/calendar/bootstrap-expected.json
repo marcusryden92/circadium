@@ -29,6 +29,12 @@
       "locationId": null,
       "useParentLocation": false,
       "categoryId": "bootstrap-category-a",
+      "lifecycleState": "ACTIVE",
+      "archivedReason": null,
+      "pausedRemindAt": null,
+      "postponeCount": 0,
+      "parkPromptOptOut": false,
+      "trashedAt": null,
       "createdAt": "2026-01-10T10:00:00.000Z",
       "updatedAt": "2026-01-11T10:00:00.000Z"
     },
@@ -60,6 +66,12 @@
       "locationId": "bootstrap-location-b",
       "useParentLocation": false,
       "categoryId": null,
+      "lifecycleState": "ACTIVE",
+      "archivedReason": null,
+      "pausedRemindAt": null,
+      "postponeCount": 0,
+      "parkPromptOptOut": false,
+      "trashedAt": null,
       "createdAt": "2026-01-10T10:01:00.000Z",
       "updatedAt": "2026-01-10T10:01:00.000Z"
     },
@@ -91,6 +103,12 @@
       "locationId": null,
       "useParentLocation": true,
       "categoryId": null,
+      "lifecycleState": "ACTIVE",
+      "archivedReason": null,
+      "pausedRemindAt": null,
+      "postponeCount": 0,
+      "parkPromptOptOut": false,
+      "trashedAt": null,
       "createdAt": "2026-01-10T10:02:00.000Z",
       "updatedAt": "2026-01-10T10:02:00.000Z"
     }

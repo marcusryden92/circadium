@@ -2,6 +2,7 @@ package app.circadium.account;
 
 import app.circadium.auth.AccountFlowException;
 import app.circadium.persistence.DbTime;
+import app.circadium.persistence.enums.PlannerLifecycleState;
 import app.circadium.ws.DataVersionBroadcaster;
 import java.sql.PreparedStatement;
 import java.time.Instant;
@@ -267,6 +268,11 @@ public class DataImportService {
                     values.put("linkedItemId", isMissing(row.get("linkedItemId")) ? null
                             : ref(state, "planner", row.get("linkedItemId")));
                     values.put("userId", userId);
+                    // An export written before the lifecycle columns carries none of them, and base() maps a
+                    // missing key to null, which computeIfAbsent treats as absent: such rows come in active.
+                    values.computeIfAbsent("lifecycleState", key -> PlannerLifecycleState.ACTIVE.name());
+                    values.computeIfAbsent("postponeCount", key -> 0);
+                    values.computeIfAbsent("parkPromptOptOut", key -> false);
                     return values;
                 })
                 .toList(), PLANNER_COLS);
@@ -489,7 +495,10 @@ public class DataImportService {
             new Col("completedStartTime", Kind.STR), new Col("completedEndTime", Kind.STR),
             new Col("priority", Kind.INT), new Col("userId", Kind.STR), new Col("color", Kind.STR),
             new Col("locationId", Kind.STR), new Col("useParentLocation", Kind.BOOL),
-            new Col("categoryId", Kind.STR), new Col("createdAt", Kind.TS), new Col("updatedAt", Kind.TS));
+            new Col("categoryId", Kind.STR), new Col("lifecycleState", Kind.STR),
+            new Col("archivedReason", Kind.STR), new Col("pausedRemindAt", Kind.STR),
+            new Col("postponeCount", Kind.INT), new Col("parkPromptOptOut", Kind.BOOL),
+            new Col("trashedAt", Kind.STR), new Col("createdAt", Kind.TS), new Col("updatedAt", Kind.TS));
 
     private static final List<Col> TASK_PREFERENCE_COLS = List.of(
             new Col("id", Kind.STR), new Col("plannerId", Kind.STR), Col.label("taskType", "TaskTypeEnum"),

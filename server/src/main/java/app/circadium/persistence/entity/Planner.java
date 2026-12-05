@@ -1,5 +1,7 @@
 package app.circadium.persistence.entity;
 
+import app.circadium.persistence.enums.PlannerArchivedReason;
+import app.circadium.persistence.enums.PlannerLifecycleState;
 import app.circadium.persistence.enums.PlannerType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -74,6 +76,21 @@ public class Planner {
     private boolean useParentLocation;
 
     private String categoryId;
+
+    // Hibernate writes every mapped column on insert, so the column default alone would not apply.
+    @Enumerated(EnumType.STRING)
+    private PlannerLifecycleState lifecycleState = PlannerLifecycleState.ACTIVE;
+
+    @Enumerated(EnumType.STRING)
+    private PlannerArchivedReason archivedReason;
+
+    private String pausedRemindAt;
+
+    private int postponeCount;
+
+    private boolean parkPromptOptOut;
+
+    private String trashedAt;
 
     private Instant createdAt;
 

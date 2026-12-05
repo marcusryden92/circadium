@@ -289,7 +289,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-01-10T10:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-goal",
@@ -320,7 +326,13 @@
         "useParentLocation": false,
         "categoryId": "bootstrap-category-a",
         "createdAt": "2026-01-10T10:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-plan",
@@ -351,7 +363,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-01-10T10:01:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-task",
@@ -382,7 +400,13 @@
         "useParentLocation": true,
         "categoryId": null,
         "createdAt": "2026-01-10T10:02:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       }
     ],
     "SimpleEvents": [

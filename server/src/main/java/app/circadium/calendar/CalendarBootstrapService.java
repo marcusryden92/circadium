@@ -138,8 +138,9 @@ public class CalendarBootstrapService {
                 p.getRecurrenceExceptions(), p.getSplitting(), p.getCompletedSegments(), p.getMaxMinutesPerDay(),
                 p.getEarliestStartDate(), p.getAllowedTimes(), p.getLinkedItemId(), p.getNotes(), p.getSortOrder(),
                 p.getCompletedStartTime(), p.getCompletedEndTime(), p.getPriority(), p.getUserId(), p.getColor(),
-                p.getLocationId(), p.isUseParentLocation(), p.getCategoryId(), iso(p.getCreatedAt()),
-                iso(p.getUpdatedAt()));
+                p.getLocationId(), p.isUseParentLocation(), p.getCategoryId(), p.getLifecycleState(),
+                p.getArchivedReason(), p.getPausedRemindAt(), p.getPostponeCount(), p.isParkPromptOptOut(),
+                p.getTrashedAt(), iso(p.getCreatedAt()), iso(p.getUpdatedAt()));
     }
 
     private static CalendarContracts.SimpleEvent toWire(SimpleEvent e,

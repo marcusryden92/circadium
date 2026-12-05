@@ -35,6 +35,12 @@
       "locationId": "loc-1",
       "useParentLocation": false,
       "categoryId": "category-2",
+      "lifecycleState": "ARCHIVED",
+      "archivedReason": "LET_GO",
+      "pausedRemindAt": null,
+      "postponeCount": 0,
+      "parkPromptOptOut": false,
+      "trashedAt": null,
       "createdAt": "2026-01-02T03:04:05.678Z",
       "updatedAt": "2026-01-02T03:04:05.678Z"
     },
@@ -66,6 +72,12 @@
       "locationId": null,
       "useParentLocation": false,
       "categoryId": null,
+      "lifecycleState": "PAUSED",
+      "archivedReason": null,
+      "pausedRemindAt": "2026-02-15T09:00:00.000Z",
+      "postponeCount": 2,
+      "parkPromptOptOut": true,
+      "trashedAt": null,
       "createdAt": "2026-01-02T03:04:05.678Z",
       "updatedAt": "2026-01-02T03:04:05.678Z"
     },
@@ -97,6 +109,12 @@
       "locationId": null,
       "useParentLocation": true,
       "categoryId": null,
+      "lifecycleState": "TRASHED",
+      "archivedReason": null,
+      "pausedRemindAt": null,
+      "postponeCount": 0,
+      "parkPromptOptOut": false,
+      "trashedAt": "2026-01-15T08:00:00.000Z",
       "createdAt": "2026-01-02T03:04:05.678Z",
       "updatedAt": "2026-01-02T03:04:05.678Z"
     }

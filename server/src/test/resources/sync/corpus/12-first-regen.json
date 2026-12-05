@@ -5764,7 +5764,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-01-10T10:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-goal",
@@ -5795,7 +5801,13 @@
         "useParentLocation": false,
         "categoryId": "bootstrap-category-a",
         "createdAt": "2026-01-10T10:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-plan",
@@ -5826,7 +5838,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-01-10T10:01:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "bootstrap-planner-task",
@@ -5857,7 +5875,13 @@
         "useParentLocation": true,
         "categoryId": null,
         "createdAt": "2026-01-10T10:02:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-goal",
@@ -5888,7 +5912,13 @@
         "useParentLocation": false,
         "categoryId": "bootstrap-category-a",
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-00",
@@ -5919,7 +5949,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-01",
@@ -5950,7 +5986,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-02",
@@ -5981,7 +6023,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-03",
@@ -6012,7 +6060,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-04",
@@ -6043,7 +6097,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-05",
@@ -6074,7 +6134,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-06",
@@ -6105,7 +6171,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-07",
@@ -6136,7 +6208,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-08",
@@ -6167,7 +6245,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-09",
@@ -6198,7 +6282,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-10",
@@ -6229,7 +6319,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-11",
@@ -6260,7 +6356,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-12",
@@ -6291,7 +6393,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-13",
@@ -6322,7 +6430,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-14",
@@ -6353,7 +6467,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-15",
@@ -6384,7 +6504,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-16",
@@ -6415,7 +6541,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-17",
@@ -6446,7 +6578,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-18",
@@ -6477,7 +6615,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-19",
@@ -6508,7 +6652,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-20",
@@ -6539,7 +6689,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-21",
@@ -6570,7 +6726,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-22",
@@ -6601,7 +6763,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-23",
@@ -6632,7 +6800,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-24",
@@ -6663,7 +6837,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-25",
@@ -6694,7 +6874,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-26",
@@ -6725,7 +6911,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-27",
@@ -6756,7 +6948,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-28",
@@ -6787,7 +6985,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-29",
@@ -6818,7 +7022,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-30",
@@ -6849,7 +7059,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-31",
@@ -6880,7 +7096,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-32",
@@ -6911,7 +7133,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-33",
@@ -6942,7 +7170,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-34",
@@ -6973,7 +7207,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-35",
@@ -7004,7 +7244,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-36",
@@ -7035,7 +7281,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-37",
@@ -7066,7 +7318,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-38",
@@ -7097,7 +7355,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-39",
@@ -7128,7 +7392,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-40",
@@ -7159,7 +7429,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-41",
@@ -7190,7 +7466,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-42",
@@ -7221,7 +7503,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-43",
@@ -7252,7 +7540,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-44",
@@ -7283,7 +7577,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-45",
@@ -7314,7 +7614,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-46",
@@ -7345,7 +7651,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-47",
@@ -7376,7 +7688,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-48",
@@ -7407,7 +7725,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-49",
@@ -7438,7 +7762,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-50",
@@ -7469,7 +7799,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-51",
@@ -7500,7 +7836,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-52",
@@ -7531,7 +7873,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-53",
@@ -7562,7 +7910,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-54",
@@ -7593,7 +7947,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-55",
@@ -7624,7 +7984,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-56",
@@ -7655,7 +8021,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-57",
@@ -7686,7 +8058,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-58",
@@ -7717,7 +8095,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       },
       {
         "id": "sync-regen-task-59",
@@ -7748,7 +8132,13 @@
         "useParentLocation": false,
         "categoryId": null,
         "createdAt": "2026-03-01T20:00:00",
-        "updatedAt": "<db-owned>"
+        "updatedAt": "<db-owned>",
+        "lifecycleState": "ACTIVE",
+        "archivedReason": null,
+        "pausedRemindAt": null,
+        "postponeCount": 0,
+        "parkPromptOptOut": false,
+        "trashedAt": null
       }
     ],
     "SimpleEvents": [

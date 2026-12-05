@@ -270,9 +270,9 @@ public class DemoSeeder implements CommandLineRunner {
         plannerRows++;
         jdbc.update("""
                 INSERT INTO "Planners" ("id", "title", "parentId", "plannerType", "isReady", "isTriaged",
-                    "duration", "deadline", "starts", "recurrence", "allowedTimes", "sortOrder", "priority",
-                    "userId", "color", "locationId", "useParentLocation", "categoryId", "createdAt")
-                VALUES (?, ?, ?, ?::"PlannerType", true, true, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    "lifecycleState", "duration", "deadline", "starts", "recurrence", "allowedTimes", "sortOrder",
+                    "priority", "userId", "color", "locationId", "useParentLocation", "categoryId", "createdAt")
+                VALUES (?, ?, ?, ?::"PlannerType", true, true, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, id, title, parentId, plannerType, duration, deadline, starts, recurrence, allowedTimes,
                 sortOrder, priority, USER_ID, color, locationId, useParentLocation, categoryId, now);
     }
