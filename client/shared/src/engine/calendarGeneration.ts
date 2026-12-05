@@ -18,7 +18,10 @@ import {
   PlannerDependency,
 } from "../contracts";
 import { CalendarGenerator } from "./core/CalendarGenerator";
-import { applyQueueCategoryInheritance } from "./helpers/CalendarGenerator";
+import {
+  applyLifecycleBoundary,
+  applyQueueCategoryInheritance,
+} from "./helpers/CalendarGenerator";
 import type {
   TravelTimeEntry,
   LocationGroupingScoresConfig,
@@ -99,12 +102,23 @@ export function generateCalendar(
   // plan, and the generator returns empty events on any validation failure.
   // Drop them once here, at the input boundary.
   const triagedPlanners = planner.filter((p) => p.isTriaged !== false);
+  // Items that are not active (paused, parked, archived, trashed) leave here
+  // too, together with their past placements, and the queues and
+  // dependencies the gate reads are bridged around them. The bridge needs
+  // the non-active rows to see the order they carry, so it runs before any
+  // of them is dropped.
+  const lifecycle = applyLifecycleBoundary(
+    triagedPlanners,
+    opts.queues ?? [],
+    opts.dependencies ?? [],
+    prevCalendar,
+  );
   // Queue category inheritance is also an input-boundary substitution:
   // categoryless root members adopt their queue's category before any map
   // is built, so every downstream consumer sees it without signature changes.
   const scheduledPlanners = applyQueueCategoryInheritance(
-    triagedPlanners,
-    opts.queues ?? [],
+    lifecycle.planners,
+    lifecycle.queues,
   );
 
   // Logging configuration - set enableLogging to false to disable all logging.
@@ -139,11 +153,11 @@ export function generateCalendar(
     weekStartDay,
     templates: template,
     planners: scheduledPlanners,
-    previousCalendar: prevCalendar,
+    previousCalendar: lifecycle.previousCalendar,
     previousEngineMessages: opts.previousEngineMessages,
     categories: opts.categories,
-    queues: opts.queues,
-    dependencies: opts.dependencies,
+    queues: lifecycle.queues,
+    dependencies: lifecycle.dependencies,
     externalBusyEvents: opts.externalBusyEvents,
     occurrenceCompletions: opts.occurrenceCompletions,
     config: {
