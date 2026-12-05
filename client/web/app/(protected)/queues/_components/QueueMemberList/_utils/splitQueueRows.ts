@@ -36,6 +36,25 @@ export function splitQueueRows(
   return { rows, activeRows, completedRows };
 }
 
+// The members the queue's list shows, in progress and completed, by queue
+// id: the counts on the queues page match what the list holds, while a
+// hidden member keeps its place in the order.
+export function countVisibleMembers(
+  queues: Queue[],
+  plannerById: Map<string, Planner>,
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const queue of queues) {
+    let count = 0;
+    for (const member of queue.members) {
+      const item = plannerById.get(member.plannerId);
+      if (item && isActive(item)) count += 1;
+    }
+    counts.set(queue.id, count);
+  }
+  return counts;
+}
+
 export function resolveMemberCategory(
   item: Planner,
   categoryById: Map<string, Category>,

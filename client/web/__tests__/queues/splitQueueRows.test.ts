@@ -1,5 +1,6 @@
 import type { Category, Planner, Queue } from "@/types/prisma";
 import {
+  countVisibleMembers,
   resolveMemberCategory,
   splitQueueRows,
 } from "@/app/(protected)/queues/_components/QueueMemberList/_utils/splitQueueRows";
@@ -132,5 +133,24 @@ describe("resolveMemberCategory", () => {
       category: undefined,
       isInherited: false,
     });
+  });
+});
+
+describe("countVisibleMembers", () => {
+  it("counts the members the list shows, completed ones included, hidden ones not", () => {
+    const rows = [
+      planner("a"),
+      planner("b", { lifecycleState: "PAUSED" }),
+      planner("c", {
+        completedStartTime: "2026-02-02T09:00:00.000Z",
+        completedEndTime: "2026-02-02T10:00:00.000Z",
+      }),
+      planner("d", { lifecycleState: "TRASHED" }),
+    ];
+    const counts = countVisibleMembers(
+      [queueOf(["a", "b", "c", "d", "gone"])],
+      new Map(rows.map((p) => [p.id, p])),
+    );
+    expect(counts.get("q")).toBe(2);
   });
 });

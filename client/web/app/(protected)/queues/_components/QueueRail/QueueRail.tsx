@@ -17,6 +17,8 @@ import {
 type QueueRailProps = {
   queues: Queue[];
   selectedId: string | null;
+  // Members the queue's list shows, by queue id.
+  memberCounts: Map<string, number>;
   onSelect: (id: string) => void;
   onReorder: (queueId: string, toIndex: number) => void;
 };
@@ -24,6 +26,7 @@ type QueueRailProps = {
 export function QueueRail({
   queues,
   selectedId,
+  memberCounts,
   onSelect,
   onReorder,
 }: QueueRailProps) {
@@ -56,7 +59,9 @@ export function QueueRail({
             onKeyDown={activateOnEnterOrSpace(() => onSelect(queue.id))}
           >
             <span className={railRowLabel}>{queue.title || "Untitled"}</span>
-            <span className={railRowCount}>{queue.members.length}</span>
+            <span className={railRowCount}>
+              {memberCounts.get(queue.id) ?? 0}
+            </span>
           </div>
         );
       })}

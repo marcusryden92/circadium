@@ -22,6 +22,7 @@ import { queueAccentColor } from "@circadium/shared/domain/queue-handlers/queueL
 import { useQueueActions } from "./_hooks/useQueueActions";
 import { QueueRail } from "./_components/QueueRail";
 import { QueueMemberList } from "./_components/QueueMemberList";
+import { countVisibleMembers } from "./_components/QueueMemberList/_utils/splitQueueRows";
 import { AddMemberModal } from "./_components/AddMemberModal";
 import {
   page,
@@ -75,9 +76,16 @@ export default function QueuesPage() {
   const { dark } = useTheme();
   const [addOpen, setAddOpen] = useState(false);
 
+  // What the member lists show: paused, parked, archived and trashed members
+  // keep their places but are not counted.
+  const memberCounts = useMemo(
+    () =>
+      countVisibleMembers(queues, new Map(planner.map((p) => [p.id, p]))),
+    [queues, planner],
+  );
   const memberCount = useMemo(
-    () => queues.reduce((sum, q) => sum + q.members.length, 0),
-    [queues],
+    () => [...memberCounts.values()].reduce((sum, n) => sum + n, 0),
+    [memberCounts],
   );
 
   const categoryById = useMemo(
@@ -126,6 +134,7 @@ export default function QueuesPage() {
               <QueueRail
                 queues={orderedQueues}
                 selectedId={effectiveSelectedId}
+                memberCounts={memberCounts}
                 onSelect={selectQueue}
                 onReorder={handleReorderQueue}
               />
