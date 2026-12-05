@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { FolderPlus, Pencil, Plus } from "lucide-react";
 import type { RootState } from "@circadium/shared/state/store";
 import {
+  useAllPlanner,
   usePlanner,
   useIsCalendarLoaded,
   useCalendarEvents,
@@ -47,7 +48,10 @@ import {
 // habits slice — no engine involvement.
 export function HabitsClient() {
   const resolveCategoryColor = useCategoryColorResolver();
+  // Chips and the picker show active items; the statistics read every row
+  // and pick the ones that count (a goal archived as completed does).
   const planner = usePlanner();
+  const allPlanner = useAllPlanner();
   const isCalendarLoaded = useIsCalendarLoaded();
   const scheduledEvents = useCalendarEvents();
   const rawWeekStartDay = useWeekStartDay();
@@ -188,7 +192,7 @@ export function HabitsClient() {
                       stats={computeHabitTrackerStats({
                         habit,
                         habitItems: items,
-                        planners: planner,
+                        planners: allPlanner,
                         completions,
                         now,
                         scheduledEvents,

@@ -1,6 +1,7 @@
 import {
   computeHabitTrackerStats,
   habitGridWeeks,
+  habitStatsRows,
   trackedPlannersForHabit,
 } from "../../../domain/habits/habitStats";
 import type {
@@ -456,5 +457,116 @@ describe("trackedPlannersForHabit", () => {
     expect(
       trackedPlannersForHabit(makeHabit(), [], [makePlanner("a")]),
     ).toEqual([]);
+  });
+});
+
+describe("computeHabitTrackerStats — items set aside", () => {
+  const habit = makeHabit();
+  // Weekly, Monday-aligned from Jan 5; now is in the fifth week.
+  const now = new Date("2026-02-02T12:00:00.000Z");
+  const done = [
+    completion("task-1", "2026-01-05T00:00"),
+    completion("task-1", "2026-01-12T00:00"),
+  ];
+
+  it.each([
+    ["paused", { lifecycleState: "PAUSED" }],
+    ["parked", { lifecycleState: "PARKED" }],
+    ["let go", { lifecycleState: "ARCHIVED", archivedReason: "LET_GO" }],
+    ["trashed", { lifecycleState: "TRASHED", trashedAt: "2026-01-20T00:00:00.000Z" }],
+  ] as const)("skips a %s item: no period is graded or missed", (_, state) => {
+    const stats = computeHabitTrackerStats({
+      habit,
+      habitItems: [link(habit.id, "task-1")],
+      planners: [makePlanner("task-1", state)],
+      completions: done,
+      now,
+    });
+    expect(stats.period).toBeNull();
+    expect(stats.totalCompletions).toBe(0);
+    expect(stats.allTimeCompletions).toBe(0);
+  });
+
+  it("grades a restored item again through the kept link, without backfilling the time it was set aside", () => {
+    const stats = computeHabitTrackerStats({
+      habit,
+      habitItems: [link(habit.id, "task-1")],
+      planners: [makePlanner("task-1", { lifecycleState: "ACTIVE" })],
+      completions: done,
+      now,
+    });
+    expect(stats.period!.completedCount).toBe(2);
+    expect(stats.period!.missedCount).toBe(2);
+  });
+
+  it("grades the remaining active item of a habit alone", () => {
+    const stats = computeHabitTrackerStats({
+      habit,
+      habitItems: [link(habit.id, "task-1"), link(habit.id, "task-2")],
+      planners: [
+        makePlanner("task-1", { lifecycleState: "PAUSED" }),
+        makePlanner("task-2"),
+      ],
+      completions: [...done, completion("task-2", "2026-01-26T00:00")],
+      now,
+    });
+    expect(stats.period!.completedCount).toBe(1);
+    expect(stats.allTimeCompletions).toBe(1);
+  });
+
+  it("does not let a trashed step hold a repeating goal's period open", () => {
+    const goal = makePlanner("goal-1", { plannerType: "goal" });
+    const leaf = (id: string, overrides: Partial<Planner> = {}) =>
+      makePlanner(id, { parentId: "goal-1", recurrence: null, ...overrides });
+    const stats = computeHabitTrackerStats({
+      habit,
+      habitItems: [link(habit.id, "goal-1")],
+      planners: [
+        goal,
+        leaf("leaf-1"),
+        leaf("leaf-2", {
+          lifecycleState: "TRASHED",
+          trashedAt: "2026-01-06T00:00:00.000Z",
+        }),
+      ],
+      completions: [completion("leaf-1", "2026-01-05T00:00")],
+      now,
+    });
+    expect(stats.period!.history.at(-1)!.status).toBe("completed");
+  });
+
+  it("keeps counting a goal archived as completed, not one let go", () => {
+    const archived = (reason: "COMPLETED" | "LET_GO") => [
+      makePlanner("goal-2", {
+        plannerType: "goal",
+        recurrence: null,
+        completedStartTime: "2026-01-28T09:00:00.000Z",
+        completedEndTime: "2026-01-28T10:00:00.000Z",
+        lifecycleState: "ARCHIVED",
+        archivedReason: reason,
+      }),
+      makePlanner("goal-2-step", {
+        parentId: "goal-2",
+        recurrence: null,
+        completedStartTime: "2026-01-28T09:00:00.000Z",
+        completedEndTime: "2026-01-28T10:00:00.000Z",
+        lifecycleState: "ARCHIVED",
+      }),
+    ];
+    const count = (planners: Planner[]) =>
+      computeHabitTrackerStats({
+        habit,
+        habitItems: [link(habit.id, "goal-2")],
+        planners,
+        completions: [],
+        now,
+      }).days.find((d) => d.dayKey === "2026-01-28")?.completedCount;
+    expect(count(archived("COMPLETED"))).toBe(1);
+    expect(count(archived("LET_GO"))).toBe(0);
+  });
+
+  it("reads the same array when every row is active", () => {
+    const planners = [makePlanner("task-1"), makePlanner("task-2")];
+    expect(habitStatsRows(planners)).toBe(planners);
   });
 });

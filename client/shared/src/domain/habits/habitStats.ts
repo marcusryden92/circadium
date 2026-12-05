@@ -17,6 +17,7 @@ import {
 import { enumerateRecurrencePeriods } from "../recurringPeriods";
 import { plannerCompletedEnd } from "../plannerCompletion";
 import { getDescendantLeaves } from "../goalPageHandlers";
+import { isActive, lifecycleStateOf } from "../plannerLifecycle";
 import type { WeekDayIntegers } from "../../contracts";
 
 // Tracker statistics: a habit derives its history from the completion signals
@@ -250,6 +251,33 @@ function periodStatsFor(
 }
 
 /**
+ * The rows habit statistics read. A paused, parked, let-go or trashed item is
+ * skipped: none of its periods is graded, so the time it spends set aside
+ * never counts as missed. Nothing is backfilled from when it was set aside;
+ * its habit links stay, so restoring it brings its statistics back. A goal
+ * archived as completed keeps counting: that work was done. A trashed step of
+ * a counted goal is left out like a dropped one. Same array when every row is
+ * active.
+ */
+export function habitStatsRows(planners: Planner[]): Planner[] {
+  if (planners.every(isActive)) return planners;
+  const byId = new Map(planners.map((p) => [p.id, p]));
+  const inCompletedArchive = (row: Planner): boolean => {
+    if (lifecycleStateOf(row) !== "ARCHIVED") return false;
+    const seen = new Set<string>();
+    let current = row;
+    while (current.parentId != null && !seen.has(current.id)) {
+      seen.add(current.id);
+      const parent = byId.get(current.parentId);
+      if (!parent) return false;
+      current = parent;
+    }
+    return current.parentId == null && current.archivedReason === "COMPLETED";
+  };
+  return planners.filter((row) => isActive(row) || inCompletedArchive(row));
+}
+
+/**
  * The planner rows a habit tracks, in habit-item order. Links whose planner no
  * longer exists are dropped.
  */
@@ -268,6 +296,7 @@ export function trackedPlannersForHabit(
 export function computeHabitTrackerStats(args: {
   habit: Habit;
   habitItems: HabitItem[];
+  // Every row; habitStatsRows picks the ones that count.
   planners: Planner[];
   completions: OccurrenceCompletion[];
   now: Date;
@@ -282,12 +311,12 @@ export function computeHabitTrackerStats(args: {
   const {
     habit,
     habitItems,
-    planners,
     completions,
     now,
     scheduledEvents = [],
     windowDays = HABIT_GRID_DAYS,
   } = args;
+  const planners = habitStatsRows(args.planners);
 
   const plannerById = new Map(planners.map((p) => [p.id, p]));
   const trackedRows = trackedPlannersForHabit(habit, habitItems, planners);
