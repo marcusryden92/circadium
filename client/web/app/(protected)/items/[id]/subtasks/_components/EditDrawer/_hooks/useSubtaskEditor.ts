@@ -87,7 +87,6 @@ export function useSubtaskEditor(task: Planner) {
 
   const [titleDraft, setTitleDraft] = useState("");
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPromoteConfirm, setShowPromoteConfirm] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -256,7 +255,6 @@ export function useSubtaskEditor(task: Planner) {
 
   const handleDelete = () => {
     deleteGoal({ updateAll, taskId: task.id, title: task.title });
-    setShowDeleteConfirm(false);
     setFocusedTask(null);
   };
 
@@ -294,8 +292,6 @@ export function useSubtaskEditor(task: Planner) {
     setTitleDraft,
     notesDraft,
     setNotesDraft,
-    showDeleteConfirm,
-    setShowDeleteConfirm,
     showPromoteConfirm,
     setShowPromoteConfirm,
     titleInputRef,

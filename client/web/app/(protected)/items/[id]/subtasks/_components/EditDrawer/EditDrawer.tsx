@@ -138,22 +138,6 @@ function SubtaskEditorDrawer({ task }: { task: Planner }) {
         onCancel={() => editor.setShowPromoteConfirm(false)}
         onConfirm={editor.handlePromote}
       />
-
-      <ConfirmModal
-        open={editor.showDeleteConfirm}
-        title="Delete subtask"
-        body={
-          <>
-            Delete <strong>{task.title}</strong>? Any nested subtasks will also
-            be removed.
-          </>
-        }
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        tone="danger"
-        onCancel={() => editor.setShowDeleteConfirm(false)}
-        onConfirm={editor.handleDelete}
-      />
     </aside>
   );
 }

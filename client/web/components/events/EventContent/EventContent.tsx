@@ -1,12 +1,11 @@
 // EventContent.tsx
 import { Check, ArrowRight, Trash2 } from "lucide-react";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useAllPlanner, useCalendarEvents } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { ConfirmModal } from "@/components/ui";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import EventPopover from "../EventPopover";
 import EventWrapper from "../EventWrapper";
@@ -16,10 +15,8 @@ import {
   handleClickDelete,
   handlePostponeTask,
 } from "@/utils/calendarEventHandlers";
-import { pluralize } from "@/utils/pluralize";
 import {
   applyOccurrenceDelete,
-  applySeriesDelete,
   applyOccurrenceMove,
   applySeriesMove,
   applyEventResize,
@@ -39,6 +36,7 @@ import {
 } from "@circadium/shared/domain/taskSplitting";
 import { RecurrenceScopeModal } from "../RecurrenceScopeModal";
 import { PlannerType } from "@/types/prisma";
+import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
@@ -79,7 +77,6 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
   const [eventRect, setEventRect] = useState<DOMRect | null>(null);
   const [onHover, setOnHover] = useState<boolean>(false);
   const [showDeleteScope, setShowDeleteScope] = useState<boolean>(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<boolean>(false);
   const [pendingMoveScope, setPendingMoveScope] = useState<{
     newStart: Date;
     deltaMs: number;
@@ -161,19 +158,15 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
     occurrenceKey !== null &&
     hasMovedException(occurrencePlan?.recurrenceExceptions, occurrenceKey);
 
+  // A not-yet-customized recurring occurrence asks scope (this vs every).
+  // Everything else acts at once: an item goes to Trash, where it can be
+  // restored, so there is nothing to confirm.
   const onDelete = () => {
     setShowPopover(false);
-    // A not-yet-customized recurring occurrence asks scope (this vs every);
-    // everything else confirms first.
     if (isRecurringOccurrence && !isMovedOneOff) {
       setShowDeleteScope(true);
       return;
     }
-    setShowDeleteConfirm(true);
-  };
-
-  const confirmDelete = () => {
-    setShowDeleteConfirm(false);
     if (isMovedOneOff && occurrencePlanId && occurrenceKey !== null) {
       applyOccurrenceDelete(
         updateAll,
@@ -184,13 +177,7 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
       );
       return;
     }
-    handleClickDelete(
-      event,
-      calendar,
-      updateAll,
-      plannerType as string,
-      setShowPopover,
-    );
+    handleClickDelete(event, updateAll, setShowPopover);
   };
 
   const onComplete = () => {
@@ -279,24 +266,6 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
   // the chunk's length into the task's total duration.
   const isDerivedSlice =
     isChunkEventId(event.id) || isCompletedSegmentEventId(event.id);
-
-  // Chunk/segment tiles resolve to their owning row, so the confirm counts the
-  // subtasks that a Delete would actually cascade through (goal roots only).
-  const deleteRowId = isDerivedSlice ? plannerIdFromEventId(event.id) : event.id;
-  const deletedSubtaskCount = useMemo(() => {
-    let count = 0;
-    const stack = [deleteRowId];
-    while (stack.length > 0) {
-      const parentId = stack.pop();
-      for (const p of planner) {
-        if (p.parentId === parentId) {
-          count += 1;
-          stack.push(p.id);
-        }
-      }
-    }
-    return count;
-  }, [planner, deleteRowId]);
   const canEditEnd =
     !isCompleted && !isDerivedSlice && !event.extendedProps.isTemplateItem;
   // Task/goal starts are engine-placed; only plans anchor their own start.
@@ -471,7 +440,15 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
           }}
           onAllOccurrences={() => {
             if (occurrencePlanId) {
-              applySeriesDelete(updateAll, occurrencePlanId, event.title);
+              deleteGoal({
+                updateAll,
+                taskId: occurrencePlanId,
+                manuallyUpdatedCalendar: (prev) =>
+                  prev.filter(
+                    (e) => plannerIdFromEventId(e.id) !== occurrencePlanId,
+                  ),
+                title: event.title,
+              });
             }
             setShowDeleteScope(false);
           }}
@@ -514,29 +491,6 @@ const EventContent: React.FC<EventContentProps> = ({ event }) => {
           onCancel={() => setPendingMoveScope(null)}
         />
       )}
-
-      <ConfirmModal
-        open={showDeleteConfirm}
-        title="Delete item"
-        body={
-          <>
-            Are you sure you want to delete{" "}
-            <strong>{event.title || "this item"}</strong>?
-            {deletedSubtaskCount > 0 && (
-              <>
-                {" "}
-                This will also delete {deletedSubtaskCount}{" "}
-                {pluralize(deletedSubtaskCount, "subtask")}.
-              </>
-            )}
-          </>
-        }
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        tone="danger"
-        onCancel={() => setShowDeleteConfirm(false)}
-        onConfirm={confirmDelete}
-      />
     </EventWrapper>
   );
 };

@@ -38,7 +38,7 @@ export function DrawerFooter({
       <Button
         variant="glass"
         size="sm"
-        onClick={() => editor.setShowDeleteConfirm(true)}
+        onClick={editor.handleDelete}
         aria-label="Delete subtask"
         title="Delete subtask"
       >

@@ -4,6 +4,7 @@ import { calendarColors } from "./calendarColors";
 import { plannerIsCompleted } from "./plannerCompletion";
 import { detourSplicesTarget } from "./precedence/detourSplice";
 import { historyMessages } from "./historyMessages";
+import { trashItem } from "./plannerLifecycle";
 import {
   MIN_ITEM_DURATION_MINUTES,
   newPlannerRow,
@@ -139,7 +140,9 @@ export function duplicateSubtree({
 interface DeleteGoalInterface {
   updateAll: (
     arg: Planner[] | ((prev: Planner[]) => Planner[]),
-    manuallyUpdatedCalendar?: SimpleEvent[],
+    manuallyUpdatedCalendar?:
+      | SimpleEvent[]
+      | ((prev: SimpleEvent[]) => SimpleEvent[]),
     template?: undefined,
     categories?: undefined,
     queues?: undefined,
@@ -147,41 +150,31 @@ interface DeleteGoalInterface {
     options?: { label?: string },
   ) => void;
   taskId: string;
-  manuallyUpdatedCalendar?: SimpleEvent[];
+  manuallyUpdatedCalendar?:
+    | SimpleEvent[]
+    | ((prev: SimpleEvent[]) => SimpleEvent[]);
   title?: string | null;
 }
 
+// Delete sends a root or a single step, with everything under it, to Trash.
+// A root left without a live child is no longer ready (trashItem keeps that
+// rule), and the step's goal re-derives its completion in the central update.
 export function deleteGoal({
   updateAll,
   taskId,
   manuallyUpdatedCalendar,
   title,
 }: DeleteGoalInterface) {
-  updateAll((planner: Planner[]) => {
-    // Get goal-tree (all IDs under the goal to be deleted)
-    const treeIds: string[] = getTaskTreeIds(planner, taskId);
-
-    // Find the root parent
-    const rootParent = getRootParentId(planner, taskId);
-
-    // Filter out the tasks to be deleted
-    let newTaskArray = planner.filter((t) => !treeIds.includes(t.id));
-
-    // Check if root becomes empty
-    if (rootParent && rootParent !== taskId) {
-      const rootSubtasks = getSubtasksById(newTaskArray, rootParent);
-      if (rootSubtasks.length === 0) {
-        // Update the root parent's isReady property
-        newTaskArray = newTaskArray.map((t) =>
-          t.id === rootParent ? { ...t, isReady: false } : t,
-        );
-      }
-    }
-
-    return newTaskArray;
-  }, manuallyUpdatedCalendar, undefined, undefined, undefined, undefined, {
-    label: historyMessages.item.delete(title),
-  });
+  const trashedAt = new Date().toISOString();
+  updateAll(
+    (planner: Planner[]) => trashItem(planner, taskId, trashedAt),
+    manuallyUpdatedCalendar,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { label: historyMessages.item.delete(title) },
+  );
 }
 
 // CHECK IF GOAL IS READY

@@ -1,4 +1,4 @@
-import { SimpleEvent, PlannerType } from "@/types/prisma";
+import { SimpleEvent } from "@/types/prisma";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
@@ -234,16 +234,15 @@ export const handlePostponeTask = (
   );
 };
 
+// Delete from a tile sends the item, or the single step the tile belongs to,
+// to Trash with everything under it.
 export const handleClickDelete = (
   event: TileEvent,
-  calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
-  plannerType: string,
   setShowPopover?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
   // No imperative styling here — a red backgroundColor written onto the node
   // is invisible to React and would survive an undo of the delete.
-  const updatedCalendar = calendar?.filter((e) => e.id !== event?.id);
 
   // Chunk/segment tiles of a split task carry composite ids that match no
   // planner row — Delete means "delete the item", so resolve to the owning
@@ -253,23 +252,12 @@ export const handleClickDelete = (
     : event.id;
 
   setTimeout(() => {
-    if (plannerType === PlannerType.goal) {
-      deleteGoal({
-        updateAll,
-        taskId: rowId,
-        manuallyUpdatedCalendar: updatedCalendar,
-      });
-    } else {
-      updateAll(
-        (prev) => prev.filter((t) => t.id !== rowId),
-        (prev) => prev.filter((t) => t.id !== event.id),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { label: historyMessages.item.delete(event.title) },
-      );
-    }
+    deleteGoal({
+      updateAll,
+      taskId: rowId,
+      manuallyUpdatedCalendar: (prev) => prev.filter((e) => e.id !== event.id),
+      title: event.title,
+    });
   }, 500);
 
   if (setShowPopover) setShowPopover(false);
