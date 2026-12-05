@@ -124,6 +124,18 @@ must be boxed there (the extended props' trespass flags are).
   seed or diff change is now done Java-side. The stale case's recorded `freshState` is a full
   bootstrap payload, so a `BootstrapPayload` field addition must be reflected in `11-stale.json`
   and `bootstrap-expected.json` by hand (both compare NON_EXTENSIBLE).
+- **Planner lifecycle columns** (`V5__planner_lifecycle.sql`). `Planners` carries the item
+  lifecycle: `lifecycleState` (`ACTIVE | PAUSED | PARKED | ARCHIVED | TRASHED`, default `ACTIVE`),
+  `archivedReason` (`COMPLETED | LET_GO`, ARCHIVED rows only), `pausedRemindAt` and `trashedAt`
+  (ISO strings in TEXT, the table's convention for domain dates), `postponeCount` (default 0) and
+  `parkPromptOptOut` (default false). The two state columns are TEXT with CHECK constraints, not
+  Postgres enums: a value added to an enum type cannot be used in the transaction that adds it,
+  and Flyway runs each migration in one. The constant defaults make the migration catalog-only.
+  The server holds no lifecycle logic: the client stamps every field and the sync writes them like
+  any other column. The contract fields are boxed and optional, since a client or an export from
+  before the columns sends none; `sync/CalendarChangeWriter` and `account/DataImportService` write
+  the column defaults for them. There is no server-side Trash purge: the web deletes expired Trash
+  on load through the ordinary sync.
 
 ### Direct-action endpoints (plan 2.1 Group A)
 
