@@ -20,6 +20,7 @@ import {
 } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useCategories,
   useTemplate,
   useLocations,
@@ -87,6 +88,12 @@ import {
   diffDraftPrecedence,
 } from "@circadium/shared/draft/diffDraftPrecedence";
 import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
+import {
+  hiddenPlannerIds,
+  withoutHiddenHabitItems,
+  withoutHiddenPrecedence,
+} from "@circadium/shared/draft/hiddenScope";
+import { withHiddenRows } from "@circadium/shared/domain/plannerLifecycle";
 import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   countHabitChanges,
@@ -206,7 +213,10 @@ export function AIDraftModal({
   onTurnError,
 }: AIDraftModalProps) {
   const userId = useCalendarUserId();
+  // The assistant sees and edits the active items only; the full array is
+  // what a save merges its result back into, so hidden items survive it.
   const planner = usePlanner();
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const template = useTemplate();
   const locations = useLocations();
@@ -297,13 +307,28 @@ export function AIDraftModal({
     () => categoriesToDraftWindows(categories),
     [categories],
   );
-  const canonicalPrecedence = useMemo(
-    () => precedenceToDraft(queues, dependencies),
-    [queues, dependencies],
+  // Keyed on the hidden ids so an edit to an active item does not rebuild
+  // the canonical states below.
+  const hiddenKey = useMemo(
+    () => [...hiddenPlannerIds(allPlanner)].sort().join("|"),
+    [allPlanner],
   );
+  const hiddenIds = useMemo(
+    () => new Set(hiddenKey ? hiddenKey.split("|") : []),
+    [hiddenKey],
+  );
+  const canonicalPrecedence = useMemo(() => {
+    const visible = withoutHiddenPrecedence(queues, dependencies, hiddenIds);
+    return precedenceToDraft(visible.queues, visible.dependencies);
+  }, [queues, dependencies, hiddenIds]);
   const canonicalHabits = useMemo(
-    () => habitsToDraftState(habitBucketRows, habitRows, habitItemRows),
-    [habitBucketRows, habitRows, habitItemRows],
+    () =>
+      habitsToDraftState(
+        habitBucketRows,
+        habitRows,
+        withoutHiddenHabitItems(habitItemRows, hiddenIds),
+      ),
+    [habitBucketRows, habitRows, habitItemRows, hiddenIds],
   );
   // Habit items must repeat; plan recurrence lives outside the forest
   // contract, so recurring plans are identified for the engine by id. Static
@@ -1059,7 +1084,9 @@ export function AIDraftModal({
         canonical: canonicalPrecedence,
         working: workingPrecedence,
         nodeIdMap,
-        nextPlanner: plannerForSync ?? planner,
+        // Every row, so its loop defense sees order running through hidden
+        // items; the assistant cannot reference a hidden item to add one.
+        nextPlanner: withHiddenRows(allPlanner, plannerForSync ?? planner),
         validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
         userId,
         now,
@@ -1076,6 +1103,9 @@ export function AIDraftModal({
       );
       if (clamped !== (plannerForSync ?? planner)) plannerForSync = clamped;
     }
+    // Everything above ran on the active rows; a written array without the
+    // hidden ones would delete them.
+    if (plannerForSync) plannerForSync = withHiddenRows(allPlanner, plannerForSync);
     updateAll(
       plannerForSync,
       undefined,
@@ -1178,6 +1208,7 @@ export function AIDraftModal({
     userId,
     isLoaded,
     planner,
+    allPlanner,
     template,
     categories,
     locations,
