@@ -41,6 +41,7 @@ import { useTickingNow } from "@/hooks/useTickingNow";
 import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
 import { applyOccurrenceDelete } from "@circadium/shared/calendar-core/eventHandlers";
 import { handlePostponeTask } from "@/utils/calendarEventHandlers";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import {
   parkItem,
   resumeItem,
@@ -63,6 +64,10 @@ import {
   parseCompletedSegments,
   serializeCompletedSegments,
 } from "@circadium/shared/domain/taskSplitting";
+
+// The updateAll arguments after the calendar one, carrying an undo label.
+const withLabel = (label: string) =>
+  [undefined, undefined, undefined, undefined, { label }] as const;
 
 type DashboardData = {
   isLoaded: boolean;
@@ -180,6 +185,12 @@ export function useDashboardData(): DashboardData {
   const greetingText = greetingForHour(now.getHours(), sessionUser?.name);
   const dateText = formatLongDate(now);
 
+  // The bar answers name the item they act on in the undo label.
+  const titleOf = useMemo(() => {
+    const byId = new Map(allPlanner.map((row) => [row.id, row.title]));
+    return (plannerId: string) => byId.get(plannerId);
+  }, [allPlanner]);
+
   const openItem = useCallback(
     (plannerId: string) => router.push(`/items/${plannerId}`),
     [router],
@@ -218,6 +229,7 @@ export function useDashboardData(): DashboardData {
                 : p,
             ),
           (prev) => prev.filter((e) => e.id !== item.eventId),
+          ...withLabel(historyMessages.item.complete(item.title)),
         );
         return;
       }
@@ -230,6 +242,7 @@ export function useDashboardData(): DashboardData {
             end: item.scheduledEnd,
           })?.manuallyUpdatedTaskArray ?? prev,
         (prev) => prev.filter((e) => e.id !== item.eventId),
+        ...withLabel(historyMessages.item.complete(item.title)),
       );
     },
     [updateAll, setOccurrenceCompleted],
@@ -237,7 +250,11 @@ export function useDashboardData(): DashboardData {
 
   const postponeUncompleted = useCallback(
     (item: UncompletedItem) =>
-      handlePostponeTask({ id: item.eventId }, calendar, updateAll),
+      handlePostponeTask(
+        { id: item.eventId, title: item.title },
+        calendar,
+        updateAll,
+      ),
     [calendar, updateAll],
   );
 
@@ -253,44 +270,71 @@ export function useDashboardData(): DashboardData {
           decision.occurrenceKey,
           item.eventId,
           item.title,
+          historyMessages.lifecycle.drop(item.title),
         );
         return;
       }
-      updateAll((prev) =>
-        trashItem(prev, decision.itemId, new Date().toISOString()),
+      updateAll(
+        (prev) => trashItem(prev, decision.itemId, new Date().toISOString()),
+        undefined,
+        ...withLabel(historyMessages.lifecycle.drop(item.title)),
       );
     },
     [updateAll, allPlanner],
   );
 
   const parkItemFromBar = useCallback(
-    (plannerId: string) => updateAll((prev) => parkItem(prev, plannerId)),
-    [updateAll],
+    (plannerId: string) =>
+      updateAll(
+        (prev) => parkItem(prev, plannerId),
+        undefined,
+        ...withLabel(historyMessages.lifecycle.park(titleOf(plannerId))),
+      ),
+    [updateAll, titleOf],
   );
 
   const keepActiveFromBar = useCallback(
     (plannerId: string) =>
-      updateAll((prev) => resetPostponeCount(prev, plannerId)),
-    [updateAll],
+      updateAll(
+        (prev) => resetPostponeCount(prev, plannerId),
+        undefined,
+        ...withLabel(historyMessages.lifecycle.keepActive(titleOf(plannerId))),
+      ),
+    [updateAll, titleOf],
   );
 
   const stopAskingToPark = useCallback(
     (plannerId: string) =>
-      updateAll((prev) => optOutOfParkPrompt(prev, plannerId)),
-    [updateAll],
+      updateAll(
+        (prev) => optOutOfParkPrompt(prev, plannerId),
+        undefined,
+        ...withLabel(
+          historyMessages.lifecycle.stopParkPrompt(titleOf(plannerId)),
+        ),
+      ),
+    [updateAll, titleOf],
   );
 
   const resumeFromBar = useCallback(
-    (plannerId: string) => updateAll((prev) => resumeItem(prev, plannerId)),
-    [updateAll],
+    (plannerId: string) =>
+      updateAll(
+        (prev) => resumeItem(prev, plannerId),
+        undefined,
+        ...withLabel(historyMessages.lifecycle.resume(titleOf(plannerId))),
+      ),
+    [updateAll, titleOf],
   );
 
   const remindLater = useCallback(
     (plannerId: string, offset: RemindOffset) => {
       const remindAt = remindDateFrom(new Date(), offset);
-      updateAll((prev) => setPausedRemindAt(prev, plannerId, remindAt));
+      updateAll(
+        (prev) => setPausedRemindAt(prev, plannerId, remindAt),
+        undefined,
+        ...withLabel(historyMessages.lifecycle.remind(titleOf(plannerId), true)),
+      );
     },
-    [updateAll],
+    [updateAll, titleOf],
   );
 
   return {

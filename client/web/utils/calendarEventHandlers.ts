@@ -219,7 +219,7 @@ export const handleClickCompleteTask = (
 };
 
 export const handlePostponeTask = (
-  event: Pick<TileEvent, "id">,
+  event: Pick<TileEvent, "id" | "title">,
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {
@@ -231,6 +231,11 @@ export const handlePostponeTask = (
   updateAll(
     (prev) => postponeItem(prev, plannerIdFromEventId(event.id)),
     (prev) => prev.filter((e) => e.id !== event.id),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { label: historyMessages.lifecycle.postpone(event.title) },
   );
 };
 

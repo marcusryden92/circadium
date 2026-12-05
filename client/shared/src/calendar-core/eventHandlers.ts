@@ -280,6 +280,7 @@ export const applyOccurrenceDelete = (
   occurrenceKey: string,
   occurrenceEventId: string,
   title?: string | null,
+  label: string = historyMessages.calendarSurface.deleteOccurrence(title),
 ) => {
   updateAll(
     (prev) =>
@@ -302,7 +303,7 @@ export const applyOccurrenceDelete = (
     undefined,
     undefined,
     undefined,
-    { label: historyMessages.calendarSurface.deleteOccurrence(title) },
+    { label },
   );
 };
 

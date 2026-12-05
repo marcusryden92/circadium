@@ -6,7 +6,7 @@ import {
 } from "@circadium/shared/domain/plannerBulkActions";
 import type { Planner, PlannerDependency, Queue } from "@/types/prisma";
 import { buildPermanentDeleteManifest } from "../_lib/permanentDeleteManifest";
-import { lifecycleHistoryLabels } from "../_lib/lifecycleHistoryLabels";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 // Restore and Delete permanently for the lifecycle views. Both work on every
 // row: restore is a functional update on the store's array, and the
@@ -37,7 +37,9 @@ export function useLifecycleActions({
     if (ids.length === 0) return;
     updatePlannerArray(
       (prev) => restoreSubtrees(prev, ids),
-      lifecycleHistoryLabels.restore(ids, titleOf),
+      ids.length === 1
+        ? historyMessages.lifecycle.restore(titleOf(ids[0]))
+        : historyMessages.lifecycle.restoreMany(ids.length),
     );
     setSelectedIds(new Set());
   };
@@ -71,6 +73,9 @@ export function useLifecycleActions({
       new Date().toISOString(),
     );
     if (result.deletedIds.length > 0) {
+      const deleted = permanentTargets.filter((id) =>
+        result.deletedIds.includes(id),
+      );
       updateAll(
         result.planner,
         undefined,
@@ -79,10 +84,10 @@ export function useLifecycleActions({
         result.queues,
         result.dependencies,
         {
-          label: lifecycleHistoryLabels.deletePermanently(
-            permanentTargets.filter((id) => result.deletedIds.includes(id)),
-            titleOf,
-          ),
+          label:
+            deleted.length === 1
+              ? historyMessages.lifecycle.deletePermanently(titleOf(deleted[0]))
+              : historyMessages.lifecycle.deletePermanentlyMany(deleted.length),
         },
       );
     }

@@ -40,15 +40,15 @@ export const historyMessages = {
     categoryMany: (count: number) => `assign category on ${count} items`,
   },
   // Moves between Active, Paused, Parking Lot, Archive and Trash, and the
-  // answers the dashboard's prompts record. The Delete buttons that send an
-  // item to Trash keep item.delete, the word the user clicked.
+  // answers the dashboard's rows, bar and catch-up record (each catch-up
+  // answer is its own step). The Delete buttons that send an item to Trash
+  // keep item.delete, the word the user clicked.
   lifecycle: {
     pause: (title: string | null | undefined) => `pause ${q(title)}`,
     resume: (title: string | null | undefined) => `resume ${q(title)}`,
     park: (title: string | null | undefined) =>
       `move ${q(title)} to the Parking Lot`,
     archive: (title: string | null | undefined) => `archive ${q(title)}`,
-    trash: (title: string | null | undefined) => `move ${q(title)} to Trash`,
     restore: (title: string | null | undefined) => `restore ${q(title)}`,
     deletePermanently: (title: string | null | undefined) =>
       `delete ${q(title)} permanently`,
@@ -62,16 +62,12 @@ export const historyMessages = {
       `keep ${q(title)} active`,
     stopParkPrompt: (title: string | null | undefined) =>
       `stop asking to park ${q(title)}`,
-    trashMany: (count: number) =>
-      count === 1 ? "move 1 item to Trash" : `move ${count} items to Trash`,
     restoreMany: (count: number) =>
       count === 1 ? "restore 1 item" : `restore ${count} items`,
     deletePermanentlyMany: (count: number) =>
       count === 1
         ? "delete 1 item permanently"
         : `delete ${count} items permanently`,
-    catchUp: (count: number) =>
-      count === 1 ? "answer 1 older item" : `answer ${count} older items`,
   },
   capture: {
     jot: (title: string) => `capture ${q(title)}`,

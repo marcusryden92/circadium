@@ -8,7 +8,7 @@ const calEvent = (id: string) => ({ id }) as SimpleEvent;
 describe("handlePostponeTask", () => {
   it("counts the postpone on the item's root and frees the tile in one update", () => {
     const updateAll = jest.fn();
-    handlePostponeTask({ id: "S|chunk:2" }, [], updateAll);
+    handlePostponeTask({ id: "S|chunk:2", title: "Step" }, [], updateAll);
 
     expect(updateAll).toHaveBeenCalledTimes(1);
     const [plannerUpdate, calendarUpdate] = updateAll.mock.calls[0];
@@ -23,5 +23,6 @@ describe("handlePostponeTask", () => {
       events,
     );
     expect(left.map((e) => e.id)).toEqual(["S|chunk:3"]);
+    expect(updateAll.mock.calls[0][6]).toEqual({ label: "postpone “Step”" });
   });
 });
