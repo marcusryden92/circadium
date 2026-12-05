@@ -19,6 +19,7 @@ import {
   resumeItem,
   trashItem,
   trashPurgeAt,
+  withHiddenRows,
 } from "../../domain/plannerLifecycle";
 import {
   PARK_PROMPT_POSTPONE_THRESHOLD,
@@ -471,5 +472,43 @@ describe("trashPurgeAt", () => {
     expect(trashPurgeAt(row("a", { trashedAt: T1 }))).toBeNull();
     expect(trashPurgeAt(row("a", { lifecycleState: "TRASHED", trashedAt: "soon" }))).toBeNull();
     expect(trashPurgeAt(row("a", { lifecycleState: "TRASHED" }))).toBeNull();
+  });
+});
+
+describe("withHiddenRows", () => {
+  const all = [
+    row("A"),
+    row("P", { lifecycleState: "PAUSED" }),
+    row("p1", { parentId: "P", lifecycleState: "PAUSED" }),
+    row("G", { plannerType: "goal" }),
+    row("g1", { parentId: "G" }),
+    row("gT", { parentId: "G", lifecycleState: "TRASHED", trashedAt: T1 }),
+  ];
+
+  it("returns the edit itself when there is nothing hidden to carry", () => {
+    const visible = [row("A")];
+    expect(withHiddenRows([row("A")], visible)).toBe(visible);
+  });
+
+  it("carries every hidden row back, untouched, after an edit of the active rows", () => {
+    const edited = activePlanner(all).map((p) =>
+      p.id === "A" ? { ...p, title: "A2" } : p,
+    );
+    const next = withHiddenRows(all, edited);
+    expect(next.map((p) => p.id).sort()).toEqual(
+      ["A", "G", "P", "g1", "gT", "p1"].sort(),
+    );
+    for (const id of ["P", "p1", "gT"]) {
+      expect(next.find((p) => p.id === id)).toBe(all.find((p) => p.id === id));
+    }
+    expect(next.find((p) => p.id === "A")?.title).toBe("A2");
+  });
+
+  it("drops a hidden row whose parent the edit removed", () => {
+    const withoutGoal = activePlanner(all).filter(
+      (p) => p.id !== "G" && p.parentId !== "G",
+    );
+    const next = withHiddenRows(all, withoutGoal);
+    expect(next.map((p) => p.id).sort()).toEqual(["A", "P", "p1"]);
   });
 });

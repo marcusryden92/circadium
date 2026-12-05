@@ -44,6 +44,44 @@ export function activePlanner(planner: Planner[]): Planner[] {
   return planner.every(isActive) ? planner : planner.filter(isActive);
 }
 
+// For an edit computed on the active rows only (`next`, built from
+// activePlanner(all)): the rows hidden from that read come back, untouched,
+// so writing `next` does not delete them. A hidden row whose parent the edit
+// removed goes with it, as a hard delete of the parent takes its whole
+// subtree. Same array when nothing was hidden.
+export function withHiddenRows(all: Planner[], next: Planner[]): Planner[] {
+  const nextIds = new Set(next.map((row) => row.id));
+  const hidden = all.filter((row) => !isActive(row) && !nextIds.has(row.id));
+  if (hidden.length === 0) return next;
+  const allIds = new Set(all.map((row) => row.id));
+  const kept = new Set(nextIds);
+  let carried: Planner[] = [];
+  let pending = hidden;
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    const waiting: Planner[] = [];
+    for (const row of pending) {
+      if (
+        row.parentId == null ||
+        kept.has(row.parentId) ||
+        !allIds.has(row.parentId)
+      ) {
+        kept.add(row.id);
+        carried.push(row);
+        progressed = true;
+      } else {
+        waiting.push(row);
+      }
+    }
+    pending = waiting;
+  }
+  // Original order among the carried rows, for a stable array.
+  const carriedIds = new Set(carried.map((row) => row.id));
+  carried = hidden.filter((row) => carriedIds.has(row.id));
+  return [...next, ...carried];
+}
+
 // The ids of `itemId` and everything under it. Guarded against a parent cycle
 // in stale data, which would otherwise never end.
 function subtreeIds(planner: Planner[], itemId: string): Set<string> {
