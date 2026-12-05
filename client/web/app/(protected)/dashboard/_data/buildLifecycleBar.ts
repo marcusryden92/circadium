@@ -4,6 +4,7 @@ import {
   lifecycleStateOf,
 } from "@circadium/shared/domain/plannerLifecycle";
 import { CATCH_UP_MIN_OLDER_ITEMS } from "@circadium/shared/domain/plannerLifecycleConstants";
+import { formatShortDate } from "@/utils/timeFormatting";
 import type { LifecycleBarModel } from "./types";
 
 // Seconds a person needs to answer one catch-up card; sets the "about a
@@ -13,6 +14,10 @@ const SECONDS_PER_CARD = 5;
 export function catchUpDurationText(count: number): string {
   const minutes = Math.max(1, Math.round((count * SECONDS_PER_CARD) / 60));
   return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
+}
+
+function startOfLocalDay(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 }
 
 function endOfLocalDay(now: Date): number {
@@ -83,11 +88,23 @@ export function buildLifecycleBar(args: {
       kind: "pausedReminder",
       plannerId: paused.id,
       title: paused.title,
-      text: `You paused ${paused.title} until today`,
+      text: `You paused ${paused.title} until ${reminderDayWords(paused, now)}`,
     };
   }
 
   return null;
+}
+
+// "today" on the reminder day itself; a reminder that passed unanswered
+// names the day it was set for.
+function reminderDayWords(paused: Planner, now: Date): string {
+  const at = Date.parse(paused.pausedRemindAt as string);
+  if (at >= startOfLocalDay(now)) return "today";
+  return formatShortDate(new Date(at), {
+    fallback: "today",
+    withYear: "notCurrent",
+    now,
+  });
 }
 
 function postponeWords(count: number): string {

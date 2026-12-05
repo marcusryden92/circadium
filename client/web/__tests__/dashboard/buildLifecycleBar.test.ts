@@ -113,8 +113,14 @@ describe("buildLifecycleBar", () => {
       });
     });
 
-    it("appears for a reminder that already passed", () => {
-      expect(bar([paused("Z", local(10, 20))])?.kind).toBe("pausedReminder");
+    it("appears for a reminder that already passed, naming the day it was set for", () => {
+      expect(bar([paused("Z", local(10, 20))])).toMatchObject({
+        kind: "pausedReminder",
+        text: "You paused Z until Nov 20",
+      });
+      expect(bar([paused("Z", new Date(2025, 11, 30).toISOString())])?.text).toBe(
+        "You paused Z until Dec 30, 2025",
+      );
     });
 
     it("stays quiet for a future date, no date, or an active item", () => {
