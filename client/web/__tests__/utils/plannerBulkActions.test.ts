@@ -1,10 +1,14 @@
-import type { Planner } from "@/types/prisma";
+import type { Planner, PlannerDependency, Queue } from "@/types/prisma";
 import {
   assignCategoryToSubtrees,
-  deleteSubtrees,
+  deletePermanently,
+  permanentDeleteTargets,
+  restoreSubtrees,
   setColorOnSubtrees,
   setPriorityOnRoots,
+  trashSubtrees,
 } from "@circadium/shared/domain/plannerBulkActions";
+import { pauseItem, trashItem } from "@circadium/shared/domain/plannerLifecycle";
 
 const TS = "2026-01-01T00:00:00.000Z";
 
@@ -56,10 +60,134 @@ function makePlanner(): Planner[] {
 const byId = (planner: Planner[], id: string) =>
   planner.find((p) => p.id === id);
 
-describe("deleteSubtrees", () => {
-  it("removes the selected roots and their whole subtrees, nothing else", () => {
-    const result = deleteSubtrees(makePlanner(), ["goal-a", "task-b"]);
-    expect(result.map((p) => p.id)).toEqual(["goal-c", "c1"]);
+const T1 = "2026-03-01T10:00:00.000Z";
+const T2 = "2026-03-02T10:00:00.000Z";
+const stateOf = (planner: Planner[], id: string) =>
+  byId(planner, id)!.lifecycleState ?? "ACTIVE";
+
+describe("trashSubtrees", () => {
+  it("moves the selected items and their subtrees to Trash, deleting nothing", () => {
+    const result = trashSubtrees(makePlanner(), ["goal-a", "task-b"], T1);
+    expect(result).toHaveLength(6);
+    for (const id of ["goal-a", "a1", "a2", "task-b"]) {
+      expect(stateOf(result, id)).toBe("TRASHED");
+      expect(byId(result, id)!.trashedAt).toBe(T1);
+    }
+    expect(stateOf(result, "goal-c")).toBe("ACTIVE");
+    expect(stateOf(result, "c1")).toBe("ACTIVE");
+  });
+
+  it("leaves rows outside the selection untouched by identity", () => {
+    const planner = makePlanner();
+    const result = trashSubtrees(planner, ["task-b"], T1);
+    expect(byId(result, "goal-c")).toBe(byId(planner, "goal-c"));
+    expect(byId(result, "a1")).toBe(byId(planner, "a1"));
+  });
+});
+
+describe("restoreSubtrees", () => {
+  it("restores a parent before its separately trashed step, so both come back", () => {
+    const stepFirst = trashItem(makePlanner(), "a1", T1);
+    const both = trashItem(stepFirst, "goal-a", T2);
+    const result = restoreSubtrees(both, ["a1", "goal-a"]);
+    for (const id of ["goal-a", "a1", "a2"]) {
+      expect(stateOf(result, id)).toBe("ACTIVE");
+    }
+  });
+
+  it("skips a step whose parent stays in Trash", () => {
+    const stepFirst = trashItem(makePlanner(), "a1", T1);
+    const both = trashItem(stepFirst, "goal-a", T2);
+    const result = restoreSubtrees(both, ["a1"]);
+    expect(result).toBe(both);
+  });
+
+  it("resumes a paused item", () => {
+    const paused = pauseItem(makePlanner(), "goal-c");
+    const result = restoreSubtrees(paused, ["goal-c"]);
+    expect(stateOf(result, "goal-c")).toBe("ACTIVE");
+    expect(stateOf(result, "c1")).toBe("ACTIVE");
+  });
+});
+
+describe("permanentDeleteTargets", () => {
+  it("accepts only rows in Trash whose whole subtree is in Trash", () => {
+    const trashed = trashSubtrees(makePlanner(), ["goal-a", "task-b"], T1);
+    expect(
+      permanentDeleteTargets(trashed, ["goal-a", "task-b", "goal-c", "nope"]),
+    ).toEqual(["goal-a", "task-b"]);
+  });
+
+  it("refuses a trashed row with a live row under it", () => {
+    const trashed = trashSubtrees(makePlanner(), ["goal-a"], T1);
+    const corrupt = trashed.map((p) =>
+      p.id === "a2" ? { ...p, lifecycleState: "ACTIVE" as const } : p,
+    );
+    expect(permanentDeleteTargets(corrupt, ["goal-a", "a1"])).toEqual(["a1"]);
+  });
+
+  it("refuses live, paused and archived items", () => {
+    const paused = pauseItem(makePlanner(), "goal-c");
+    expect(permanentDeleteTargets(paused, ["goal-c", "task-b"])).toEqual([]);
+  });
+});
+
+describe("deletePermanently", () => {
+  const queue = (members: string[]): Queue => ({
+    id: "q",
+    title: "Queue",
+    sortOrder: 0,
+    color: null,
+    categoryId: null,
+    userId: "test-user",
+    createdAt: TS,
+    updatedAt: TS,
+    members: members.map((plannerId, i) => ({
+      id: `m-${plannerId}`,
+      sortOrder: (i + 1) * 1024,
+      queueId: "q",
+      plannerId,
+      userId: "test-user",
+      createdAt: TS,
+      updatedAt: TS,
+    })),
+  });
+  const dep = (predecessorId: string, successorId: string): PlannerDependency => ({
+    id: `${predecessorId}->${successorId}`,
+    predecessorId,
+    successorId,
+    userId: "test-user",
+    createdAt: TS,
+    updatedAt: TS,
+  });
+
+  it("removes trashed rows for good and repoints the order through them", () => {
+    const trashed = trashSubtrees(makePlanner(), ["task-b"], T1);
+    const result = deletePermanently(
+      trashed,
+      [queue(["goal-a", "task-b", "goal-c"])],
+      [dep("goal-a", "task-b"), dep("task-b", "goal-c")],
+      ["task-b"],
+      T2,
+    );
+    expect(result.deletedIds).toEqual(["task-b"]);
+    expect(result.planner.map((p) => p.id)).not.toContain("task-b");
+    expect(result.queues[0].members.map((m) => m.plannerId)).toEqual([
+      "goal-a",
+      "goal-c",
+    ]);
+    expect(
+      result.dependencies.map((d) => [d.predecessorId, d.successorId]),
+    ).toEqual([["goal-a", "goal-c"]]);
+  });
+
+  it("deletes nothing that is not in Trash", () => {
+    const planner = makePlanner();
+    const deps = [dep("goal-a", "task-b")];
+    const result = deletePermanently(planner, [], deps, ["task-b"], T2);
+    expect(result.deletedIds).toEqual([]);
+    expect(result.planner).toBe(planner);
+    expect(result.dependencies).toBe(deps);
   });
 });
 

@@ -1,5 +1,14 @@
-import type { Planner } from "../contracts";
+import type { Planner, PlannerDependency, Queue } from "../contracts";
 import { getTaskTreeIds } from "./goalPageHandlers";
+import {
+  lifecycleStateOf,
+  restoreItem,
+  trashItem,
+} from "./plannerLifecycle";
+import {
+  repointOnPermanentDelete,
+  type PermanentDeleteResult,
+} from "./precedence/permanentDelete";
 
 function collectTreeIds(
   planner: Planner[],
@@ -12,12 +21,87 @@ function collectTreeIds(
   return ids;
 }
 
-export function deleteSubtrees(
+// Deleting from the library moves items to Trash, where they stay
+// restorable until the purge. All of them share one stamp; each item is
+// still restored on its own, since restore matches the stamp within the
+// restored item only.
+export function trashSubtrees(
   planner: Planner[],
-  rootIds: string[],
+  ids: string[],
+  trashedAt: string,
 ): Planner[] {
-  const doomed = collectTreeIds(planner, rootIds);
-  return planner.filter((p) => !doomed.has(p.id));
+  return ids.reduce((next, id) => trashItem(next, id, trashedAt), planner);
+}
+
+// Parents first: a step in Trash under a parent also in Trash can only come
+// back once that parent has, so restoring both together works in one go.
+export function restoreSubtrees(planner: Planner[], ids: string[]): Planner[] {
+  const byId = new Map(planner.map((row) => [row.id, row]));
+  const depthOf = (id: string): number => {
+    const seen = new Set<string>();
+    let depth = 0;
+    let current = byId.get(id);
+    while (current?.parentId != null && !seen.has(current.id)) {
+      seen.add(current.id);
+      depth += 1;
+      current = byId.get(current.parentId);
+    }
+    return depth;
+  };
+  const ordered = [...ids].sort((a, b) => depthOf(a) - depthOf(b));
+  return ordered.reduce((next, id) => restoreItem(next, id), planner);
+}
+
+// The ids that may be deleted for good: rows in Trash whose whole subtree is
+// in Trash. Anything else is left alone, so a hard delete can never take a
+// live, paused, parked or archived row with it.
+export function permanentDeleteTargets(
+  planner: Planner[],
+  ids: string[],
+): string[] {
+  const byId = new Map(planner.map((row) => [row.id, row]));
+  const children = new Map<string, Planner[]>();
+  for (const row of planner) {
+    if (row.parentId == null) continue;
+    const siblings = children.get(row.parentId);
+    if (siblings) siblings.push(row);
+    else children.set(row.parentId, [row]);
+  }
+  const wholeSubtreeTrashed = (id: string): boolean => {
+    const seen = new Set<string>();
+    const stack = [byId.get(id)!];
+    while (stack.length > 0) {
+      const row = stack.pop()!;
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      if (lifecycleStateOf(row) !== "TRASHED") return false;
+      stack.push(...(children.get(row.id) ?? []));
+    }
+    return true;
+  };
+  return [...new Set(ids)].filter(
+    (id) => byId.has(id) && wholeSubtreeTrashed(id),
+  );
+}
+
+// Delete permanently, from Trash only: removes the rows with their subtrees
+// and repoints the order they carried (see repointOnPermanentDelete). The
+// result describes every change, for the confirm dialog, and carries the
+// planner, queues and dependencies to write together.
+export function deletePermanently(
+  planner: Planner[],
+  queues: Queue[],
+  dependencies: PlannerDependency[],
+  ids: string[],
+  nowIso: string,
+): PermanentDeleteResult {
+  return repointOnPermanentDelete(
+    planner,
+    queues,
+    dependencies,
+    permanentDeleteTargets(planner, ids),
+    nowIso,
+  );
 }
 
 // Category lives on the root only; descendants are cleared so they inherit via

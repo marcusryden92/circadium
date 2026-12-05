@@ -66,7 +66,7 @@ import { BulkActionBar } from "./_components/BulkActionBar";
 import { ScopeSheet } from "./_components/ScopeSheet";
 import {
   assignCategoryToSubtrees,
-  deleteSubtrees,
+  trashSubtrees,
   setColorOnSubtrees,
   setPriorityOnRoots,
 } from "@circadium/shared/domain/plannerBulkActions";
@@ -127,7 +127,6 @@ export default function LibraryPage() {
   const [scopeSheetOpen, setScopeSheetOpen] = useState(false);
 
   const [selection, setSelection] = useState<Selection>({ kind: "all" });
-  const [deleteTargetIds, setDeleteTargetIds] = useState<string[] | null>(null);
   const [nestNotice, setNestNotice] = useState<string | null>(null);
   const [nestPickerOpen, setNestPickerOpen] = useState(false);
   const [nestTargetId, setNestTargetId] = useState<string | null>(null);
@@ -180,8 +179,8 @@ export default function LibraryPage() {
   );
 
   const smartViewCounts = useMemo(
-    () => countSmartViews(rootItems, now),
-    [rootItems, now],
+    () => countSmartViews(allPlanner, now),
+    [allPlanner, now],
   );
 
   const filteredItems = useMemo(
@@ -342,26 +341,23 @@ export default function LibraryPage() {
     setNestNotice(failures.length > 0 ? failures.join(" ") : null);
   };
 
-  const confirmDelete = () => {
-    if (!deleteTargetIds || deleteTargetIds.length === 0) return;
+  // Trash is restorable and undoable, so it acts at once; only Delete
+  // permanently asks first.
+  const handleTrash = (ids: string[]) => {
+    if (ids.length === 0) return;
+    const trashedAt = new Date().toISOString();
     updatePlannerArray(
-      (prev) => deleteSubtrees(prev, deleteTargetIds),
-      deleteTargetIds.length === 1
-        ? historyMessages.item.delete(titleOf(deleteTargetIds[0]))
-        : historyMessages.item.deleteMany(deleteTargetIds.length),
+      (prev) => trashSubtrees(prev, ids, trashedAt),
+      ids.length === 1
+        ? historyMessages.item.delete(titleOf(ids[0]))
+        : historyMessages.item.deleteMany(ids.length),
     );
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      for (const id of deleteTargetIds) next.delete(id);
+      for (const id of ids) next.delete(id);
       return next;
     });
-    setDeleteTargetIds(null);
   };
-
-  const deleteTargetTitle =
-    deleteTargetIds?.length === 1
-      ? titleOf(deleteTargetIds[0])
-      : undefined;
 
   const goalProgressByItemId = useMemo(() => {
     const map = new Map<string, number>();
@@ -729,7 +725,7 @@ export default function LibraryPage() {
                   now={now}
                   selected={selectedIds.has(item.id)}
                   onToggleSelect={() => toggleSelect(item.id)}
-                  onDelete={() => setDeleteTargetIds([item.id])}
+                  onDelete={() => handleTrash([item.id])}
                   mobile={isMobile}
                 />
               ))}
@@ -748,7 +744,7 @@ export default function LibraryPage() {
           onSetColor={handleSetColor}
           onSetPriority={handleSetPriority}
           onOpenNest={() => setNestPickerOpen(true)}
-          onDelete={() => setDeleteTargetIds(selectedTargets)}
+          onDelete={() => handleTrash(selectedTargets)}
           onClear={() => setSelectedIds(new Set())}
         />
       )}
@@ -823,24 +819,6 @@ export default function LibraryPage() {
           toggleExpand={toggleExpand}
         />
       )}
-
-      <ConfirmModal
-        open={deleteTargetIds !== null}
-        title={
-          deleteTargetIds?.length === 1
-            ? "Delete item?"
-            : `Delete ${deleteTargetIds?.length ?? 0} items?`
-        }
-        body={
-          deleteTargetTitle
-            ? `This permanently removes "${deleteTargetTitle}" and all of its subtasks.`
-            : `This permanently removes ${deleteTargetIds?.length ?? 0} items and all of their subtasks.`
-        }
-        confirmLabel="Delete"
-        tone="danger"
-        onCancel={() => setDeleteTargetIds(null)}
-        onConfirm={confirmDelete}
-      />
 
       <NewItemModal open={newItemOpen} onOpenChange={setNewItemOpen} />
     </div>

@@ -208,10 +208,10 @@ export function BulkActionBar({
         type="button"
         className={pillBtn({ variant: "danger", size: "sm" })}
         onClick={onDelete}
-        aria-label="Delete selected"
+        aria-label="Move selected to Trash"
       >
         <Trash2 size={13} strokeWidth={2} aria-hidden />
-        <span className={btnLabel}>Delete</span>
+        <span className={btnLabel}>Trash</span>
       </button>
 
       <span className={barDivider} aria-hidden />

@@ -104,7 +104,7 @@ export function ItemRow({
               }}
             >
               <Trash2 size={13} strokeWidth={2} aria-hidden />
-              Delete
+              Move to Trash
             </button>
           </div>
         </Popover.Content>
