@@ -186,4 +186,22 @@ describe("countSmartViews", () => {
     expect(counts.inbox).toBe(2);
     expect(counts["done-7d"]).toBe(0);
   });
+
+  it("counts active roots in the date and type views and every lifecycle row in its own view", () => {
+    const items = [
+      item({ id: "goal", plannerType: "goal" }),
+      item({ id: "paused", plannerType: "goal", lifecycleState: "PAUSED" }),
+      item({ id: "parked", lifecycleState: "PARKED" }),
+      item({ id: "archived", lifecycleState: "ARCHIVED" }),
+      item({ id: "binned", lifecycleState: "TRASHED", trashedAt: "x" }),
+      item({ id: "step", parentId: "goal", lifecycleState: "TRASHED", trashedAt: "y" }),
+    ];
+    const counts = countSmartViews(items, NOW);
+    expect(counts["all-goals"]).toBe(1);
+    expect(counts.inbox).toBe(1);
+    expect(counts.paused).toBe(1);
+    expect(counts["parking-lot"]).toBe(1);
+    expect(counts.archive).toBe(1);
+    expect(counts.trash).toBe(2);
+  });
 });

@@ -1,4 +1,9 @@
-import { EventType, type Planner, type SimpleEvent } from "../contracts";
+import {
+  EventType,
+  type Planner,
+  type PlannerLifecycleState,
+  type SimpleEvent,
+} from "../contracts";
 import { dateTimeService } from "../engine/utils/dateTimeService";
 import { TIME_CONSTANTS } from "../engine/constants";
 import {
@@ -7,14 +12,17 @@ import {
   getTreeBottomLayer,
 } from "./goalPageHandlers";
 import { plannerCompletedEnd } from "./plannerCompletion";
+import { isActive, lifecycleStateOf } from "./plannerLifecycle";
 
 /**
- * Items needing triage in the capture queue: top-level, not completed, not
- * yet triaged. `isTriaged` is the explicit signal set by Capture on save,
- * which works uniformly across task/plan/goal regardless of duration.
+ * Items needing triage in the capture queue: top-level, active, not
+ * completed, not yet triaged. `isTriaged` is the explicit signal set by
+ * Capture on save, which works uniformly across task/plan/goal regardless of
+ * duration. A jot in Trash or the Parking Lot waits there instead.
  */
 export function isUnprocessed(item: Planner): boolean {
   if (item.parentId) return false;
+  if (!isActive(item)) return false;
   if (plannerCompletedEnd(item)) return false;
   return !item.isTriaged;
 }
@@ -25,6 +33,9 @@ export function isItemOverdue(item: Planner, now: Date): boolean {
   return new Date(item.deadline) < dateTimeService.startOfDay(now);
 }
 
+// The library views listing items outside the active state, one per state.
+export type LifecycleView = "paused" | "parking-lot" | "archive" | "trash";
+
 export type SmartView =
   | "today"
   | "this-week"
@@ -32,14 +43,39 @@ export type SmartView =
   | "overdue"
   | "all-goals"
   | "all-plans"
-  | "done-7d";
+  | "done-7d"
+  | LifecycleView;
 
-// Whether an item belongs to one of the library's smart views.
+export const LIFECYCLE_VIEW_STATE: Record<
+  LifecycleView,
+  PlannerLifecycleState
+> = {
+  paused: "PAUSED",
+  "parking-lot": "PARKED",
+  archive: "ARCHIVED",
+  trash: "TRASHED",
+};
+
+export function isLifecycleView(view: SmartView): view is LifecycleView {
+  return Object.prototype.hasOwnProperty.call(LIFECYCLE_VIEW_STATE, view);
+}
+
+// Whether a root item belongs to one of the library's smart views. The date
+// and type views list active items only; a lifecycle view lists the roots in
+// its state. Trash also lists single steps, which takes the parent to decide:
+// see lifecycleViewRows.
 export function isInSmartView(
   item: Planner,
   view: SmartView,
   now: Date,
 ): boolean {
+  if (isLifecycleView(view)) {
+    return (
+      item.parentId == null &&
+      lifecycleStateOf(item) === LIFECYCLE_VIEW_STATE[view]
+    );
+  }
+  if (!isActive(item)) return false;
   const today = dateTimeService.startOfDay(now);
   const todayEnd = dateTimeService.endOfDay(now);
   const completedEnd = plannerCompletedEnd(item);
@@ -71,6 +107,37 @@ export function isInSmartView(
       return new Date(completedEnd) >= cutoff;
     }
   }
+}
+
+// A trashed row with its own entry in Trash: a root, or a step whose parent
+// is not in Trash or was trashed in another batch. A row trashed together
+// with its parent comes back with that parent and has no entry of its own.
+export function isTrashEntry(
+  row: Planner,
+  byId: ReadonlyMap<string, Planner>,
+): boolean {
+  if (lifecycleStateOf(row) !== "TRASHED") return false;
+  if (row.parentId == null) return true;
+  const parent = byId.get(row.parentId);
+  if (!parent || lifecycleStateOf(parent) !== "TRASHED") return true;
+  return (parent.trashedAt ?? null) !== (row.trashedAt ?? null);
+}
+
+// The rows a lifecycle view lists, read from every row: whole items for
+// Paused, Parking Lot and Archive; every trash entry for Trash, single steps
+// included. Input order is kept.
+export function lifecycleViewRows(
+  planner: Planner[],
+  view: LifecycleView,
+): Planner[] {
+  if (view === "trash") {
+    const byId = new Map(planner.map((row) => [row.id, row]));
+    return planner.filter((row) => isTrashEntry(row, byId));
+  }
+  const state = LIFECYCLE_VIEW_STATE[view];
+  return planner.filter(
+    (row) => row.parentId == null && lifecycleStateOf(row) === state,
+  );
 }
 
 /**
