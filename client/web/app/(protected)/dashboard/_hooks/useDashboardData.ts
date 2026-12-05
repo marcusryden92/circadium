@@ -23,6 +23,7 @@ import { formatLongDate, greetingForHour } from "@/utils/timeFormatting";
 import { buildTodayAgenda } from "../_data/buildTodayAgenda";
 import { buildUncompletedItems } from "../_data/buildUncompletedItems";
 import { buildPriorityGoals } from "../_data/buildPriorityGoals";
+import { decideDrop } from "../_data/dropDecision";
 import { buildLifecycleBar } from "../_data/buildLifecycleBar";
 import { groupAgenda } from "../_data/groupAgenda";
 import {
@@ -38,6 +39,7 @@ import type {
 } from "../_data/types";
 import { useTickingNow } from "@/hooks/useTickingNow";
 import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
+import { applyOccurrenceDelete } from "@circadium/shared/calendar-core/eventHandlers";
 import { handlePostponeTask } from "@/utils/calendarEventHandlers";
 import {
   parkItem,
@@ -242,11 +244,23 @@ export function useDashboardData(): DashboardData {
   // Every write below is a functional updater on the store's array, so a row
   // hidden from the planner selector is carried through untouched.
   const dropUncompleted = useCallback(
-    (item: UncompletedItem) =>
+    (item: UncompletedItem) => {
+      const decision = decideDrop(item, allPlanner);
+      if (decision.kind === "skipOccurrence") {
+        applyOccurrenceDelete(
+          updateAll,
+          decision.rootId,
+          decision.occurrenceKey,
+          item.eventId,
+          item.title,
+        );
+        return;
+      }
       updateAll((prev) =>
-        trashItem(prev, item.plannerId, new Date().toISOString()),
-      ),
-    [updateAll],
+        trashItem(prev, decision.itemId, new Date().toISOString()),
+      );
+    },
+    [updateAll, allPlanner],
   );
 
   const parkItemFromBar = useCallback(
