@@ -20,7 +20,7 @@ type PurgeSource = {
 // being inspected, nor to the admin's own rows), never before the account's
 // calendar has hydrated (an empty store has nothing to judge by), and only
 // once per load.
-export function shouldStartTrashPurge({
+export function shouldStartLoadSweep({
   disabled,
   isCalendarLoaded,
   userId,
@@ -99,7 +99,7 @@ export function useTrashPurgeOnLoad({
 
   useEffect(() => {
     if (
-      !shouldStartTrashPurge({
+      !shouldStartLoadSweep({
         disabled,
         isCalendarLoaded,
         userId,

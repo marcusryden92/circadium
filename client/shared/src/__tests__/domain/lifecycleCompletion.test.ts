@@ -1,5 +1,8 @@
 import type { Planner } from "../../contracts";
-import { coupleCompletionAndLifecycle } from "../../domain/lifecycleCompletion";
+import {
+  archiveCompletedGoals,
+  coupleCompletionAndLifecycle,
+} from "../../domain/lifecycleCompletion";
 import {
   archiveItem,
   lifecycleStateOf,
@@ -271,5 +274,53 @@ describe("deleteGoal", () => {
     expect(byId(written, "G").isReady).toBe(false);
     expect(lifecycleStateOf(byId(written, "G"))).toBe("ACTIVE");
     expect(label).toBe("delete “Step”");
+  });
+});
+
+describe("archiveCompletedGoals", () => {
+  const goal = (id: string, overrides: Partial<Planner> = {}) =>
+    row(id, { plannerType: "goal", ...overrides });
+
+  it("archives an active goal left complete with every step answered", () => {
+    const planner = [
+      goal("G", done),
+      row("S1", { parentId: "G", ...done }),
+      row("S2", {
+        parentId: "G",
+        lifecycleState: "TRASHED",
+        trashedAt: TRASHED_AT,
+      }),
+      row("T", done),
+    ];
+    const next = archiveCompletedGoals(planner);
+    expect(lifecycleStateOf(next[0])).toBe("ARCHIVED");
+    expect(next[0].archivedReason).toBe("COMPLETED");
+    expect(lifecycleStateOf(next[1])).toBe("ARCHIVED");
+    expect(next[2]).toBe(planner[2]);
+    expect(next[3]).toBe(planner[3]);
+  });
+
+  it("writes nothing when no goal qualifies", () => {
+    const planner = [
+      goal("Open", done),
+      row("o1", { parentId: "Open" }),
+      goal("Paused", { ...done, lifecycleState: "PAUSED" }),
+      row("p1", { parentId: "Paused", ...done, lifecycleState: "PAUSED" }),
+      goal("NotDone"),
+      row("n1", { parentId: "NotDone", ...done }),
+      row("Task", done),
+    ];
+    expect(archiveCompletedGoals(planner)).toBe(planner);
+  });
+
+  it("leaves a goal restored from the Archive active", () => {
+    const archived = archiveItem(
+      [goal("G", done), row("S1", { parentId: "G", ...done })],
+      "G",
+      "COMPLETED",
+    );
+    const restored = restoreItem(archived, "G");
+    expect(lifecycleStateOf(restored[0])).toBe("ACTIVE");
+    expect(archiveCompletedGoals(restored)).toBe(restored);
   });
 });

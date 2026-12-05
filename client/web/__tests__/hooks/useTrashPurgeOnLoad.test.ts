@@ -1,6 +1,6 @@
 import {
   planTrashPurge,
-  shouldStartTrashPurge,
+  shouldStartLoadSweep,
 } from "@/hooks/useTrashPurgeOnLoad";
 import { trashItem } from "@circadium/shared/domain/plannerLifecycle";
 import type { Planner, PlannerDependency, Queue } from "@/types/prisma";
@@ -45,7 +45,7 @@ const source = (planner: Planner[], dependencies: PlannerDependency[] = []) => (
   dependencies,
 });
 
-describe("shouldStartTrashPurge", () => {
+describe("shouldStartLoadSweep", () => {
   const ready = {
     disabled: false,
     isCalendarLoaded: true,
@@ -54,22 +54,22 @@ describe("shouldStartTrashPurge", () => {
   };
 
   it("starts once the account's calendar has loaded", () => {
-    expect(shouldStartTrashPurge(ready)).toBe(true);
+    expect(shouldStartLoadSweep(ready)).toBe(true);
   });
 
   it("never starts while inspecting a snapshot", () => {
-    expect(shouldStartTrashPurge({ ...ready, disabled: true })).toBe(false);
+    expect(shouldStartLoadSweep({ ...ready, disabled: true })).toBe(false);
   });
 
   it("waits for the calendar to load and for the user", () => {
-    expect(shouldStartTrashPurge({ ...ready, isCalendarLoaded: false })).toBe(
+    expect(shouldStartLoadSweep({ ...ready, isCalendarLoaded: false })).toBe(
       false,
     );
-    expect(shouldStartTrashPurge({ ...ready, userId: undefined })).toBe(false);
+    expect(shouldStartLoadSweep({ ...ready, userId: undefined })).toBe(false);
   });
 
   it("starts only once per load", () => {
-    expect(shouldStartTrashPurge({ ...ready, alreadyStarted: true })).toBe(
+    expect(shouldStartLoadSweep({ ...ready, alreadyStarted: true })).toBe(
       false,
     );
   });

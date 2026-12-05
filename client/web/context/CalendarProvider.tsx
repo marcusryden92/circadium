@@ -35,6 +35,7 @@ import { useColdLoadAutoregen } from "@/hooks/useColdLoadAutoregen";
 import { useExternalCalendarBootstrap } from "@/hooks/useExternalCalendarBootstrap";
 import { useOccurrenceCompletionBootstrap } from "@/hooks/useOccurrenceCompletionBootstrap";
 import { useTrashPurgeOnLoad } from "@/hooks/useTrashPurgeOnLoad";
+import { useArchiveSweepOnLoad } from "@/hooks/useArchiveSweepOnLoad";
 import {
   buildInheritedLocationMap,
   InheritedLocationInfo,
@@ -174,6 +175,7 @@ export default function CalendarProvider({
   useExternalCalendarBootstrap(outOfBandBootstrap);
   useOccurrenceCompletionBootstrap(outOfBandBootstrap);
   useTrashPurgeOnLoad(outOfBandBootstrap);
+  useArchiveSweepOnLoad(outOfBandBootstrap);
 
   // Every member is referentially stable, so this value never changes after
   // mount and its consumers never re-render on its account. Keep it that way:

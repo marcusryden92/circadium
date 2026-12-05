@@ -90,6 +90,28 @@ export function coupleCompletionAndLifecycle(
   return planner;
 }
 
+// The coupling above only sees the goals a write touches. A goal that is
+// complete with every step answered but still active, because no write has
+// touched it since it completed, is archived as completed by the load-time
+// sweep through this. A goal restored from the Archive had its own completion
+// cleared by restoreItem, so the sweep does not catch it again. Same array
+// when no goal qualifies.
+export function archiveCompletedGoals(planner: Planner[]): Planner[] {
+  let next = planner;
+  for (const row of planner) {
+    if (
+      row.parentId != null ||
+      row.plannerType !== "goal" ||
+      !isActive(row) ||
+      !plannerIsCompleted(row)
+    ) {
+      continue;
+    }
+    next = archiveOnCompletion(next, row.id);
+  }
+  return next;
+}
+
 const isTrashed = (row: Planner) => lifecycleStateOf(row) === "TRASHED";
 
 const completionChanged = (before: Planner, after: Planner) =>
