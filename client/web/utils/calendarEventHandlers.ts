@@ -14,6 +14,7 @@ import {
   segmentStartFromEventId,
   serializeCompletedSegments,
 } from "@circadium/shared/domain/taskSplitting";
+import { postponeItem } from "@circadium/shared/domain/plannerLifecycle";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { UpdateAllFn } from "@circadium/shared/calendar-core/eventHandlers";
 
@@ -222,8 +223,15 @@ export const handlePostponeTask = (
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {
-  const updatedCalendar = calendar?.filter((e) => e.id !== event.id);
-  if (updatedCalendar) updateAll((prev) => prev, updatedCalendar);
+  if (!calendar) return;
+  // The count rides the same update that frees the slot, so one undo step
+  // reverses both. The tile is removed from the live array, not from the
+  // caller's snapshot, so answering several rows in a row cannot bring back a
+  // tile removed a moment earlier.
+  updateAll(
+    (prev) => postponeItem(prev, plannerIdFromEventId(event.id)),
+    (prev) => prev.filter((e) => e.id !== event.id),
+  );
 };
 
 export const handleClickDelete = (
