@@ -11,12 +11,17 @@ import {
 import { makeRoleCategory, PROFESSIONAL_PRESET } from "./starterCategories";
 import type { WorkInput } from "./weekTemplates";
 
-// Work hours are modelled as time windows on a "Work" category nested under the
-// "Professional" role — not as blocking templates. That way the engine
-// schedules work tasks into those hours instead of treating work as a fixed
-// event. "Professional" matches the Covey role preset so the Week step reuses
-// that role instead of minting a stray one.
+// Work hours are modelled as time windows on a "Work" category nested under a
+// work role, not as blocking templates. That way the engine schedules work
+// tasks into those hours instead of treating work as a fixed event.
 const WORK_NAME = "Work";
+
+// Role names that already mean "my job", in preference order. Roles come from
+// the assistant in its own words, so work hours attach to whichever of these
+// exists rather than minting a Professional role beside, say, a "Career" one.
+// "Professional" leads because it is the preset the flow creates when none
+// exists.
+const WORK_ROLE_NAMES = [PROFESSIONAL_PRESET.name, "Career", "Job"];
 
 type WorkWindowSpan = {
   day: WeekDayIntegers;
@@ -67,11 +72,38 @@ function buildWorkWindows(
   }));
 }
 
-// Ensures a Professional role and a Work sub-category exist, rebuilding the
-// Work category's windows from the form. Find-by-name/parent keeps it
-// idempotent across Back/forward re-commits — the windows are replaced
-// wholesale, never stacked. Returns prev unchanged when there are no work hours
-// to apply.
+function findWorkRoleIndex(categories: readonly Category[]): number {
+  for (const name of WORK_ROLE_NAMES) {
+    const idx = findTopLevelCategoryIndex(categories, name);
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+// The category that carries work hours, or -1: a "Work" sub-category under a
+// work role, else a top-level "Work" role, which is itself the work category
+// (nesting a "Work" under "Work" would only add a level).
+export function findWorkCategoryIndex(categories: readonly Category[]): number {
+  for (const name of WORK_ROLE_NAMES) {
+    const roleIdx = findTopLevelCategoryIndex(categories, name);
+    if (roleIdx === -1) continue;
+    const childIdx = findChildCategoryIndex(
+      categories,
+      categories[roleIdx].id,
+      WORK_NAME,
+    );
+    if (childIdx !== -1) return childIdx;
+  }
+  return findTopLevelCategoryIndex(categories, WORK_NAME);
+}
+
+// Rebuilds the work category's windows from the form, creating the category
+// (and a Professional role, when no work role exists) only when nothing
+// matches by name. Find-by-name keeps it idempotent across Back/forward
+// re-commits: the windows are replaced wholesale, never stacked. A null form
+// location leaves an existing category's location alone; the flow does not ask
+// for one, so null means "not known", not "Anywhere". Returns prev unchanged
+// when there are no work hours to apply.
 export function applyWorkCategory(
   prev: Category[],
   work: WorkInput | null,
@@ -82,58 +114,57 @@ export function applyWorkCategory(
 
   const next = [...prev];
 
-  let roleIdx = findTopLevelCategoryIndex(next, PROFESSIONAL_PRESET.name);
+  const workIdx = findWorkCategoryIndex(next);
+  if (workIdx !== -1) {
+    const existing = next[workIdx];
+    next[workIdx] = {
+      ...existing,
+      useTimeWindows: true,
+      locationId: work.locationId ?? existing.locationId,
+      timeSlots: buildWorkWindows(work, existing.id, userId),
+      updatedAt: nowIso,
+    };
+    return next;
+  }
+
+  let roleIdx = findWorkRoleIndex(next);
   if (roleIdx === -1) {
     next.push(makeRoleCategory(PROFESSIONAL_PRESET, userId, nowIso, next.length));
     roleIdx = next.length - 1;
   }
   const roleId = next[roleIdx].id;
 
-  const workIdx = findChildCategoryIndex(next, roleId, WORK_NAME);
-  if (workIdx === -1) {
-    const workId = uuidv4();
-    next.push(
-      makeCategoryRow({
-        id: workId,
-        name: WORK_NAME,
-        color: null,
-        sortOrder: next.filter((c) => c.parentId === roleId).length,
-        useTimeWindows: true,
-        isStrict: false,
-        confineToOwnWindows: false,
-        locationId: work.locationId ?? null,
-        parentId: roleId,
-        userId,
-        timeSlots: buildWorkWindows(work, workId, userId),
-        nowIso,
-      }),
-    );
-  } else {
-    const workId = next[workIdx].id;
-    next[workIdx] = {
-      ...next[workIdx],
+  const workId = uuidv4();
+  next.push(
+    makeCategoryRow({
+      id: workId,
+      name: WORK_NAME,
+      color: null,
+      sortOrder: next.filter((c) => c.parentId === roleId).length,
       useTimeWindows: true,
+      isStrict: false,
+      confineToOwnWindows: false,
       locationId: work.locationId ?? null,
+      parentId: roleId,
+      userId,
       timeSlots: buildWorkWindows(work, workId, userId),
-      updatedAt: nowIso,
-    };
-  }
+      nowIso,
+    }),
+  );
 
   return next;
 }
 
 // The inverse of applyWorkCategory for the off-toggle: when the user disables
-// work hours after a commit, the windows this flow put on the Work category are
-// cleared instead of lingering. Only called when the flow actually applied work
-// windows (the weekWorkApplied progress flag), so a pre-existing Work category
-// the flow never touched is never stripped.
+// work hours after a commit, the windows this flow put on the work category
+// are cleared instead of lingering. Only called when the flow actually applied
+// work windows (the weekWorkApplied progress flag), so a pre-existing Work
+// category the flow never touched is never stripped.
 export function clearWorkCategoryWindows(
   prev: Category[],
   nowIso: string,
 ): Category[] {
-  const roleIdx = findTopLevelCategoryIndex(prev, PROFESSIONAL_PRESET.name);
-  if (roleIdx === -1) return prev;
-  const workIdx = findChildCategoryIndex(prev, prev[roleIdx].id, WORK_NAME);
+  const workIdx = findWorkCategoryIndex(prev);
   if (workIdx === -1) return prev;
   const work = prev[workIdx];
   if (work.timeSlots.length === 0 && !work.useTimeWindows) return prev;

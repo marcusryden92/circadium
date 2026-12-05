@@ -17,6 +17,7 @@ import {
 import {
   applyWorkCategory,
   clearWorkCategoryWindows,
+  findWorkCategoryIndex,
   workWindowSpans,
 } from "@/app/(protected)/onboarding/_lib/workCategory";
 import { buildRoleCategories as buildRoles } from "@/app/(protected)/onboarding/_lib/starterCategories";
@@ -383,6 +384,88 @@ describe("applyWorkCategory", () => {
       updatedAt: NOW,
     });
   });
+
+  it("nests Work under an existing Career role instead of minting Professional", () => {
+    const prev = buildRoles(
+      [{ key: "custom:career", name: "career ", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    const next = applyWorkCategory(prev, work, USER_ID, NOW);
+    expect(next.some((c) => c.name === "Professional")).toBe(false);
+    const workCat = next.find((c) => c.name === "Work");
+    expect(workCat?.parentId).toBe(prev[0].id);
+  });
+
+  it("puts the windows on a top-level Work role itself", () => {
+    const prev = buildRoles(
+      [{ key: "custom:work", name: "Work", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    const next = applyWorkCategory(prev, work, USER_ID, NOW);
+    expect(next).toHaveLength(1);
+    expect(next[0].id).toBe(prev[0].id);
+    expect(next[0].parentId).toBeNull();
+    expect(next[0].useTimeWindows).toBe(true);
+    expect(next[0].timeSlots).toHaveLength(5);
+    expect(next[0].timeSlots.every((w) => w.categoryId === prev[0].id)).toBe(
+      true,
+    );
+  });
+
+  it("prefers a Work sub-category under a work role over a top-level Work", () => {
+    const nested = applyWorkCategory([], work, USER_ID, NOW);
+    const topLevelWork = buildRoles(
+      [{ key: "custom:work", name: "Work", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    const prev = [...nested, ...topLevelWork];
+    const next = applyWorkCategory(prev, { ...work, days: [2] }, USER_ID, NOW);
+    expect(next).toHaveLength(prev.length);
+    const child = next.find((c) => c.name === "Work" && c.parentId !== null);
+    expect(child?.timeSlots.map((w) => w.day)).toEqual([2]);
+    const top = next.find((c) => c.name === "Work" && c.parentId === null);
+    expect(top).toBe(topLevelWork[0]);
+  });
+
+  it("keeps an existing Work category's location when the form has none", () => {
+    const applied = applyWorkCategory([], work, USER_ID, NOW);
+    const next = applyWorkCategory(
+      applied,
+      { ...work, locationId: null },
+      USER_ID,
+      NOW,
+    );
+    expect(next.find((c) => c.name === "Work")?.locationId).toBe("loc-work");
+  });
+});
+
+describe("findWorkCategoryIndex", () => {
+  it("finds a Work child under Professional, Career, or Job, else a top-level Work", () => {
+    const job = buildRoles(
+      [{ key: "custom:job", name: "Job", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    const withChild = applyWorkCategory(
+      job,
+      { start: "09:00", end: "17:00", days: [1], locationId: null },
+      USER_ID,
+      NOW,
+    );
+    expect(withChild[findWorkCategoryIndex(withChild)].parentId).toBe(job[0].id);
+
+    const topLevel = buildRoles(
+      [{ key: "custom:work", name: " work", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    expect(findWorkCategoryIndex(topLevel)).toBe(0);
+    expect(findWorkCategoryIndex(job)).toBe(-1);
+    expect(findWorkCategoryIndex([])).toBe(-1);
+  });
 });
 
 describe("clearWorkCategoryWindows", () => {
@@ -412,6 +495,19 @@ describe("clearWorkCategoryWindows", () => {
     const twice = clearWorkCategoryWindows(cleared, "2026-07-07T00:00:00.000Z");
     expect(twice).toBe(cleared);
     expect(clearWorkCategoryWindows([], NOW)).toEqual([]);
+  });
+
+  it("clears windows the flow put on a top-level Work role", () => {
+    const prev = buildRoles(
+      [{ key: "custom:work", name: "Work", color: "#3b82f6" }],
+      USER_ID,
+      NOW,
+    );
+    const applied = applyWorkCategory(prev, work, USER_ID, NOW);
+    const cleared = clearWorkCategoryWindows(applied, NOW);
+    expect(cleared).toHaveLength(1);
+    expect(cleared[0].timeSlots).toEqual([]);
+    expect(cleared[0].useTimeWindows).toBe(false);
   });
 });
 
