@@ -13,7 +13,6 @@ import {
   RotateCw,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import clsx from "clsx";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   dismissEngineMessage,
@@ -38,9 +37,9 @@ import {
 } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
-import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import { formatDateRange } from "@/utils/timeFormatting";
 import OwnCalendar from "./_components/own/OwnCalendar";
+import { renderDayHeader } from "./_components/own/dayHeader";
 import {
   anchorForView,
   selectViewType,
@@ -72,11 +71,6 @@ import {
   engineContainer,
   engineTitle,
   calendarWrap,
-  dayHeaderStack,
-  dayHeaderLabel,
-  dayHeaderLabelToday,
-  dayHeaderNum,
-  dayHeaderNumToday,
   rangeTitleLandscape,
 } from "./page.css";
 
@@ -85,26 +79,6 @@ import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
 
 const CONSOLE_COLLAPSE_KEY = "circadium.engine.collapsed";
-
-// Module-level so its identity is stable across renders: OwnCalendar is
-// memoized, and the page re-renders on every hover-label change, including
-// during drags.
-function renderDayHeader(arg: { date: Date; isToday: boolean }) {
-  return (
-    <div className={dayHeaderStack}>
-      <span
-        className={clsx(dayHeaderLabel, arg.isToday && dayHeaderLabelToday)}
-      >
-        {WEEKDAY_SHORT_LABELS[arg.date.getDay()]}
-      </span>
-      <span
-        className={clsx(dayHeaderNum, arg.isToday && dayHeaderNumToday)}
-      >
-        {arg.date.getDate()}
-      </span>
-    </div>
-  );
-}
 
 export default function CalendarPage() {
   const weekStartDay = useWeekStartDay();

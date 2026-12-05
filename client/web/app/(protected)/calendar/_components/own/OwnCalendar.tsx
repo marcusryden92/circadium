@@ -97,9 +97,15 @@ export interface DayHeaderArg {
 interface OwnCalendarProps {
   initialDate: Date;
   dayHeaderContent: (arg: DayHeaderArg) => ReactNode;
+  // A preview of the week (the onboarding reveal): the grid still scrolls,
+  // but no drag, tile, or popover reacts to the pointer or to focus, and no
+  // edit modal can open.
+  readOnly?: boolean;
 }
 
 const NOW_TICK_MS = 60_000;
+
+const NO_HANDLERS = {};
 
 interface OwnTileProps {
   tileEvent: TileEvent;
@@ -162,7 +168,11 @@ const OwnTile = memo(function OwnTile({
   );
 });
 
-function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
+function OwnCalendar({
+  initialDate,
+  dayHeaderContent,
+  readOnly = false,
+}: OwnCalendarProps) {
   const userId = useCalendarUserId();
   const weekStartDay = useWeekStartDay();
   const calendar = useCalendarEvents();
@@ -366,7 +376,9 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
       header: dayHeaderContent({ date, isToday }),
       content: (
         <>
-          <div className={styles.backgroundLayer}>
+          {/* inert keeps tiles out of hit-testing and the tab order while the
+              column beneath still takes the wheel, so a preview scrolls. */}
+          <div className={styles.backgroundLayer} inert={readOnly}>
             {backgroundByDay[dayIndex].map(({ event, segment }) => {
               const tileEvent = tileEvents.get(event.id);
               if (!tileEvent) return null;
@@ -394,7 +406,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
                 />
               ))}
           </div>
-          <div className={styles.eventsLayer}>
+          <div className={styles.eventsLayer} inert={readOnly}>
             {foregroundByDay[dayIndex].map((tile) => {
               const tileEvent = tileEvents.get(tile.event.id);
               if (!tileEvent) return null;
@@ -405,7 +417,7 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
                   key={tile.event.id}
                   tileEvent={tileEvent}
                   box={tileBox(tile)}
-                  editable={tile.event.editable}
+                  editable={!readOnly && tile.event.editable}
                   isStart={edges.isStart}
                   isEnd={edges.isEnd}
                   hidden={draggedEvent?.id === tile.event.id}
@@ -455,35 +467,41 @@ function OwnCalendar({ initialDate, dayHeaderContent }: OwnCalendarProps) {
     <TimeGridShell
       scrollerRef={scrollerRef}
       columnsRef={columnsRef}
-      handlers={handlers}
+      handlers={readOnly ? NO_HANDLERS : handlers}
       hourHeight={hourHeight}
       columns={columns}
-      bodyClassName={bodyClearance}
+      // The clearance is for the app's floating bottom menu, which a preview
+      // hosted in an overlay does not sit above.
+      bodyClassName={readOnly ? undefined : bodyClearance}
     >
-      <ScopeModals
-        pendingOccurrenceMove={pendingOccurrenceMove}
-        setPendingOccurrenceMove={resolveOccurrenceMove}
-        pendingTemplateScope={pendingTemplateScope}
-        setPendingTemplateScope={resolveTemplateScope}
-      />
-      <NewPlanModal
-        open={pendingPlan !== null}
-        start={pendingPlan?.start ?? null}
-        end={pendingPlan?.end ?? null}
-        onCancel={() => setPendingPlan(null)}
-        onCreate={(title) => {
-          if (pendingPlan) {
-            createPlanFromSelection(
-              userId,
-              updatePlannerArray,
-              pendingPlan.start,
-              pendingPlan.end,
-              title,
-            );
-          }
-          setPendingPlan(null);
-        }}
-      />
+      {!readOnly && (
+        <>
+          <ScopeModals
+            pendingOccurrenceMove={pendingOccurrenceMove}
+            setPendingOccurrenceMove={resolveOccurrenceMove}
+            pendingTemplateScope={pendingTemplateScope}
+            setPendingTemplateScope={resolveTemplateScope}
+          />
+          <NewPlanModal
+            open={pendingPlan !== null}
+            start={pendingPlan?.start ?? null}
+            end={pendingPlan?.end ?? null}
+            onCancel={() => setPendingPlan(null)}
+            onCreate={(title) => {
+              if (pendingPlan) {
+                createPlanFromSelection(
+                  userId,
+                  updatePlannerArray,
+                  pendingPlan.start,
+                  pendingPlan.end,
+                  title,
+                );
+              }
+              setPendingPlan(null);
+            }}
+          />
+        </>
+      )}
     </TimeGridShell>
   );
 }
