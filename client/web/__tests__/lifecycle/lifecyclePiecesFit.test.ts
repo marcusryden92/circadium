@@ -99,7 +99,7 @@ const tile = (id: string): SimpleEvent =>
 
 function setup(planner: Planner[], calendar: SimpleEvent[] = []) {
   const store = makeStore();
-  store.dispatch(setUser({ id: "u" } as never));
+  store.dispatch(setUser({ id: "u" }));
   const source: SourceSnapshot = {
     planner,
     template: [],
