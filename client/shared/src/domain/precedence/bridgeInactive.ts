@@ -2,7 +2,10 @@ import type { Planner, PlannerDependency, Queue } from "../../contracts";
 import { isActive } from "../plannerLifecycle";
 import { plannerIsCompleted } from "../plannerCompletion";
 import { compareBySortOrder } from "../queue-handlers/sortOrderKeys";
-import { getRootParentId } from "../goalPageHandlers";
+import {
+  getRootParentId,
+  getSortedTreeBottomLayer,
+} from "../goalPageHandlers";
 import {
   isValidDependencyEndpoint,
   isValidPrecedenceEndpoint,
@@ -20,7 +23,8 @@ import {
 // The contraction follows the gated builder's own reading of the input: queue
 // order joins consecutive members that flow (a valid endpoint, not completed,
 // not an unready goal), and a dependency joins two valid endpoints unless its
-// predecessor is completed. Non-active rows are treated as ordinary nodes of
+// predecessor is completed, plus the step order inside a whole non-active
+// item (addInternalOrder). Non-active rows are treated as ordinary nodes of
 // that graph, then removed:
 // - a non-active queue member leaves its queue, so its neighbours become
 //   consecutive and the queue closes the gap itself;
@@ -53,12 +57,57 @@ export const bridgedDependencyId = (
   successorId: string,
 ): string => `bridge:${predecessorId}->${successorId}`;
 
-// A detour placeholder whose target is not active splices nothing: the host's
-// chain flows through the placeholder, as it does for an unready or completed
-// target, and the link itself stays so the target returns to its host when it
-// is restored.
-export function detourSplicesTarget(target: Planner | undefined): boolean {
-  return target !== undefined && isActive(target);
+export { detourSplicesTarget } from "./detourSplice";
+
+// Order can enter a non-active item at one node and leave it at another: with
+// A -> G and G's second step -> C, C follows A while G is active, because the
+// step runs after G's first leaf. Within a whole item that is not active, a
+// node the graph touches is therefore joined to every other such node of the
+// same item that has unfinished work at or after its own first unfinished
+// leaf, in the item's step order. Completed leaves carry no order, as in the
+// engine's chain. A step trashed out of an active item gets no such edges:
+// only the whole item is set aside, not its place among its siblings.
+function addInternalOrder(
+  planner: Planner[],
+  successors: Map<string, string[]>,
+  inactive: (id: string) => boolean,
+  addEdge: (fromId: string, toId: string) => void,
+): void {
+  const byRoot = new Map<string, Set<string>>();
+  const consider = (id: string) => {
+    if (!inactive(id)) return;
+    const rootId = getRootParentId(planner, id);
+    if (rootId === undefined || !inactive(rootId)) return;
+    const nodes = byRoot.get(rootId);
+    if (nodes) nodes.add(id);
+    else byRoot.set(rootId, new Set([id]));
+  };
+  for (const [fromId, toIds] of successors) {
+    consider(fromId);
+    for (const toId of toIds) consider(toId);
+  }
+
+  for (const [rootId, nodes] of byRoot) {
+    if (nodes.size < 2) continue;
+    const position = new Map<string, number>();
+    getSortedTreeBottomLayer(planner, rootId)
+      .filter((leaf) => !plannerIsCompleted(leaf))
+      .forEach((leaf, i) => position.set(leaf.id, i));
+    const span = new Map<string, { first: number; last: number }>();
+    for (const id of nodes) {
+      const at = getSortedTreeBottomLayer(planner, id)
+        .map((leaf) => position.get(leaf.id))
+        .filter((i): i is number => i !== undefined);
+      if (at.length > 0) {
+        span.set(id, { first: Math.min(...at), last: Math.max(...at) });
+      }
+    }
+    for (const [fromId, from] of span) {
+      for (const [toId, to] of span) {
+        if (fromId !== toId && from.first <= to.last) addEdge(fromId, toId);
+      }
+    }
+  }
 }
 
 const isUnreadyGoal = (row: Planner): boolean =>
@@ -115,6 +164,7 @@ export function bridgeInactiveEndpoints(
     if (plannerIsCompleted(byId.get(dependency.predecessorId)!)) continue;
     addEdge(dependency.predecessorId, dependency.successorId);
   }
+  addInternalOrder(planner, successors, inactive, addEdge);
 
   const keptDependencies = dependencies.filter(
     (d) => !inactive(d.predecessorId) && !inactive(d.successorId),

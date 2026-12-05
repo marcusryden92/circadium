@@ -2,6 +2,7 @@ import { Planner, SimpleEvent, Category, PlannerType } from "../contracts";
 import { v4 as uuidv4 } from "uuid";
 import { calendarColors } from "./calendarColors";
 import { plannerIsCompleted } from "./plannerCompletion";
+import { detourSplicesTarget } from "./precedence/detourSplice";
 import { historyMessages } from "./historyMessages";
 import {
   MIN_ITEM_DURATION_MINUTES,
@@ -312,9 +313,15 @@ export function getScheduledLeafSequence(
 // The engine follows a detour link only to a target that can actually
 // schedule: unready targets are gated out (readiness is the universal
 // scheduling gate) and completed targets never reschedule. Both cases are
-// transparent — the host chain flows through the placeholder.
+// transparent — the host chain flows through the placeholder. A target that
+// is not active (paused, parked, archived, trashed) is transparent the same
+// way; the placeholder keeps its link for when the target comes back.
 export function shouldFollowDetourLink(target: Planner): boolean {
-  return target.isReady === true && !plannerIsCompleted(target);
+  return (
+    detourSplicesTarget(target) &&
+    target.isReady === true &&
+    !plannerIsCompleted(target)
+  );
 }
 
 // Root planner ids referenced by any placeholder's linkedItemId. Used for

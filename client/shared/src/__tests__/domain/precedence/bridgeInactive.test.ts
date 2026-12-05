@@ -182,6 +182,32 @@ describe("bridgeInactiveEndpoints", () => {
     expect(result.dependencies[0]).toBe(dependencies[2]);
   });
 
+  it("carries order through a paused item's own step order, forwards only", () => {
+    const paused = (id: string, sortOrder: number, overrides: Partial<Planner> = {}) =>
+      inState(id, "PAUSED", { parentId: "P", isReady: null, sortOrder, ...overrides });
+    const planner = [
+      row("A"),
+      inState("P", "PAUSED", { plannerType: "goal" }),
+      paused("P1", 1024),
+      paused("P2", 2048),
+      paused("P3", 3072),
+      row("C"),
+      row("D"),
+    ];
+
+    // In at the root, out at a later step: C follows A.
+    expect(pairs(bridgeInactiveEndpoints(planner, [], [dep("A", "P"), dep("P2", "C")]).dependencies)).toEqual([
+      "A->C",
+    ]);
+    // In at step 3, out at step 1: step 1 runs first, so no order.
+    expect(pairs(bridgeInactiveEndpoints(planner, [], [dep("A", "P3"), dep("P1", "D")]).dependencies)).toEqual([]);
+    // A completed step carries none either.
+    const withDoneStep = planner.map((p) => (p.id === "P2" ? { ...p, ...completed } : p));
+    expect(pairs(bridgeInactiveEndpoints(withDoneStep, [], [dep("A", "P2"), dep("P2", "C")]).dependencies)).toEqual(
+      [],
+    );
+  });
+
   it("bridges across a queue and a dependency in either order", () => {
     const planner = [row("A"), inState("B", "PAUSED"), row("C"), row("D")];
 
