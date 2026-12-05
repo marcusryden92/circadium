@@ -3,11 +3,13 @@ import {
   plannerCompletedEnd,
   plannerIsCompleted,
 } from "@circadium/shared/domain/plannerCompletion";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
 import { sortQueueMembers } from "@circadium/shared/domain/queue-handlers/mutateQueueMembers";
 
 export type QueueRowSplit = {
-  // Full member order, completed included: drop-index math addresses it
-  // because completed members are hidden but still transparent chain links.
+  // Full member order, completed and non-active included: drop-index math
+  // addresses it because those members are hidden but still hold their
+  // place in the queue.
   rows: Planner[];
   activeRows: Planner[];
   // Oldest first, newest last.
@@ -22,8 +24,9 @@ export function splitQueueRows(
     .map((m) => plannerById.get(m.plannerId))
     .filter((p): p is Planner => !!p);
 
-  const activeRows = rows.filter((p) => !plannerIsCompleted(p));
-  const completedRows = rows
+  const shown = rows.filter(isActive);
+  const activeRows = shown.filter((p) => !plannerIsCompleted(p));
+  const completedRows = shown
     .filter((p) => plannerIsCompleted(p))
     .sort((a, b) =>
       (plannerCompletedEnd(a) ?? a.updatedAt).localeCompare(

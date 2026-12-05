@@ -90,6 +90,45 @@ describe("findMemberCandidates", () => {
     expect(result.map((p) => p.id)).toEqual([]);
   });
 
+  it("offers only active items", () => {
+    const planner = [
+      root("ok", "Ok"),
+      root("paused", "Paused", { lifecycleState: "PAUSED" }),
+      root("parked", "Parked", { lifecycleState: "PARKED" }),
+      root("archived", "Archived", { lifecycleState: "ARCHIVED" }),
+      root("trashed", "Trashed", { lifecycleState: "TRASHED" }),
+    ];
+    const result = findMemberCandidates({
+      ...base,
+      planner,
+      queues: [queue("q1", [])],
+    });
+    expect(result.map((p) => p.id)).toEqual(["ok"]);
+  });
+
+  it("still excludes a row whose loop runs through a hidden item", () => {
+    const planner = [
+      root("a", "A"),
+      root("h", "Hidden", { lifecycleState: "PAUSED" }),
+      root("c", "C"),
+    ];
+    const edge = (id: string, predecessorId: string, successorId: string) => ({
+      id,
+      predecessorId,
+      successorId,
+      userId: "u",
+      createdAt: "t",
+      updatedAt: "t",
+    });
+    const result = findMemberCandidates({
+      ...base,
+      planner,
+      queues: [queue("q1", ["a"])],
+      dependencies: [edge("d1", "c", "h"), edge("d2", "h", "a")],
+    });
+    expect(result.map((p) => p.id)).toEqual([]);
+  });
+
   it("caps the empty-query list at 30", () => {
     const planner = Array.from({ length: 40 }, (_, i) =>
       root(`p${i}`, `Item ${String(i).padStart(2, "0")}`),

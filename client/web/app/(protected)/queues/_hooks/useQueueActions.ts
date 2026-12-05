@@ -4,7 +4,7 @@ import { useCalendarActions, useCalendarUserId } from "@/context/CalendarProvide
 import {
   useCategories,
   useDependencies,
-  usePlanner,
+  useAllPlanner,
   useQueues,
 } from "@/hooks/useCalendarData";
 import {
@@ -28,7 +28,10 @@ import {
 
 export function useQueueActions() {
   const userId = useCalendarUserId();
-  const planner = usePlanner();
+  // Every row: loop checks must see order running through hidden items, and
+  // the member list addresses the full member order. The list and the
+  // picker hide non-active items themselves.
+  const planner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
   const dependencies = useDependencies();

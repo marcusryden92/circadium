@@ -82,6 +82,31 @@ describe("splitQueueRows", () => {
     );
     expect(split.rows.map((p) => p.id)).toEqual(["a"]);
   });
+
+  it("keeps a non-active member in the full order but shows it nowhere", () => {
+    const rows = [
+      planner("a"),
+      planner("paused", { lifecycleState: "PAUSED" }),
+      planner("trashed", {
+        lifecycleState: "TRASHED",
+        completedStartTime: "2026-02-02T09:00:00.000Z",
+        completedEndTime: "2026-02-02T10:00:00.000Z",
+      }),
+      planner("c"),
+    ];
+    const split = splitQueueRows(
+      queueOf(["a", "paused", "trashed", "c"]),
+      new Map(rows.map((p) => [p.id, p])),
+    );
+    expect(split.rows.map((p) => p.id)).toEqual([
+      "a",
+      "paused",
+      "trashed",
+      "c",
+    ]);
+    expect(split.activeRows.map((p) => p.id)).toEqual(["a", "c"]);
+    expect(split.completedRows).toEqual([]);
+  });
 });
 
 describe("resolveMemberCategory", () => {

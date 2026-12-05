@@ -100,7 +100,7 @@ export function QueueMemberList({
     },
   });
 
-  if (rows.length === 0) {
+  if (activeRows.length === 0 && completedRows.length === 0) {
     return (
       <div className={emptyNote}>
         Nothing in this queue yet — add tasks or goals and they will be
