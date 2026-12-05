@@ -8,7 +8,8 @@ import {
   plannerIdFromEventId,
 } from "@circadium/shared/domain/planRecurrence";
 import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
-import type { UncompletedItem } from "./types";
+import { AGENDA_UNCOMPLETED_WINDOW_DAYS } from "@circadium/shared/domain/plannerLifecycleConstants";
+import type { UncompletedItem, UncompletedSplit } from "./types";
 
 // Scheduled calendar events whose end is in the past AND whose underlying
 // planner isn't marked complete. Distinct from "overdue" (deadline-based) —
@@ -19,14 +20,25 @@ import type { UncompletedItem } from "./types";
 // The list is per item: each item contributes one row for its most recently
 // missed event, so the same thing never appears twice. Completing that row
 // moves the next-most-recent miss up.
+//
+// Rows whose scheduled end is within the Agenda window come back as
+// `recent`; older ones come back as `older`, for the catch-up flow.
 export function buildUncompletedItems(args: {
   now: Date;
   planners: Planner[];
   categories: Category[];
   calendar: SimpleEvent[];
   queueCategoryByRootId?: Map<string, string>;
-}): UncompletedItem[] {
-  const { now, planners, categories, calendar, queueCategoryByRootId } = args;
+  windowDays?: number;
+}): UncompletedSplit {
+  const {
+    now,
+    planners,
+    categories,
+    calendar,
+    queueCategoryByRootId,
+    windowDays = AGENDA_UNCOMPLETED_WINDOW_DAYS,
+  } = args;
   const nowMs = now.getTime();
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const plannerById = new Map(planners.map((p) => [p.id, p]));
@@ -93,9 +105,30 @@ export function buildUncompletedItems(args: {
       kind: planner.plannerType,
       categoryName: category?.name,
       categoryColor: category?.color,
+      goalTitle: goalTitleOf(planners, planner),
     });
   }
 
   rows.sort((a, b) => b.scheduledEnd.getTime() - a.scheduledEnd.getTime());
-  return rows;
+  return {
+    recent: rows.filter((row) => row.daysAgo <= windowDays),
+    older: rows.filter((row) => row.daysAgo > windowDays),
+  };
+}
+
+// The title of the top-level goal above a step. Guarded against a parent
+// cycle in stale data.
+function goalTitleOf(
+  planners: Planner[],
+  planner: Planner,
+): string | undefined {
+  if (!planner.parentId) return undefined;
+  const byId = new Map(planners.map((p) => [p.id, p]));
+  const seen = new Set<string>();
+  let current: Planner | undefined = planner;
+  while (current?.parentId && !seen.has(current.id)) {
+    seen.add(current.id);
+    current = byId.get(current.parentId);
+  }
+  return current && current.id !== planner.id ? current.title : undefined;
 }

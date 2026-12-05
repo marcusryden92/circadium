@@ -81,12 +81,28 @@ function build(
     queueCategoryByRootId?: Map<string, string>;
   } = {},
 ) {
+  const { recent, older } = buildSplit(planners, calendar, extra);
+  return [...recent, ...older].sort(
+    (x, y) => y.scheduledEnd.getTime() - x.scheduledEnd.getTime(),
+  );
+}
+
+function buildSplit(
+  planners: Planner[],
+  calendar: SimpleEvent[],
+  extra: {
+    categories?: Category[];
+    queueCategoryByRootId?: Map<string, string>;
+    windowDays?: number;
+  } = {},
+) {
   return buildUncompletedItems({
     now: NOW,
     planners,
     categories: extra.categories ?? [],
     calendar,
     queueCategoryByRootId: extra.queueCategoryByRootId,
+    windowDays: extra.windowDays,
   });
 }
 
@@ -258,5 +274,75 @@ describe("buildUncompletedItems", () => {
     );
 
     expect(rows.map((r) => r.categoryName)).toEqual(["Work", "Chores"]);
+  });
+
+  describe("the Agenda window", () => {
+    it("keeps rows ended within the window and returns older ones separately", () => {
+      const { recent, older } = buildSplit(
+        [
+          planner({ id: "today" }),
+          planner({ id: "edge" }),
+          planner({ id: "old" }),
+          planner({ id: "ancient" }),
+        ],
+        [
+          event({ id: "today", start: at(10, 9), end: at(10, 10) }),
+          event({ id: "edge", start: at(7, 9), end: at(7, 10) }),
+          event({ id: "old", start: at(6, 9), end: at(6, 10) }),
+          event({ id: "ancient", start: at(1, 9), end: at(1, 10) }),
+        ],
+      );
+
+      expect(recent.map((r) => r.plannerId)).toEqual(["today", "edge"]);
+      expect(older.map((r) => r.plannerId)).toEqual(["old", "ancient"]);
+    });
+
+    it("follows an explicit window", () => {
+      const { recent, older } = buildSplit(
+        [planner({ id: "a" }), planner({ id: "b" })],
+        [
+          event({ id: "a", start: at(9, 9), end: at(9, 10) }),
+          event({ id: "b", start: at(8, 9), end: at(8, 10) }),
+        ],
+        { windowDays: 1 },
+      );
+
+      expect(recent.map((r) => r.plannerId)).toEqual(["a"]);
+      expect(older.map((r) => r.plannerId)).toEqual(["b"]);
+    });
+
+    it("keeps the older rows most recent first", () => {
+      const { older } = buildSplit(
+        [planner({ id: "a" }), planner({ id: "b" })],
+        [
+          event({ id: "a", start: at(2, 9), end: at(2, 10) }),
+          event({ id: "b", start: at(4, 9), end: at(4, 10) }),
+        ],
+      );
+
+      expect(older.map((r) => r.plannerId)).toEqual(["b", "a"]);
+    });
+
+    it("names the goal a step belongs to", () => {
+      const { recent } = buildSplit(
+        [
+          planner({ id: "g", plannerType: "goal", title: "Learn Spanish" }),
+          planner({ id: "mid", parentId: "g", plannerType: "goal" }),
+          planner({ id: "step", parentId: "mid" }),
+          planner({ id: "loose" }),
+        ],
+        [
+          event({ id: "step", start: at(9, 9), end: at(9, 10) }),
+          event({ id: "loose", start: at(8, 9), end: at(8, 10) }),
+        ],
+      );
+
+      expect(recent.find((r) => r.plannerId === "step")?.goalTitle).toBe(
+        "Learn Spanish",
+      );
+      expect(
+        recent.find((r) => r.plannerId === "loose")?.goalTitle,
+      ).toBeUndefined();
+    });
   });
 });
