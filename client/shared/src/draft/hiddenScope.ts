@@ -6,6 +6,8 @@ import type {
   QueueMember,
 } from "../contracts";
 import { isActive } from "../domain/plannerLifecycle";
+import type { DraftHabitsState } from "./draftHabits";
+import type { DraftPrecedenceState } from "./draftPrecedence";
 import { sortQueueMembers } from "../domain/queue-handlers/mutateQueueMembers";
 import { SORT_ORDER_STEP } from "../domain/queue-handlers/sortOrderKeys";
 import { findCycleInGraph } from "../domain/precedence/findCycle";
@@ -53,6 +55,50 @@ export function withoutHiddenHabitItems(
 ): HabitItem[] {
   if (hidden.size === 0) return items;
   return items.filter((item) => !hidden.has(item.plannerId));
+}
+
+// The same for a canonical draft state the assistant already holds. A save
+// that sends items to Trash leaves the references to them out this way: the
+// working states dropped them when the assistant deleted the items, and Trash
+// keeps an item's queue slot, dependencies and habit links for its Restore.
+export function withoutDraftPrecedenceRefs(
+  state: DraftPrecedenceState,
+  ids: ReadonlySet<string>,
+): DraftPrecedenceState {
+  if (ids.size === 0) return state;
+  return {
+    queues: state.queues.map((queue) =>
+      queue.memberPlannerIds.some((id) => ids.has(id))
+        ? {
+            ...queue,
+            memberPlannerIds: queue.memberPlannerIds.filter(
+              (id) => !ids.has(id),
+            ),
+          }
+        : queue,
+    ),
+    dependencies: state.dependencies.filter(
+      (d) => !ids.has(d.predecessorId) && !ids.has(d.successorId),
+    ),
+  };
+}
+
+export function withoutDraftHabitRefs(
+  state: DraftHabitsState,
+  ids: ReadonlySet<string>,
+): DraftHabitsState {
+  if (ids.size === 0) return state;
+  return {
+    buckets: state.buckets,
+    habits: state.habits.map((habit) =>
+      habit.itemPlannerIds.some((id) => ids.has(id))
+        ? {
+            ...habit,
+            itemPlannerIds: habit.itemPlannerIds.filter((id) => !ids.has(id)),
+          }
+        : habit,
+    ),
+  };
 }
 
 // The save keeps a hidden member of a queue the assistant edited, but as an

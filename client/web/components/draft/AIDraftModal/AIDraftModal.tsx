@@ -53,18 +53,9 @@ import {
   type DraftForestProposal,
 } from "@circadium/shared/draft/normalizeDraftForest";
 import { foldDraftProposals } from "@circadium/shared/draft/mergeDraftForest";
-import {
-  applyDraftForestToPlanner,
-  clampReadinessAgainstDependencies,
-} from "@circadium/shared/draft/applyDraftForestToPlanner";
+import { applyDraftPlannerSave } from "@circadium/shared/draft/applyDraftPlannerSave";
 import { applyDraftTemplates } from "@circadium/shared/draft/applyDraftTemplates";
 import { applyDraftWindows } from "@circadium/shared/draft/applyDraftWindows";
-import { applyDraftPrecedence } from "@circadium/shared/draft/applyDraftPrecedence";
-import { applyDraftDetours } from "@circadium/shared/draft/applyDraftDetours";
-import {
-  replayDraftRelocations,
-  revertFailedRelocations,
-} from "@circadium/shared/draft/draftRelocations";
 import type { DraftSchedulingSettings } from "@circadium/shared/draft/draftSettings";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
@@ -90,11 +81,10 @@ import {
 import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
 import {
   hiddenPlannerIds,
-  restoreHiddenQueueSlots,
+  withoutDraftHabitRefs,
   withoutHiddenHabitItems,
   withoutHiddenPrecedence,
 } from "@circadium/shared/draft/hiddenScope";
-import { withHiddenRows } from "@circadium/shared/domain/plannerLifecycle";
 import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   countHabitChanges,
@@ -1001,27 +991,6 @@ export function AIDraftModal({
     // Clean domains pass undefined so their state keeps identity — one
     // updateAll call means one engine regen and one sync for all domains.
     const now = new Date().toISOString();
-    // Relocations first: sanctioned promote/demote/triage records replay on
-    // the canonical array through the app's own helpers, so the forest apply
-    // then sees every id exactly where the working forest holds it (identity
-    // preserved across the root boundary). A replay refusal (concurrent edit
-    // mid-conversation) reverts that item's working tree to canonical.
-    const relocationReplay = replayDraftRelocations({
-      planner,
-      relocations: workingRelocations,
-      queues,
-      dependencies,
-      now,
-    });
-    const plannerBase = relocationReplay.planner;
-    const forestForApply =
-      relocationReplay.failures.length > 0
-        ? revertFailedRelocations(
-            workingForest,
-            relocationReplay.failures,
-            plannerBase,
-          )
-        : workingForest;
     // Categories first: the forest apply validates goal categoryIds against
     // the SAVED category set, so a goal filed under a category created in
     // this same conversation keeps its assignment instead of being nulled.
@@ -1037,35 +1006,28 @@ export function AIDraftModal({
     const categoriesForForest = nextCategories ?? categories;
     // Forest before precedence: queue members and dependency endpoints may
     // reference goals created this conversation, and their permanent ids only
-    // exist once the forest apply mints them (reported through nodeIdMap —
-    // all levels, so node-level dependency endpoints survive delete+recreate
-    // paths too). Detours apply right after the forest (both sides remap
-    // through nodeIdMap) and before precedence, whose cycle defense contracts
-    // detour components from the planner it receives.
-    const nodeIdMap = new Map<string, string>();
-    const forestDirty = hasForestChanges || workingRelocations.length > 0;
-    const nextPlanner = forestDirty
-      ? applyDraftDetours({
-          planner: applyDraftForestToPlanner({
-            planner: plannerBase,
-            workingForest: forestForApply,
-            userId,
-            validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
-            validLocationIds: new Set(locations.map((l) => l.id)),
-            categoryColorById: new Map(
-              categoriesForForest.map((c) => [c.id, c.color]),
-            ),
-            dependencies,
-            nodeIdMap,
-          }),
-          canonical,
-          working: forestForApply,
-          nodeIdMap,
-          queues,
-          dependencies,
-          now,
-        })
-      : undefined;
+    // exist once the forest apply mints them (reported through nodeIdMap,
+    // all levels). The assistant worked on the active items only; the save
+    // writes the whole store, its deletes going to Trash.
+    const saved = applyDraftPlannerSave({
+      all: allPlanner,
+      queues,
+      dependencies,
+      canonicalForest: canonical,
+      workingForest,
+      relocations: workingRelocations,
+      forestDirty: hasForestChanges || workingRelocations.length > 0,
+      precedence: hasPrecedenceChanges
+        ? { canonical: canonicalPrecedence, working: workingPrecedence }
+        : null,
+      userId,
+      validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
+      validLocationIds: new Set(locations.map((l) => l.id)),
+      categoryColorById: new Map(
+        categoriesForForest.map((c) => [c.id, c.color]),
+      ),
+      now,
+    });
     const nextTemplates = hasTemplateChanges
       ? applyDraftTemplates({
           current: template,
@@ -1075,56 +1037,13 @@ export function AIDraftModal({
           now,
         })
       : undefined;
-    let plannerForSync = nextPlanner;
-    let nextQueues: typeof queues | undefined;
-    let nextDependencies: typeof dependencies | undefined;
-    if (hasPrecedenceChanges) {
-      const plannerWithHidden = withHiddenRows(
-        allPlanner,
-        plannerForSync ?? planner,
-      );
-      const applied = applyDraftPrecedence({
-        currentQueues: queues,
-        currentDependencies: dependencies,
-        canonical: canonicalPrecedence,
-        working: workingPrecedence,
-        nodeIdMap,
-        // Every row, so its loop defense sees order running through hidden
-        // items; the assistant cannot reference a hidden item to add one.
-        nextPlanner: plannerWithHidden,
-        validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
-        userId,
-        now,
-      });
-      nextQueues = restoreHiddenQueueSlots(
-        queues,
-        applied.queues,
-        applied.dependencies,
-        plannerWithHidden,
-        hiddenIds,
-        now,
-      );
-      nextDependencies = applied.dependencies;
-      // Assistant-created dependencies exist only now (with permanent ids),
-      // so the forest apply's readiness clamp could not see them — re-run it
-      // against the final edge set.
-      const clamped = clampReadinessAgainstDependencies(
-        plannerForSync ?? planner,
-        applied.dependencies,
-        now,
-      );
-      if (clamped !== (plannerForSync ?? planner)) plannerForSync = clamped;
-    }
-    // Everything above ran on the active rows; a written array without the
-    // hidden ones would delete them.
-    if (plannerForSync) plannerForSync = withHiddenRows(allPlanner, plannerForSync);
     updateAll(
-      plannerForSync,
+      saved.planner,
       undefined,
       nextTemplates,
       nextCategories,
-      nextQueues,
-      nextDependencies,
+      saved.queues,
+      saved.dependencies,
       { label: historyMessages.assistant.save },
     );
     // Habits are out-of-band (direct actions, never the OCC sync): replay the
@@ -1134,13 +1053,13 @@ export function AIDraftModal({
     // persisted through the normal sync above.
     if (hasHabitChanges) {
       const changes = buildHabitChangeSet({
-        canonical: canonicalHabits,
+        canonical: withoutDraftHabitRefs(canonicalHabits, saved.keptIds),
         working: workingHabits,
         currentBuckets: habitBucketRows,
         currentHabits: habitRows,
         currentItems: habitItemRows,
-        nextPlanner: plannerForSync ?? planner,
-        nodeIdMap,
+        nextPlanner: saved.planner ?? allPlanner,
+        nodeIdMap: saved.nodeIdMap,
       });
       if (changes) {
         void applyHabitChanges(changes)
@@ -1219,9 +1138,7 @@ export function AIDraftModal({
     dispatch,
     userId,
     isLoaded,
-    planner,
     allPlanner,
-    hiddenIds,
     template,
     categories,
     locations,
