@@ -28,6 +28,7 @@ import {
 } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useCategories,
   useQueues,
   useDependencies,
@@ -87,6 +88,9 @@ export default function CapturePage() {
   const router = useRouter();
   const userId = useCalendarUserId();
   const planner = usePlanner();
+  // Nesting rewrites the whole array and checks loops over it, so it works on
+  // every row, hidden ones included.
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
   const dependencies = useDependencies();
@@ -237,7 +241,7 @@ export default function CapturePage() {
   const commitNest = useCallback(() => {
     if (!selected || !nestTargetId) return;
     const id = selected.id;
-    const triaged = planner.map((p) =>
+    const triaged = allPlanner.map((p) =>
       p.id === id ? applyTriage(p, p.isReady === true, "goal") : p,
     );
     const result = demoteRootIntoGoal(
@@ -265,6 +269,7 @@ export default function CapturePage() {
     selected,
     nestTargetId,
     planner,
+    allPlanner,
     queues,
     dependencies,
     applyTriage,

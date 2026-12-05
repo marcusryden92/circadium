@@ -8,6 +8,7 @@ import { GoalPickerList } from "@/components/GoalPickerList";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useQueues,
   useDependencies,
 } from "@/hooks/useCalendarData";
@@ -30,6 +31,9 @@ import { nestActionRow, nestModalBody } from "./NestIntoGoalCard.css";
 export function NestIntoGoalCard() {
   const { item } = useItem();
   const planner = usePlanner();
+  // Nesting rewrites the whole array and checks loops over it, and the
+  // manifest must list every link it drops, hidden items' included.
+  const allPlanner = useAllPlanner();
   const queues = useQueues();
   const dependencies = useDependencies();
   const { updatePlannerArray } = useCalendarActions();
@@ -49,9 +53,9 @@ export function NestIntoGoalCard() {
   const manifest = useMemo(
     () =>
       targetId
-        ? buildDemoteLossManifest(planner, queues, dependencies, item.id)
+        ? buildDemoteLossManifest(allPlanner, queues, dependencies, item.id)
         : null,
-    [targetId, planner, queues, dependencies, item.id],
+    [targetId, allPlanner, queues, dependencies, item.id],
   );
 
   if (!eligible || targetGoals.length === 0) return null;
@@ -68,7 +72,7 @@ export function NestIntoGoalCard() {
   const confirmDemote = () => {
     if (!targetId) return;
     const result = demoteRootIntoGoal(
-      planner,
+      allPlanner,
       item.id,
       targetId,
       queues,

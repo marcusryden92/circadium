@@ -25,6 +25,7 @@ import {
 import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   usePlanner,
+  useAllPlanner,
   useCategories,
   useQueues,
   useDependencies,
@@ -112,6 +113,9 @@ const RAIL_COLLAPSE_KEY = "circadium.library.railCollapsed";
 export default function LibraryPage() {
   const router = useRouter();
   const planner = usePlanner();
+  // Bulk nesting rewrites the whole array and checks loops over it, so it
+  // works on every row, hidden ones included.
+  const allPlanner = useAllPlanner();
   const categories = useCategories();
   const queues = useQueues();
   const dependencies = useDependencies();
@@ -299,9 +303,9 @@ export default function LibraryPage() {
   const nestManifest = useMemo(
     () =>
       nestPickerOpen
-        ? buildNestManifest(selectedTargets, planner, queues, dependencies)
+        ? buildNestManifest(selectedTargets, allPlanner, queues, dependencies)
         : null,
-    [nestPickerOpen, selectedTargets, planner, queues, dependencies],
+    [nestPickerOpen, selectedTargets, allPlanner, queues, dependencies],
   );
 
   const closeNestPicker = () => {
@@ -317,14 +321,14 @@ export default function LibraryPage() {
 
   const handleNestUnder = (targetRootId: string) => {
     const { next, failures } = nestRootsUnder(
-      planner,
+      allPlanner,
       selectedTargets,
       targetRootId,
       queues,
       dependencies,
       titleOf,
     );
-    if (next !== planner)
+    if (next !== allPlanner)
       updatePlannerArray(
         next,
         historyMessages.item.demote(
