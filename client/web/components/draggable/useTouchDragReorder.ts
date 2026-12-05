@@ -3,7 +3,7 @@
 import { useCallback, useRef } from "react";
 
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner, usePlanner } from "@/hooks/useCalendarData";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
 import {
@@ -40,6 +40,11 @@ export function useTouchDragReorder({
 
   const plannerRef = useRef(planner);
   plannerRef.current = planner;
+  // Drop resolution follows the rendered rows; the move itself is computed,
+  // validated and written on every row so hidden ones survive it.
+  const allPlanner = useAllPlanner();
+  const allPlannerRef = useRef(allPlanner);
+  allPlannerRef.current = allPlanner;
 
   const resolveTarget = useCallback(
     (x: number, y: number): TouchDropTarget => {
@@ -95,14 +100,14 @@ export function useTouchDragReorder({
       const moved =
         target.kind === "nest"
           ? moveToMiddle({
-              planner: plannerRef.current,
+              planner: allPlannerRef.current,
               updatePlannerArray,
               currentlyClickedItem: clickedItem,
               currentlyHoveredItem: target.taskId,
               precedence: moveGuard,
             })
           : moveToEdge({
-              planner: plannerRef.current,
+              planner: allPlannerRef.current,
               updatePlannerArray,
               currentlyClickedItem: clickedItem,
               targetId: target.taskId,

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner, usePlanner } from "@/hooks/useCalendarData";
 import TaskItem from "./TaskItem";
 import TaskDivider from "@/components/draggable/TaskDivider";
 import { TaskListProps } from "@/lib/taskItem";
@@ -13,6 +13,8 @@ import { sublist } from "./lumenTasks.css";
 
 const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
   const planner = usePlanner();
+  // Dividers drop with a move computed on every row, hidden ones included.
+  const allPlanner = useAllPlanner();
   const { updatePlannerArray } = useCalendarActions();
 
   const [sortedTasks, setSortedTasks] = useState<Planner[]>([]);
@@ -44,7 +46,7 @@ const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
           {sortedTasks.map((task) => (
             <div key={task.id}>
               <TaskDivider
-                planner={planner}
+                planner={allPlanner}
                 updatePlannerArray={updatePlannerArray}
                 targetId={task.id}
                 mouseLocationInItem="top"
@@ -54,7 +56,7 @@ const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
           ))}
 
           <TaskDivider
-            planner={planner}
+            planner={allPlanner}
             updatePlannerArray={updatePlannerArray}
             targetId={sortedTasks[sortedTasks.length - 1].id}
             mouseLocationInItem="bottom"

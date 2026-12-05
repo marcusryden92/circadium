@@ -1,7 +1,7 @@
 import React, { useRef, useCallback } from "react";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import { moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
 import {
   draggable,
@@ -24,7 +24,9 @@ export default function DraggableItem({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const planner = usePlanner();
+  // A move is computed and validated on every row and written back whole,
+  // so it must see the rows the tree hides.
+  const planner = useAllPlanner();
   const { updatePlannerArray } = useCalendarActions();
 
   const {

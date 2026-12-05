@@ -29,6 +29,7 @@ import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers
 import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import useClickOutside from "@/hooks/useClickOutside";
 import DragDisableListWrapper from "@/components/draggable/DragDisableListWrapper";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
@@ -53,6 +54,9 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
   const { focusedTask, setFocusedTask, setCurrentlyClickedItem, moveGuard } =
     useDraggableContext();
   const { updatePlannerArray } = useCalendarActions();
+  // The move menu computes and writes the move on every row, hidden ones
+  // included; the tree itself renders from the active rows in `planner`.
+  const allPlanner = useAllPlanner();
 
   const subtasks = getSubtasksById(planner, task.id);
   const devMode = false;
@@ -203,7 +207,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!prevSibling) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: prevSibling.id,
@@ -223,7 +227,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!nextSibling) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: nextSibling.id,
@@ -243,7 +247,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!prevSibling) return;
                       moveToMiddle({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         currentlyHoveredItem: prevSibling.id,
@@ -262,7 +266,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!canOutdent || !task.parentId) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: task.parentId,
