@@ -620,6 +620,12 @@ describe("buildBrainDumpRow", () => {
       locationId: null,
       useParentLocation: false,
       categoryId: null,
+      lifecycleState: "ACTIVE",
+      archivedReason: null,
+      pausedRemindAt: null,
+      postponeCount: 0,
+      parkPromptOptOut: false,
+      trashedAt: null,
       createdAt: NOW,
       updatedAt: NOW,
     });

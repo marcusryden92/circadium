@@ -12,6 +12,25 @@ export const PlannerType = {
 } as const;
 export type PlannerType = (typeof PlannerType)[keyof typeof PlannerType];
 
+// Stored as TEXT under a CHECK constraint on the server, not a database enum.
+export const PlannerLifecycleState = {
+  ACTIVE: "ACTIVE",
+  PAUSED: "PAUSED",
+  PARKED: "PARKED",
+  ARCHIVED: "ARCHIVED",
+  TRASHED: "TRASHED",
+} as const;
+export type PlannerLifecycleState =
+  (typeof PlannerLifecycleState)[keyof typeof PlannerLifecycleState];
+
+// Why an ARCHIVED item left: finished, or let go unfinished.
+export const PlannerArchivedReason = {
+  COMPLETED: "COMPLETED",
+  LET_GO: "LET_GO",
+} as const;
+export type PlannerArchivedReason =
+  (typeof PlannerArchivedReason)[keyof typeof PlannerArchivedReason];
+
 export const EventType = {
   planner: "planner",
   template: "template",

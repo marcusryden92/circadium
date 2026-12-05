@@ -32,7 +32,8 @@ export type NewPlannerRowFields = Pick<
 > & { nowIso: string };
 
 // A new Planner row. Everything a creator does not decide starts empty: no
-// schedule, constraints, completion, notes, own location or category.
+// schedule, constraints, completion, notes, own location or category, and
+// active, never postponed.
 export function newPlannerRow(fields: NewPlannerRowFields): Planner {
   return {
     id: fields.id,
@@ -62,6 +63,12 @@ export function newPlannerRow(fields: NewPlannerRowFields): Planner {
     locationId: null,
     useParentLocation: fields.useParentLocation,
     categoryId: null,
+    lifecycleState: "ACTIVE",
+    archivedReason: null,
+    pausedRemindAt: null,
+    postponeCount: 0,
+    parkPromptOptOut: false,
+    trashedAt: null,
     createdAt: fields.nowIso,
     updatedAt: fields.nowIso,
   };

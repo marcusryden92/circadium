@@ -1,4 +1,5 @@
 import { compareData } from "../../sync/compareCalendarData";
+import { newPlannerRow } from "../../domain/plannerFactory";
 import type {
   Planner,
   SimpleEvent,
@@ -121,6 +122,80 @@ describe("compareData — planner diff", () => {
       calendar: emptyPair,
     });
     expect(changes.planner.destroy.map((p) => p.id)).toEqual(["p1"]);
+  });
+});
+
+describe("compareData — the lifecycle fields ride the planner diff", () => {
+  const created = newPlannerRow({
+    id: "p1",
+    title: "Learn the cello",
+    parentId: null,
+    plannerType: "goal",
+    isReady: false,
+    isTriaged: true,
+    duration: 0,
+    sortOrder: 0,
+    priority: 3,
+    userId: "user-1",
+    color: null,
+    useParentLocation: false,
+    nowIso: "2026-01-01T00:00:00.000Z",
+  });
+  // What the sync request carries: the diff as JSON on the wire.
+  const overTheWire = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+  it("creates a new row with every lifecycle field at its default", () => {
+    const changes = overTheWire(
+      compareData({
+        planner: { current: [created], previous: [] },
+        calendar: emptyPair,
+      }),
+    );
+    expect(changes.planner.create).toEqual([created]);
+    expect(changes.planner.create[0]).toMatchObject({
+      lifecycleState: "ACTIVE",
+      archivedReason: null,
+      pausedRemindAt: null,
+      postponeCount: 0,
+      parkPromptOptOut: false,
+      trashedAt: null,
+    });
+  });
+
+  it.each<[string, Partial<Planner>]>([
+    ["paused with a reminder", { lifecycleState: "PAUSED", pausedRemindAt: "2026-02-01" }],
+    ["parked", { lifecycleState: "PARKED" }],
+    ["archived as completed", { lifecycleState: "ARCHIVED", archivedReason: "COMPLETED" }],
+    ["let go", { lifecycleState: "ARCHIVED", archivedReason: "LET_GO" }],
+    ["trashed", { lifecycleState: "TRASHED", trashedAt: "2026-01-05T10:00:00.000Z" }],
+    ["postponed", { postponeCount: 1 }],
+    ["opted out of the park prompt", { parkPromptOptOut: true }],
+  ])("updates a row that was %s, carrying the new values", (_label, change) => {
+    const changed: Planner = { ...created, ...change };
+    const changes = overTheWire(
+      compareData({
+        planner: { current: [changed], previous: [created] },
+        calendar: emptyPair,
+      }),
+    );
+    expect(changes.planner.create).toEqual([]);
+    expect(changes.planner.update).toEqual([changed]);
+  });
+
+  it("creates a non-active row with its lifecycle fields intact", () => {
+    const trashed: Planner = {
+      ...created,
+      lifecycleState: "TRASHED",
+      trashedAt: "2026-01-05T10:00:00.000Z",
+      postponeCount: 4,
+    };
+    const changes = overTheWire(
+      compareData({
+        planner: { current: [trashed], previous: [] },
+        calendar: emptyPair,
+      }),
+    );
+    expect(changes.planner.create).toEqual([trashed]);
   });
 });
 
