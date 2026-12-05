@@ -17,7 +17,7 @@ import useCalendarStateActions from "@/hooks/useCalendarStateActions";
 import useManuallyRefreshCalendar from "@/hooks/useManuallyRefreshCalendar";
 import useCalendarServerSync from "@/hooks/useCalendarServerSync";
 import {
-  usePlanner,
+  useAllPlanner,
   useTemplate,
   useCategories,
   useQueues,
@@ -88,7 +88,10 @@ export default function CalendarProvider({
   const [inspectionTarget] = useState(readInspectionTarget);
   const inspecting = inspectionTarget !== null;
 
-  const planner = usePlanner();
+  // The full array: the sync diffs it against the server, so a filtered read
+  // would delete every hidden row, and the location lookups also serve the
+  // completed tiles of archived goals.
+  const planner = useAllPlanner();
   const template = useTemplate();
   const categories = useCategories();
   const queues = useQueues();

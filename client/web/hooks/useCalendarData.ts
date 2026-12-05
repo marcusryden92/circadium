@@ -11,6 +11,14 @@ import type { RootState } from "@circadium/shared/state/store";
 export const usePlanner = () =>
   useSelector((state: RootState) => state.calendarSource.planner);
 
+// Every row, non-active ones included. Read this, never usePlanner, where
+// code builds a new planner array to write back (a filtered read written
+// back would delete the hidden rows), where cycle legality is checked (it
+// must see the full logical order), for the sync, and for the views of
+// non-active items.
+export const useAllPlanner = () =>
+  useSelector((state: RootState) => state.calendarSource.planner);
+
 export const useTemplate = () =>
   useSelector((state: RootState) => state.calendarSource.template);
 
