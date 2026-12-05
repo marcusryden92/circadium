@@ -5,6 +5,7 @@ import type { DraftPrecedenceState } from "../../draft/draftPrecedence";
 import type { DraftHabitsState } from "../../draft/draftHabits";
 import type { DraftSchedulingSettings } from "../../draft/draftSettings";
 import { WEEKDAY_SHORT_LABELS } from "../../domain/weekdays";
+import { PRIORITY_DEFAULT } from "../../domain/plannerPriority";
 import type {
   DraftInboxItem,
   DraftLocationRef,
@@ -55,6 +56,12 @@ function buildGoalIndex(
         parts.push(goal.starts ? `at ${goal.starts}` : "NO START TIME SET");
       }
       if (goal.deadline) parts.push(`due ${goal.deadline}`);
+      // Only a non-neutral priority is worth the tokens: it is how the model
+      // learns which items the user ranked (onboarding stars ride as the top
+      // value) and so keeps them when reshaping.
+      if (goal.priority !== PRIORITY_DEFAULT) {
+        parts.push(`priority ${goal.priority}`);
+      }
       if (goal.completed) parts.push("completed");
       if (goal.recurrence) {
         parts.push(
@@ -351,7 +358,7 @@ Scope your work to this goal unless the user asks for something broader.
 
   return `Today's date is ${today}. Ground all deadlines relative to it.
 
-GOAL INDEX (id | type | title | category | start/deadline | size)
+GOAL INDEX (id | type | title | category | start/deadline | priority when not the neutral 4 | size)
 ${buildGoalIndex(currentForest, categories)}
 
 USER CATEGORIES (nesting = hierarchy; each line: id: name | color | @location | flags; "window" lines are that category's time windows)
