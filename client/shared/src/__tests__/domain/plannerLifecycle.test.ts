@@ -410,13 +410,40 @@ describe("completion coupling", () => {
     completedEndTime: "2026-07-03T10:00:00.000Z",
   };
 
+  const completeAll = (planner: Planner[], ids: string[]): Planner[] =>
+    planner.map((p) => (ids.includes(p.id) ? { ...p, ...completed } : p));
+
   it("archives a root goal that has become complete, as COMPLETED", () => {
-    const planner = sampleTree().map((p) =>
-      p.id === "G" ? { ...p, ...completed } : p,
-    );
+    const planner = completeAll(sampleTree(), ["G", "S1", "S1a", "S2"]);
     const archived = archiveOnCompletion(planner, "S2");
     expect(states(archived)).toMatchObject({ G: "ARCHIVED", S1: "ARCHIVED", S2: "ARCHIVED", T: "ACTIVE" });
     expect(byId(archived, "G").archivedReason).toBe("COMPLETED");
+  });
+
+  it("keeps a completed goal active while a step is still unanswered", () => {
+    const open = completeAll(sampleTree(), ["G", "S1", "S1a"]);
+    expect(archiveOnCompletion(open, "G")).toBe(open);
+
+    // Dropping the open step answers it, and a plan step asks nothing.
+    const dropped = trashItem(open, "S2", T1);
+    expect(states(archiveOnCompletion(dropped, "G"))).toMatchObject({ G: "ARCHIVED", S2: "TRASHED" });
+
+    const planStep = open.map((p) =>
+      p.id === "S2" ? { ...p, plannerType: "plan" as const } : p,
+    );
+    expect(states(archiveOnCompletion(planStep, "G"))).toMatchObject({ G: "ARCHIVED" });
+  });
+
+  it("reopens a completed-archived goal on restore, keeping its steps' completion", () => {
+    const archived = archiveOnCompletion(
+      completeAll(sampleTree(), ["G", "S1", "S1a", "S2"]),
+      "G",
+    );
+    const restored = restoreItem(archived, "G");
+    expect(states(restored)).toMatchObject({ G: "ACTIVE", S1: "ACTIVE", S2: "ACTIVE" });
+    expect(byId(restored, "G").completedEndTime).toBeNull();
+    expect(byId(restored, "S2").completedEndTime).toBe(completed.completedEndTime);
+    expect(archiveOnCompletion(restored, "G")).toBe(restored);
   });
 
   it("leaves an incomplete goal, a completed task and a non-active goal alone", () => {
@@ -434,12 +461,12 @@ describe("completion coupling", () => {
   });
 
   it("returns a completed-archived goal to active when one of its steps is un-completed", () => {
-    const planner = sampleTree().map((p) =>
-      p.id === "G" ? { ...p, ...completed } : p,
-    );
+    const planner = completeAll(sampleTree(), ["G", "S1", "S2"]);
     const archived = archiveOnCompletion(trashItem(planner, "S1a", T1), "G");
     const uncompleted = archived.map((p) =>
-      p.id === "G" ? { ...p, completedStartTime: null, completedEndTime: null } : p,
+      p.id === "G" || p.id === "S2"
+        ? { ...p, completedStartTime: null, completedEndTime: null }
+        : p,
     );
 
     const reactivated = reactivateOnUncompletion(uncompleted, "S2");

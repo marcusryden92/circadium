@@ -305,9 +305,15 @@ export function restoreItem(planner: Planner[], itemId: string): Planner[] {
   const state = lifecycleStateOf(item);
   if (state === "ACTIVE") return planner;
   if (state !== "TRASHED") {
-    return item.parentId == null
-      ? moveWholeItem(planner, itemId, [state], "ACTIVE")
-      : planner;
+    if (item.parentId != null) return planner;
+    // A complete goal with every step answered belongs in the Archive, so
+    // bringing one back reopens it: the goal's own completion is cleared and
+    // its steps keep theirs. Otherwise it would be archived again at once.
+    const reopen =
+      state === "ARCHIVED" && item.archivedReason === "COMPLETED"
+        ? { completedStartTime: null, completedEndTime: null }
+        : {};
+    return moveWholeItem(planner, itemId, [state], "ACTIVE", reopen);
   }
   if (restoreBlocker(planner, itemId) !== null) return planner;
   const parent = item.parentId == null ? undefined : byId.get(item.parentId);
@@ -354,9 +360,25 @@ export function isParkPromptDue(root: Planner): boolean {
   );
 }
 
-// Called after a completion write: an active root goal that is now complete
-// moves to the Archive as COMPLETED. Tasks stay where they are, and a
-// repeating goal is never wholesale-complete.
+// Whether every step under `rootId` has been answered. Completing a goal does
+// not answer for its steps: a step still waiting for "done" or "drop" keeps
+// the goal out of the Archive, where its question would be hidden. A trashed
+// step was dropped, and a plan carries no completion question.
+function everyStepAnswered(planner: Planner[], rootId: string): boolean {
+  const ids = subtreeIds(planner, rootId);
+  return planner.every(
+    (row) =>
+      !ids.has(row.id) ||
+      row.id === rootId ||
+      lifecycleStateOf(row) === "TRASHED" ||
+      row.plannerType === "plan" ||
+      plannerIsCompleted(row),
+  );
+}
+
+// Called after a completion write: an active root goal that is now complete,
+// with every step answered, moves to the Archive as COMPLETED. Tasks stay
+// where they are, and a repeating goal is never wholesale-complete.
 export function archiveOnCompletion(
   planner: Planner[],
   itemId: string,
@@ -368,7 +390,8 @@ export function archiveOnCompletion(
     !root ||
     root.plannerType !== "goal" ||
     !isActive(root) ||
-    !plannerIsCompleted(root)
+    !plannerIsCompleted(root) ||
+    !everyStepAnswered(planner, root.id)
   ) {
     return planner;
   }
