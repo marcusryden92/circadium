@@ -41,7 +41,7 @@ export function BrainDumpStep({
   const addItem = () => {
     const title = jot.trim();
     if (!title) return;
-    onChange([...items, { id: uuidv4(), title, type: "task" }]);
+    onChange([...items, { id: uuidv4(), title, type: "task", starred: false }]);
     setJot("");
   };
 

@@ -54,11 +54,11 @@ function toStringArray(value: unknown): string[] {
 
 function toDumpEntry(entry: unknown): DumpItem | null {
   if (typeof entry !== "object" || entry === null) return null;
-  const { id, title, type } = entry as Record<string, unknown>;
+  const { id, title, type, starred } = entry as Record<string, unknown>;
   if (typeof id !== "string" || id.length === 0) return null;
   if (typeof title !== "string") return null;
   if (!isTriageType(type)) return null;
-  return { id, title, type };
+  return { id, title, type, starred: starred === true };
 }
 
 function toDumpItems(value: unknown): DumpItem[] {

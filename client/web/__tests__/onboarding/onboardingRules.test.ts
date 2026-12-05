@@ -7,8 +7,10 @@ import {
 } from "@/app/(protected)/onboarding/_lib/nameMatching";
 import {
   fromCommittedMap,
+  MAX_STARRED,
   snapshotDump,
   toCommittedMap,
+  toggleStar,
   type DumpItem,
 } from "@/app/(protected)/onboarding/_lib/brainDumpRows";
 import {
@@ -89,21 +91,21 @@ describe("name matching", () => {
 
 describe("committed dump conversions", () => {
   const items: DumpItem[] = [
-    { id: "1", title: "  call mum ", type: "task" },
-    { id: "2", title: "move", type: "goal" },
+    { id: "1", title: "  call mum ", type: "task", starred: false },
+    { id: "2", title: "move", type: "goal", starred: false },
   ];
 
   it("snapshots trimmed titles", () => {
     expect(snapshotDump(items)).toEqual([
-      { id: "1", title: "call mum", type: "task" },
-      { id: "2", title: "move", type: "goal" },
+      { id: "1", title: "call mum", type: "task", starred: false },
+      { id: "2", title: "move", type: "goal", starred: false },
     ]);
   });
 
   it("round-trips through the map form", () => {
     const stored = snapshotDump(items);
     const map = toCommittedMap(stored);
-    expect(map.get("1")).toEqual({ title: "call mum", type: "task" });
+    expect(map.get("1")).toEqual({ title: "call mum", type: "task", starred: false });
     expect(fromCommittedMap(map)).toEqual(stored);
   });
 
@@ -115,7 +117,7 @@ describe("committed dump conversions", () => {
       dumpCommittedIds: ["1"],
     });
     expect(migrated?.dumpCommitted).toEqual([
-      { id: "1", title: "call mum", type: "task" },
+      { id: "1", title: "call mum", type: "task", starred: false },
     ]);
   });
 
@@ -125,15 +127,46 @@ describe("committed dump conversions", () => {
       stepIndex: 4,
       dumpItems: [],
       dumpCommitted: [
-        { id: "1", title: "ok", type: "task" },
-        { id: "", title: "no id", type: "task" },
+        { id: "1", title: "ok", type: "task", starred: false },
+        { id: "", title: "no id", type: "task", starred: false },
         { id: "2", title: "bad type", type: "habit" },
         null,
       ],
     });
     expect(migrated?.dumpCommitted).toEqual([
-      { id: "1", title: "ok", type: "task" },
+      { id: "1", title: "ok", type: "task", starred: false },
     ]);
+  });
+});
+
+describe("toggleStar", () => {
+  const jot = (id: string, starred = false): DumpItem => ({
+    id,
+    title: id,
+    type: "task",
+    starred,
+  });
+
+  it("stars and unstars one jot", () => {
+    const items = [jot("a"), jot("b")];
+    const starred = toggleStar(items, "a");
+    expect(starred.map((it) => it.starred)).toEqual([true, false]);
+    expect(toggleStar(starred, "a").map((it) => it.starred)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("refuses a fourth star but still lets one be removed", () => {
+    const items = [jot("a", true), jot("b", true), jot("c", true), jot("d")];
+    expect(MAX_STARRED).toBe(3);
+    expect(toggleStar(items, "d")).toBe(items);
+    expect(toggleStar(items, "b").filter((it) => it.starred)).toHaveLength(2);
+  });
+
+  it("ignores an unknown id", () => {
+    const items = [jot("a")];
+    expect(toggleStar(items, "zzz")).toBe(items);
   });
 });
 

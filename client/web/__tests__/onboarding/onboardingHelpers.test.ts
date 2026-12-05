@@ -551,12 +551,26 @@ describe("reconcileWeekTemplateRows", () => {
 });
 
 describe("buildBrainDumpRow", () => {
-  const base: Omit<DumpItem, "type"> = { id: "row-1", title: "  Write book  " };
+  const base: Omit<DumpItem, "type"> = {
+    id: "row-1",
+    title: "  Write book  ",
+    starred: false,
+  };
 
   it("keeps the jotted id and trims the title", () => {
     const row = buildBrainDumpRow({ ...base, type: "task" }, USER_ID, NOW);
     expect(row.id).toBe("row-1");
     expect(row.title).toBe("Write book");
+  });
+
+  it("gives a starred jot the top priority and the rest the neutral one", () => {
+    expect(
+      buildBrainDumpRow({ ...base, type: "task", starred: true }, USER_ID, NOW)
+        .priority,
+    ).toBe(7);
+    expect(
+      buildBrainDumpRow({ ...base, type: "task" }, USER_ID, NOW).priority,
+    ).toBe(4);
   });
 
   it("stamps triaged planning defaults, ready by type, for every type", () => {
@@ -845,7 +859,7 @@ describe("prefillRoleSelections", () => {
 
 function dumpRow(overrides: Partial<Planner> & { id: string }): Planner {
   return buildBrainDumpRow(
-    { id: overrides.id, title: overrides.title ?? "row", type: "task" },
+    { id: overrides.id, title: overrides.title ?? "row", type: "task", starred: false },
     USER_ID,
     NOW,
   );
@@ -854,8 +868,8 @@ function dumpRow(overrides: Partial<Planner> & { id: string }): Planner {
 describe("applyBrainDump", () => {
   it("appends new jots and drops removed ones with their subtrees", () => {
     const items: DumpItem[] = [
-      { id: "a", title: "Alpha", type: "task" },
-      { id: "b", title: "Beta", type: "goal" },
+      { id: "a", title: "Alpha", type: "task", starred: false },
+      { id: "b", title: "Beta", type: "goal", starred: false },
     ];
     const committed = new Map<string, CommittedDump>();
     const next = applyBrainDump([], items, committed, USER_ID, NOW);
@@ -866,8 +880,8 @@ describe("applyBrainDump", () => {
       next,
       [items[1]],
       new Map([
-        ["a", { title: "Alpha", type: "task" }],
-        ["b", { title: "Beta", type: "goal" }],
+        ["a", { title: "Alpha", type: "task", starred: false }],
+        ["b", { title: "Beta", type: "goal", starred: false }],
       ]),
       USER_ID,
       NOW,
@@ -879,7 +893,7 @@ describe("applyBrainDump", () => {
     const goal = dumpRow({ id: "g" });
     const child: Planner = { ...dumpRow({ id: "c" }), parentId: "g" };
     const committed = new Map<string, CommittedDump>([
-      ["g", { title: goal.title, type: "task" }],
+      ["g", { title: goal.title, type: "task", starred: false }],
     ]);
     const next = applyBrainDump([goal, child], [], committed, USER_ID, NOW);
     expect(next).toEqual([]);
@@ -893,9 +907,9 @@ describe("applyBrainDump", () => {
       plannerType: "goal",
       duration: 0,
     };
-    const items: DumpItem[] = [{ id: "g", title: "Original jot", type: "task" }];
+    const items: DumpItem[] = [{ id: "g", title: "Original jot", type: "task", starred: false }];
     const committed = new Map<string, CommittedDump>([
-      ["g", { title: "Original jot", type: "task" }],
+      ["g", { title: "Original jot", type: "task", starred: false }],
     ]);
     const next = applyBrainDump([aiEdited], items, committed, USER_ID, NOW);
     const row = next.find((p) => p.id === "g");
@@ -906,15 +920,67 @@ describe("applyBrainDump", () => {
 
   it("applies a genuine dump edit over the previous commit", () => {
     const existing = dumpRow({ id: "g" });
-    const items: DumpItem[] = [{ id: "g", title: "Renamed", type: "goal" }];
+    const items: DumpItem[] = [{ id: "g", title: "Renamed", type: "goal", starred: false }];
     const committed = new Map<string, CommittedDump>([
-      ["g", { title: "row", type: "task" }],
+      ["g", { title: "row", type: "task", starred: false }],
     ]);
     const next = applyBrainDump([existing], items, committed, USER_ID, NOW);
     const row = next.find((p) => p.id === "g");
     expect(row?.title).toBe("Renamed");
     expect(row?.plannerType).toBe("goal");
     expect(row?.duration).toBe(0);
+  });
+
+  it("raises a newly starred jot to the top priority and leaves the rest alone", () => {
+    const committed = new Map<string, CommittedDump>([
+      ["a", { title: "row", type: "task", starred: false }],
+      ["b", { title: "row", type: "task", starred: false }],
+    ]);
+    const aiEdited: Planner = { ...dumpRow({ id: "b" }), priority: 5 };
+    const items: DumpItem[] = [
+      { id: "a", title: "row", type: "task", starred: true },
+      { id: "b", title: "row", type: "task", starred: false },
+    ];
+    const next = applyBrainDump(
+      [dumpRow({ id: "a" }), aiEdited],
+      items,
+      committed,
+      USER_ID,
+      NOW,
+    );
+    expect(next.find((p) => p.id === "a")?.priority).toBe(7);
+    expect(next.find((p) => p.id === "b")).toBe(aiEdited);
+  });
+
+  it("keeps an AI priority edit on a starred jot that was not re-starred", () => {
+    const committed = new Map<string, CommittedDump>([
+      ["a", { title: "row", type: "task", starred: true }],
+    ]);
+    const aiEdited: Planner = { ...dumpRow({ id: "a" }), priority: 6 };
+    const next = applyBrainDump(
+      [aiEdited],
+      [{ id: "a", title: "row", type: "task", starred: true }],
+      committed,
+      USER_ID,
+      NOW,
+    );
+    expect(next[0]).toBe(aiEdited);
+  });
+
+  it("restores the neutral priority when a star is removed", () => {
+    const committed = new Map<string, CommittedDump>([
+      ["a", { title: "row", type: "task", starred: true }],
+    ]);
+    const starred: Planner = { ...dumpRow({ id: "a" }), priority: 7 };
+    const next = applyBrainDump(
+      [starred],
+      [{ id: "a", title: "row", type: "task", starred: false }],
+      committed,
+      USER_ID,
+      NOW,
+    );
+    expect(next[0].priority).toBe(4);
+    expect(next[0].title).toBe("row");
   });
 });
 
@@ -947,7 +1013,7 @@ describe("migrateProgress", () => {
   });
 
   it("rebuilds v2 dumpCommittedIds into snapshots from the persisted jots", () => {
-    const dumpItems: DumpItem[] = [{ id: "d-1", title: "Ship", type: "goal" }];
+    const dumpItems: DumpItem[] = [{ id: "d-1", title: "Ship", type: "goal", starred: false }];
     const migrated = migrateProgress({
       version: 2,
       stepIndex: 4,
@@ -963,7 +1029,7 @@ describe("migrateProgress", () => {
       week: null,
       weekWorkApplied: false,
       dumpItems,
-      dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal" }],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
       aiConversationId: null,
     });
   });
@@ -983,6 +1049,10 @@ describe("migrateProgress", () => {
       week: null,
       weekWorkApplied: false,
       aiConversationId: null,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "goal", starred: false }],
+      dumpCommitted: [
+        { id: "d-1", title: "Ship", type: "goal", starred: false },
+      ],
     });
   });
 
@@ -1030,9 +1100,9 @@ describe("migrateProgress", () => {
     });
     expect(migrated?.roleCommittedIds).toEqual(["a"]);
     expect(migrated?.weekTemplateIds).toEqual(["ok"]);
-    expect(migrated?.dumpItems).toEqual([{ id: "d-1", title: "Ok", type: "task" }]);
+    expect(migrated?.dumpItems).toEqual([{ id: "d-1", title: "Ok", type: "task", starred: false }]);
     expect(migrated?.dumpCommitted).toEqual([
-      { id: "d-1", title: "Ok", type: "task" },
+      { id: "d-1", title: "Ok", type: "task", starred: false },
     ]);
   });
 });
