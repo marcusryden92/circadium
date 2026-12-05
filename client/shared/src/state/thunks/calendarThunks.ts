@@ -32,6 +32,7 @@ import {
   pruneDependencies,
   prunePlannerDetours,
 } from "../../domain/precedence/prunePrecedenceInputs";
+import { coupleCompletionAndLifecycle } from "../../domain/lifecycleCompletion";
 
 type Update<T> = T | ((prev: T) => T);
 
@@ -79,6 +80,11 @@ const applyUpdate = <T>(update: Update<T> | undefined, current: T): T => {
 // The source arrays an edit produces. Central pruning lives here: members,
 // edges and detour links whose planner was deleted, retyped, nested, or
 // untriaged are dropped regardless of where the planner edit originated.
+// Completion and the item lifecycle are coupled here for the same reason: a
+// goal archives on completion and returns on un-completion whoever wrote it.
+// A history restore is taken verbatim: it puts back a state this step already
+// produced, and coupling a snapshot that predates it (a completed goal loaded
+// before goals archived) would redo part of what the undo took back.
 // Identity-preserving: an array nothing touched comes back as the same
 // object, so an untouched pass dispatches nothing and the sync diff stays
 // empty.
@@ -86,8 +92,11 @@ export const resolveSourceUpdate = (
   current: SourceSnapshot,
   updates: CalendarPayload,
 ): SourceSnapshot => {
+  const written = applyUpdate(updates.planner, current.planner);
   const planner = prunePlannerDetours(
-    applyUpdate(updates.planner, current.planner),
+    updates.history === "skip"
+      ? written
+      : coupleCompletionAndLifecycle(current.planner, written),
   );
   return {
     planner,
