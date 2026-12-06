@@ -37,6 +37,7 @@ import type { PlannerType } from "@/types/prisma";
 
 import { ItemProvider } from "../ItemContext";
 import { ItemTabs } from "../ItemTabs";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import { LifecycleControls } from "../LifecycleControls";
 import { MAIN_ACTION_MIN_WIDTH } from "../LifecycleControls/LifecycleControls.css";
 import ItemOverviewPage from "../ItemDetailPage";
@@ -112,6 +113,9 @@ export default function ItemDetailLayout({
   // The Ready toggle belongs to an active item; a set-aside one shows Resume
   // or Restore in its place.
   const live = !!item && isActive(item);
+  // A completed item can no longer be un-readied, so its main button states
+  // that it is done and takes no press.
+  const itemCompleted = !!item && plannerIsCompleted(item);
   // A paused or parked item is edited here without coming back; an archived
   // or trashed one is read-only until Restore.
   const editable = !!item && isItemEditable(item);
@@ -327,8 +331,13 @@ export default function ItemDetailLayout({
                         live && showReadyToggle ? (
                           <div className={readyCluster}>
                             <Button
-                              variant={item.isReady ? "solid" : "glass"}
+                              variant={
+                                item.isReady && !itemCompleted
+                                  ? "solid"
+                                  : "glass"
+                              }
                               size="sm"
+                              disabled={itemCompleted}
                               onClick={onReadyClick}
                               style={{
                                 minWidth: MAIN_ACTION_MIN_WIDTH,
@@ -338,17 +347,23 @@ export default function ItemDetailLayout({
                                   "border-color",
                                   "color",
                                 ),
-                                ...(item.isReady
-                                  ? {
-                                      background: vars.status.success,
-                                      borderColor: vars.status.success,
-                                      color: vars.textOnAccent,
-                                    }
-                                  : {}),
+                                ...(itemCompleted
+                                  ? { opacity: 0.55, cursor: "default" }
+                                  : item.isReady
+                                    ? {
+                                        background: vars.status.success,
+                                        borderColor: vars.status.success,
+                                        color: vars.textOnAccent,
+                                      }
+                                    : {}),
                               }}
                             >
                               <Check size={14} strokeWidth={2.4} />
-                              {item.isReady ? "Ready" : "Mark ready"}
+                              {itemCompleted
+                                ? "Completed"
+                                : item.isReady
+                                  ? "Ready"
+                                  : "Mark ready"}
                             </Button>
                             {!item.isReady && (
                               <DependencyGatePopover
