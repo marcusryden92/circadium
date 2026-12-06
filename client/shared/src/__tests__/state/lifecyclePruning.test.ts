@@ -112,8 +112,15 @@ const queue: Queue = {
 const planner: Planner[] = [
   row("A"),
   row("B", { plannerType: "goal", duration: 0 }),
-  row("B1", { parentId: "B", sortOrder: 1024, isReady: null }),
+  row("B1", {
+    parentId: "B",
+    sortOrder: 1024,
+    isReady: null,
+    completedStartTime: TS,
+    completedEndTime: "2026-07-01T01:00:00.000Z",
+  }),
   row("B2", { parentId: "B", sortOrder: 2048, isReady: null }),
+  row("B3", { parentId: "B", sortOrder: 3072, isReady: null }),
   row("C"),
   row("E"),
   row("H", { plannerType: "goal", duration: 0 }),
@@ -215,7 +222,7 @@ describe("the calendar thunk with a paused item", () => {
     const [request] = runEngine.mock.calls[runEngine.mock.calls.length - 1];
     const state = store.getState().calendarSource;
     expect(request.planner).toBe(state.planner);
-    expect(request.planner.filter((p) => p.lifecycleState === "PAUSED")).toHaveLength(3);
+    expect(request.planner.filter((p) => p.lifecycleState === "PAUSED")).toHaveLength(4);
     expect(request.options.queues).toBe(source.queues);
     expect(request.options.dependencies).toBe(source.dependencies);
   });

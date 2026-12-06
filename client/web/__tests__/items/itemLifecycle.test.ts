@@ -33,11 +33,15 @@ function row(id: string, overrides: Partial<Planner> = {}): Planner {
 const T1 = "2026-07-01T10:00:00.000Z";
 const T2 = "2026-07-02T10:00:00.000Z";
 
-// Goal G with steps S1 and S2, plus an unrelated task T and a paused item P.
+// Started goal G (S1 done) with steps S1 and S2, plus an unrelated task T and a paused item P.
 function sample(): Planner[] {
   return [
     row("G", { plannerType: "goal" }),
-    row("S1", { parentId: "G" }),
+    row("S1", {
+      parentId: "G",
+      completedStartTime: T1,
+      completedEndTime: T2,
+    }),
     row("S2", { parentId: "G" }),
     row("T"),
     row("P", { lifecycleState: "PAUSED" }),

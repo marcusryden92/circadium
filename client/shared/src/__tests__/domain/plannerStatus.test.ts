@@ -70,6 +70,17 @@ describe("percentOf", () => {
   });
 });
 
+
+// A finished step under `parentId`, which makes its goal pausable.
+function doneStep(parentId: string, id = "done-step"): Planner {
+  return row(id, {
+    parentId,
+    plannerType: "task",
+    isReady: null,
+    completedStartTime: "2026-07-09T09:00:00.000Z",
+    completedEndTime: "2026-07-09T10:00:00.000Z",
+  });
+}
 const NOW = new Date(2026, 6, 10, 12, 0, 0);
 const TRASHED_AT = "2026-07-08T10:00:00.000Z";
 const LATER = "2026-07-09T10:00:00.000Z";
@@ -88,8 +99,8 @@ describe("isUnprocessed", () => {
 
 describe("isInSmartView", () => {
   it("keeps the date and type views to active items", () => {
-    const goal = row("g", { categoryId: null });
-    const paused = pauseItem([goal], "g")[0];
+    const goal = row("g", { categoryId: null, plannerType: "goal" });
+    const paused = pauseItem([goal, doneStep("g")], "g")[0];
     expect(isInSmartView(goal, "all-goals", NOW)).toBe(true);
     expect(isInSmartView(goal, "inbox", NOW)).toBe(true);
     expect(isInSmartView(paused, "all-goals", NOW)).toBe(false);
@@ -98,7 +109,9 @@ describe("isInSmartView", () => {
 
   it("puts a root in the lifecycle view of its state only", () => {
     const goal = row("g");
-    expect(isInSmartView(pauseItem([goal], "g")[0], "paused", NOW)).toBe(true);
+    expect(
+      isInSmartView(pauseItem([goal, doneStep("g")], "g")[0], "paused", NOW),
+    ).toBe(true);
     expect(isInSmartView(parkItem([goal], "g")[0], "parking-lot", NOW)).toBe(
       true,
     );
@@ -147,7 +160,10 @@ describe("lifecycleViewRows", () => {
   });
 
   it("lists whole items in the other views, never their steps", () => {
-    const planner = pauseItem(parkItem(tree(), "t"), "g");
+    const planner = pauseItem(
+      parkItem(tree(), "t").map((p) => (p.id === "s1" ? doneStep("g", "s1") : p)),
+      "g",
+    );
     expect(lifecycleViewRows(planner, "paused").map((p) => p.id)).toEqual([
       "g",
     ]);

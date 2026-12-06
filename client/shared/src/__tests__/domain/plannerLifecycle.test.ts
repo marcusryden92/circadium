@@ -11,6 +11,7 @@ import {
   isParkPromptDue,
   lifecycleStateOf,
   parkItem,
+  canPause,
   pauseItem,
   postponeItem,
   reactivateOnUncompletion,
@@ -83,6 +84,16 @@ function sampleTree(): Planner[] {
   ];
 }
 
+// sampleTree with one finished sub-step, so the goal counts as started and can
+// be paused.
+function startedTree(): Planner[] {
+  return sampleTree().map((p) =>
+    p.id === "S1a"
+      ? { ...p, completedStartTime: T1, completedEndTime: T2 }
+      : p,
+  );
+}
+
 const byId = (planner: Planner[], id: string): Planner =>
   planner.find((p) => p.id === id)!;
 
@@ -133,7 +144,7 @@ describe("isActive and activePlanner", () => {
 
 describe("pauseItem and resumeItem", () => {
   it("stamps the whole item, puts the reminder on the root only, and leaves other items alone", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const paused = pauseItem(planner, "G", "2026-08-10T00:00:00.000Z");
 
     expect(states(paused)).toEqual({
@@ -149,7 +160,7 @@ describe("pauseItem and resumeItem", () => {
   });
 
   it("never changes isReady or isTriaged", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const paused = pauseItem(planner, "G");
     for (const p of paused) {
       expect(p.isReady).toBe(byId(planner, p.id).isReady);
@@ -158,7 +169,7 @@ describe("pauseItem and resumeItem", () => {
   });
 
   it("pause then resume leaves every row as it was apart from the lifecycle fields", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const resumed = resumeItem(pauseItem(planner, "G", T1), "G");
 
     expect(states(resumed)).toEqual(states(planner));
@@ -171,7 +182,7 @@ describe("pauseItem and resumeItem", () => {
 
   it("keeps queue members, dependencies and detour links by reference through pause and resume", () => {
     const planner = [
-      ...sampleTree(),
+      ...startedTree(),
       row("H", { plannerType: "goal" }),
       row("H1", { parentId: "H", isReady: null, linkedItemId: "G" }),
     ];
@@ -216,7 +227,7 @@ describe("pauseItem and resumeItem", () => {
   });
 
   it("only acts on a root in the right state", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     expect(pauseItem(planner, "S1")).toBe(planner);
     expect(pauseItem(planner, "missing")).toBe(planner);
     expect(resumeItem(planner, "G")).toBe(planner);
@@ -225,9 +236,68 @@ describe("pauseItem and resumeItem", () => {
   });
 });
 
+describe("canPause", () => {
+  const done = { completedStartTime: T1, completedEndTime: T2 };
+
+  it("allows a goal with a completed step that is not itself complete", () => {
+    expect(canPause(startedTree(), "G")).toBe(true);
+  });
+
+  it("refuses a goal with no completed step", () => {
+    expect(canPause(sampleTree(), "G")).toBe(false);
+  });
+
+  it("refuses a finished goal", () => {
+    const planner = startedTree().map((p) =>
+      p.id === "G" ? { ...p, ...done } : p,
+    );
+    expect(canPause(planner, "G")).toBe(false);
+  });
+
+  it("refuses a plain task", () => {
+    expect(canPause(sampleTree(), "T")).toBe(false);
+    const finished = [row("T", done)];
+    expect(canPause(finished, "T")).toBe(false);
+  });
+
+  it("allows a repeating task, goal and plan", () => {
+    const recurrence = JSON.stringify({ freq: "daily", interval: 1 });
+    expect(canPause([row("T", { recurrence })], "T")).toBe(true);
+    expect(
+      canPause([row("G", { plannerType: "goal", recurrence })], "G"),
+    ).toBe(true);
+    expect(
+      canPause(
+        [row("P", { plannerType: "plan", starts: T1, recurrence })],
+        "P",
+      ),
+    ).toBe(true);
+    expect(
+      canPause([row("P", { plannerType: "plan", starts: T1 })], "P"),
+    ).toBe(false);
+  });
+
+  it("never allows a step on its own", () => {
+    expect(canPause(startedTree(), "S1")).toBe(false);
+    expect(canPause(startedTree(), "S1a")).toBe(false);
+  });
+
+  it("refuses an item that is not active", () => {
+    const paused = pauseItem(startedTree(), "G");
+    expect(canPause(paused, "G")).toBe(false);
+    expect(canPause(parkItem(startedTree(), "G"), "G")).toBe(false);
+  });
+
+  it("makes pauseItem return the array unchanged when not allowed", () => {
+    const planner = sampleTree();
+    expect(pauseItem(planner, "G")).toBe(planner);
+    expect(pauseItem(planner, "T", T1)).toBe(planner);
+  });
+});
+
 describe("trashItem and restoreItem", () => {
   it("stamps a trashed root's whole subtree with one shared trashedAt", () => {
-    const trashed = trashItem(sampleTree(), "G", T1);
+    const trashed = trashItem(startedTree(), "G", T1);
     for (const id of ["G", "S1", "S1a", "S2"]) {
       expect(lifecycleStateOf(byId(trashed, id))).toBe("TRASHED");
       expect(byId(trashed, id).trashedAt).toBe(T1);
@@ -236,7 +306,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("restores only the rows of the restored batch", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const stepTrashed = trashItem(planner, "S2", T1);
     const rootTrashed = trashItem(stepTrashed, "G", T2);
     expect(byId(rootTrashed, "S2").trashedAt).toBe(T1);
@@ -254,7 +324,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("trashes and restores a single step with its own subtree", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const trashed = trashItem(planner, "S1", T1);
     expect(states(trashed)).toMatchObject({ G: "ACTIVE", S1: "TRASHED", S1a: "TRASHED", S2: "ACTIVE" });
     expect(byId(trashed, "G")).toBe(byId(planner, "G"));
@@ -265,7 +335,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("a step trashed before its root is paused and resumed stays in Trash", () => {
-    const trashed = trashItem(sampleTree(), "S2", T1);
+    const trashed = trashItem(startedTree(), "S2", T1);
     const paused = pauseItem(trashed, "G");
     expect(lifecycleStateOf(byId(paused, "S2"))).toBe("TRASHED");
     expect(byId(paused, "S2")).toBe(byId(trashed, "S2"));
@@ -291,7 +361,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("leaves the root's readiness alone while a live step remains", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     const trashed = trashItem(planner, "S1a", T1);
     expect(byId(trashed, "G")).toBe(byId(planner, "G"));
     const both = trashItem(trashItem(planner, "S1", T1), "S2", T2);
@@ -299,14 +369,14 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("counts paused steps of a paused root as live", () => {
-    const paused = pauseItem(sampleTree(), "G");
+    const paused = pauseItem(startedTree(), "G");
     const trashed = trashItem(paused, "S2", T1);
     expect(byId(trashed, "G")).toBe(byId(paused, "G"));
     expect(byId(trashed, "G").isReady).toBe(true);
   });
 
   it("restores a step into its parent's current state", () => {
-    const trashed = trashItem(sampleTree(), "S2", T1);
+    const trashed = trashItem(startedTree(), "S2", T1);
     const paused = pauseItem(trashed, "G");
     const restored = restoreItem(paused, "S2");
     expect(lifecycleStateOf(byId(restored, "S2"))).toBe("PAUSED");
@@ -316,7 +386,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("refuses to restore a step whose parent is in Trash", () => {
-    const stepTrashed = trashItem(sampleTree(), "S1a", T1);
+    const stepTrashed = trashItem(startedTree(), "S1a", T1);
     const parentTrashed = trashItem(stepTrashed, "S1", T2);
     expect(restoreBlocker(parentTrashed, "S1a")).toBe("S1");
     expect(restoreItem(parentTrashed, "S1a")).toBe(parentTrashed);
@@ -324,7 +394,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("gives a second trash in the same millisecond its own stamp", () => {
-    const stepTrashed = trashItem(sampleTree(), "S2", T1);
+    const stepTrashed = trashItem(startedTree(), "S2", T1);
     const rootTrashed = trashItem(stepTrashed, "G", T1);
     expect(byId(rootTrashed, "G").trashedAt).toBe("2026-07-05T10:00:00.001Z");
 
@@ -334,7 +404,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("trashes a paused item and restores it as active with its reminder cleared", () => {
-    const paused = pauseItem(sampleTree(), "G", T2);
+    const paused = pauseItem(startedTree(), "G", T2);
     const trashed = trashItem(paused, "G", T1);
     expect(states(trashed)).toMatchObject({ G: "TRASHED", S1: "TRASHED", S2: "TRASHED" });
 
@@ -344,7 +414,7 @@ describe("trashItem and restoreItem", () => {
   });
 
   it("returns the same array for an unknown, active or already trashed item", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     expect(trashItem(planner, "missing", T1)).toBe(planner);
     expect(restoreItem(planner, "G")).toBe(planner);
     const trashed = trashItem(planner, "G", T1);
@@ -354,7 +424,7 @@ describe("trashItem and restoreItem", () => {
 
 describe("parkItem, archiveItem and restoring whole items", () => {
   it("parks an active item and a paused one, dropping the reminder", () => {
-    const planner = sampleTree();
+    const planner = startedTree();
     expect(states(parkItem(planner, "G"))).toMatchObject({ G: "PARKED", S1a: "PARKED" });
 
     const parkedFromPause = parkItem(pauseItem(planner, "G", T1), "G");

@@ -56,7 +56,7 @@ describe("buildLifecycleBar", () => {
         kind: "park",
         plannerId: "A",
         title: "Taxes",
-        text: "You have postponed Taxes three times. Park it?",
+        text: "You have postponed “Taxes” three times. Park it?",
       });
     });
 
@@ -109,17 +109,17 @@ describe("buildLifecycleBar", () => {
         kind: "pausedReminder",
         plannerId: "Z",
         title: "Z",
-        text: "You paused Z until today",
+        text: "You paused “Z” until today.",
       });
     });
 
     it("appears for a reminder that already passed, naming the day it was set for", () => {
       expect(bar([paused("Z", local(10, 20))])).toMatchObject({
         kind: "pausedReminder",
-        text: "You paused Z until Nov 20",
+        text: "You paused “Z” until Nov 20.",
       });
       expect(bar([paused("Z", new Date(2025, 11, 30).toISOString())])?.text).toBe(
-        "You paused Z until Dec 30, 2025",
+        "You paused “Z” until Dec 30, 2025.",
       );
     });
 

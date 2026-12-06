@@ -5,6 +5,10 @@ import type {
 } from "../contracts";
 import { plannerIsCompleted } from "./plannerCompletion";
 import {
+  planIsRecurring,
+  plannerHasFlexibleRecurrence,
+} from "./planRecurrence";
+import {
   PARK_PROMPT_POSTPONE_THRESHOLD,
   TRASH_RETENTION_DAYS,
 } from "./plannerLifecycleConstants";
@@ -180,11 +184,33 @@ function moveWholeItem(
   );
 }
 
+// Pausing is for work with a place to come back to: a goal already under way
+// (a step done, the goal itself not finished) or an item that repeats.
+// Anything else has nothing to resume and is parked instead. The completed
+// steps are counted from the rows directly because plannerStatus imports this
+// module, so reusing its helper would make the two import each other.
+export function canPause(planner: Planner[], rootId: string): boolean {
+  const root = planner.find((row) => row.id === rootId);
+  if (!root || root.parentId != null || !isActive(root)) return false;
+  if (plannerHasFlexibleRecurrence(root)) return true;
+  if (root.plannerType === "plan") return planIsRecurring(root);
+  if (root.plannerType !== "goal" || plannerIsCompleted(root)) return false;
+  const ids = subtreeIds(planner, rootId);
+  return planner.some(
+    (row) =>
+      row.id !== rootId &&
+      ids.has(row.id) &&
+      lifecycleStateOf(row) !== "TRASHED" &&
+      plannerIsCompleted(row),
+  );
+}
+
 export function pauseItem(
   planner: Planner[],
   rootId: string,
   remindAt: string | null = null,
 ): Planner[] {
+  if (!canPause(planner, rootId)) return planner;
   return moveWholeItem(planner, rootId, ["ACTIVE"], "PAUSED", {
     pausedRemindAt: remindAt,
   });

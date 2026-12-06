@@ -152,7 +152,9 @@ beforeEach(() => {
 
 describe("the lifecycle pieces fit", () => {
   it("pausing from item detail with a reminder brings the reminder bar on its date", () => {
-    const { updateAll, planners } = setup([row("T")]);
+    const { updateAll, planners } = setup([
+      row("T", { recurrence: JSON.stringify({ freq: "daily", interval: 1 }) }),
+    ]);
     updateAll((prev) => pauseItem(prev, "T"));
     updateAll((prev) =>
       setPausedReminder(prev, "T", remindAtFromDayKey("2026-12-10")),
@@ -172,9 +174,9 @@ describe("the lifecycle pieces fit", () => {
     expect(barOn(10)).toMatchObject({
       kind: "pausedReminder",
       plannerId: "T",
-      text: "You paused T until today",
+      text: "You paused “T” until today.",
     });
-    expect(barOn(12)?.text).toBe("You paused T until Dec 10");
+    expect(barOn(12)?.text).toBe("You paused “T” until Dec 10.");
   });
 
   it("three postpones of a step bring the park bar for its item", () => {

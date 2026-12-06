@@ -53,7 +53,13 @@ function makePlanner(): Planner[] {
     row({ id: "a2", parentId: "goal-a", sortOrder: 2048 }),
     row({ id: "task-b", priority: 3 }),
     row({ id: "goal-c", plannerType: "goal" }),
-    row({ id: "c1", parentId: "goal-c", sortOrder: 1024 }),
+    row({
+      id: "c1",
+      parentId: "goal-c",
+      sortOrder: 1024,
+      completedStartTime: TS,
+      completedEndTime: "2026-01-01T01:00:00.000Z",
+    }),
   ];
 }
 

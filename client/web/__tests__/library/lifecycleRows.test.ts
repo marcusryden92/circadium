@@ -58,7 +58,12 @@ describe("buildLifecycleRows", () => {
   });
 
   it("orders Paused by the nearest reminder, items without one last", () => {
-    let planner = [row("a"), row("b"), row("c")];
+    const repeats = JSON.stringify({ freq: "daily", interval: 1 });
+    let planner = [
+      row("a", { recurrence: repeats }),
+      row("b", { recurrence: repeats }),
+      row("c", { recurrence: repeats }),
+    ];
     planner = pauseItem(planner, "a", null);
     planner = pauseItem(planner, "b", "2026-04-10T00:00:00.000Z");
     planner = pauseItem(planner, "c", "2026-04-01T00:00:00.000Z");

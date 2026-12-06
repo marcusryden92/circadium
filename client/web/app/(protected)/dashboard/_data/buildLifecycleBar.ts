@@ -78,7 +78,7 @@ export function buildLifecycleBar(args: {
       kind: "park",
       plannerId: parkDue.id,
       title: parkDue.title,
-      text: `You have postponed ${parkDue.title} ${postponeWords(parkDue.postponeCount ?? 0)}. Park it?`,
+      text: `You have postponed ${quoted(parkDue.title)} ${postponeWords(parkDue.postponeCount ?? 0)}. Park it?`,
     };
   }
 
@@ -88,11 +88,16 @@ export function buildLifecycleBar(args: {
       kind: "pausedReminder",
       plannerId: paused.id,
       title: paused.title,
-      text: `You paused ${paused.title} until ${reminderDayWords(paused, now)}`,
+      text: `You paused ${quoted(paused.title)} until ${reminderDayWords(paused, now)}.`,
     };
   }
 
   return null;
+}
+
+// A title can be a sentence of its own, so it is set off from the bar's.
+function quoted(title: string): string {
+  return `“${title}”`;
 }
 
 // "today" on the reminder day itself; a reminder that passed unanswered
