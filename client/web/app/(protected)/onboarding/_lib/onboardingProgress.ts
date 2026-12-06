@@ -5,7 +5,7 @@ import {
   type DumpItem,
   type StoredCommittedDump,
 } from "./brainDumpRows";
-import { stepIndexFromV4 } from "./onboardingSteps";
+import { stepIndexFromV4, stepIndexFromV5 } from "./onboardingSteps";
 import type { WeekUIState } from "./weekTemplates";
 
 // Progress is per-user: two accounts sharing a browser must not resume each
@@ -18,7 +18,7 @@ export function progressKey(userId: string): string {
 }
 
 export type StoredProgress = {
-  version: 5;
+  version: 6;
   stepIndex: number;
   // Roles this flow created through the preset picker, the fallback when the
   // assistant is unavailable. Roles the assistant saves are never owned.
@@ -141,8 +141,10 @@ export function toWeekState(value: unknown): WeekUIState | null {
 // commit won't be auto-cleared on an off-toggle — the conservative choice).
 //
 // Every payload before v5 used the six-step order, so its step index is
-// mapped onto the current flow (stepIndexFromV4); its jots and owned-id sets
-// carry over, so a resumed session reconciles instead of stacking rows.
+// mapped onto the current flow (stepIndexFromV4); a v5 payload used the order
+// that asked for the assistant before the rhythm step (stepIndexFromV5). Jots
+// and owned-id sets carry over, so a resumed session reconciles instead of
+// stacking rows.
 export function migrateProgress(raw: unknown): StoredProgress | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
@@ -152,7 +154,7 @@ export function migrateProgress(raw: unknown): StoredProgress | null {
 
   if (version < 2) {
     return {
-      version: 5,
+      version: 6,
       stepIndex: stepIndexFromV4(stepIndex >= 4 ? 5 : stepIndex),
       roleCommittedIds: [],
       weekTemplateIds,
@@ -165,6 +167,7 @@ export function migrateProgress(raw: unknown): StoredProgress | null {
   }
 
   if (version < 5) stepIndex = stepIndexFromV4(stepIndex);
+  else if (version === 5) stepIndex = stepIndexFromV5(stepIndex);
 
   const dumpItems = toDumpItems(obj.dumpItems);
   // `areaCommittedIds` is the pre-rename key from the first v3 blobs; read it as
@@ -185,7 +188,7 @@ export function migrateProgress(raw: unknown): StoredProgress | null {
   }
 
   return {
-    version: 5,
+    version: 6,
     stepIndex,
     roleCommittedIds,
     weekTemplateIds,

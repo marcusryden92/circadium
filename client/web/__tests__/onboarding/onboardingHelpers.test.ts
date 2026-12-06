@@ -772,6 +772,28 @@ describe("reconcileRoleCategories", () => {
     expect(second.categories.some((c) => c.id === preexisting[0].id)).toBe(true);
   });
 
+  it("adds no second Professional when the work hours step already created one", () => {
+    const workHours = {
+      start: "09:00",
+      end: "17:00",
+      days: WORKDAYS,
+      locationId: null,
+    };
+    const withWork = applyWorkCategory([], workHours, USER_ID, NOW);
+    const professionalId = withWork.find((c) => c.name === "Professional")?.id;
+    const { categories, ownedIds } = reconcileRoleCategories(
+      withWork,
+      [professional, self],
+      new Set(),
+      candidateIdsFor([professional, self]),
+      USER_ID,
+      NOW,
+    );
+    expect(categories.filter((c) => c.name === "Professional")).toHaveLength(1);
+    expect(ownedIds.has(professionalId as string)).toBe(false);
+    expect(categories.some((c) => c.name === "Work")).toBe(true);
+  });
+
   it("keeps ownership of a deselected role kept alive by children", () => {
     const first = reconcileRoleCategories(
       [],
@@ -978,14 +1000,14 @@ describe("migrateProgress", () => {
     expect(migrateProgress("nope")).toBeNull();
   });
 
-  it("maps a versionless AI-step payload to the assistant and empties the dump", () => {
+  it("maps a versionless AI-step payload to the rhythm step and empties the dump", () => {
     const migrated = migrateProgress({
       stepIndex: 4,
       weekTemplateIds: ["t-1", "t-2"],
     });
     expect(migrated).toEqual({
-      version: 5,
-      stepIndex: STEP.assistant,
+      version: 6,
+      stepIndex: STEP.rhythm,
       roleCommittedIds: [],
       weekTemplateIds: ["t-1", "t-2"],
       week: null,
@@ -1009,7 +1031,7 @@ describe("migrateProgress", () => {
       dumpCommittedIds: ["d-1"],
     });
     expect(migrated).toEqual({
-      version: 5,
+      version: 6,
       stepIndex: STEP.capture,
       roleCommittedIds: [],
       weekTemplateIds: [],
@@ -1031,7 +1053,7 @@ describe("migrateProgress", () => {
       dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal" }],
     };
     expect(migrateProgress(payload)).toEqual({
-      version: 5,
+      version: 6,
       stepIndex: STEP.capture,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
@@ -1071,8 +1093,8 @@ describe("migrateProgress", () => {
       aiConversationId: "conv-1",
     });
     expect(migrated).toEqual({
-      version: 5,
-      stepIndex: STEP.assistant,
+      version: 6,
+      stepIndex: STEP.rhythm,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
       week: { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "loc-1" },
@@ -1083,10 +1105,10 @@ describe("migrateProgress", () => {
     });
   });
 
-  it("passes a v5 payload through, keeping its step and stars", () => {
+  it("passes a v6 payload through, keeping its step and stars", () => {
     const payload = {
-      version: 5,
-      stepIndex: STEP.rhythm,
+      version: 6,
+      stepIndex: STEP.assistant,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
       week: { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "loc-1" },
@@ -1096,6 +1118,31 @@ describe("migrateProgress", () => {
       aiConversationId: "conv-1",
     };
     expect(migrateProgress(payload)).toEqual(payload);
+  });
+
+  it("maps a v5 payload's step onto the new order and keeps its data", () => {
+    const base = {
+      version: 5,
+      roleCommittedIds: ["cat-1"],
+      weekTemplateIds: ["t-1"],
+      week: { ...DEFAULT_WEEK, workEnabled: true, workLocationId: "loc-1" },
+      weekWorkApplied: true,
+      dumpItems: [{ id: "d-1", title: "Ship", type: "task", starred: true }],
+      dumpCommitted: [{ id: "d-1", title: "Ship", type: "task", starred: true }],
+      aiConversationId: "conv-1",
+    };
+    const resumed = (stepIndex: number) =>
+      migrateProgress({ ...base, stepIndex })?.stepIndex;
+    expect(resumed(0)).toBe(STEP.capture);
+    expect(resumed(1)).toBe(STEP.priorities);
+    expect(resumed(2)).toBe(STEP.rhythm);
+    expect(resumed(3)).toBe(STEP.rhythm);
+    expect(resumed(4)).toBe(STEP.reveal);
+    expect(migrateProgress({ ...base, stepIndex: 3 })).toEqual({
+      ...base,
+      version: 6,
+      stepIndex: STEP.rhythm,
+    });
   });
 
   it("rejects a malformed week snapshot instead of half-restoring it", () => {

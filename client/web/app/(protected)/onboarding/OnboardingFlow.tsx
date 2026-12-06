@@ -166,7 +166,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   const persistProgress = useCallback(
     (step: number) => {
       saveProgress(userId, {
-        version: 5,
+        version: 6,
         stepIndex: step,
         roleCommittedIds: [...roleCommittedIds.current],
         weekTemplateIds: [...weekTemplateIds.current],
@@ -354,6 +354,22 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
           }}
         />
       );
+    case STEP.rhythm:
+      return (
+        <WeekStep
+          stepIndex={STEP.rhythm}
+          totalSteps={TOTAL_STEPS}
+          value={week}
+          onChange={handleWeekChange}
+          onBack={goBack}
+          continueDisabled={!isLoaded}
+          onContinue={() => {
+            commitWeek();
+            goNext();
+          }}
+          onSkip={advance}
+        />
+      );
     case STEP.assistant:
       return aiFallback ? (
         <RolesStep
@@ -378,22 +394,6 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
           resumeConversationId={aiConversationId.current}
           onConversationIdChange={handleAiConversationIdChange}
           onUnavailable={handleAssistantUnavailable}
-        />
-      );
-    case STEP.rhythm:
-      return (
-        <WeekStep
-          stepIndex={STEP.rhythm}
-          totalSteps={TOTAL_STEPS}
-          value={week}
-          onChange={handleWeekChange}
-          onBack={goBack}
-          continueDisabled={!isLoaded}
-          onContinue={() => {
-            commitWeek();
-            goNext();
-          }}
-          onSkip={advance}
         />
       );
     default:

@@ -3,8 +3,8 @@
 export const STEP = {
   capture: 0,
   priorities: 1,
-  assistant: 2,
-  rhythm: 3,
+  rhythm: 2,
+  assistant: 3,
   reveal: 4,
 } as const;
 
@@ -22,9 +22,28 @@ export function prevStepIndex(current: number, hasJots: boolean): number {
   return prev === STEP.priorities && !hasJots ? prev - 1 : prev;
 }
 
+// Step order of progress versions 5 and earlier: capture(0) priorities(1)
+// assistant(2) rhythm(3) reveal(4). Someone stored at the assistant or the
+// rhythm step resumes on the rhythm step: the rhythm answers now come first,
+// and a stored assistant conversation reopens when they continue.
+export function stepIndexFromV5(v5Index: number): number {
+  switch (v5Index) {
+    case 0:
+      return STEP.capture;
+    case 1:
+      return STEP.priorities;
+    case 2:
+    case 3:
+      return STEP.rhythm;
+    default:
+      return STEP.reveal;
+  }
+}
+
 // Step order before the rebuild: Welcome(0) Roles(1) Locations(2) Week(3)
 // BrainDump(4) AI(5). Anything before the AI step resumes on capture, where
-// the persisted jots are waiting; the AI step resumes on the assistant.
+// the persisted jots are waiting; the AI step resumes where the assistant
+// step of the v5 order does.
 export function stepIndexFromV4(v4Index: number): number {
-  return v4Index >= 5 ? STEP.assistant : STEP.capture;
+  return v4Index >= 5 ? stepIndexFromV5(2) : STEP.capture;
 }

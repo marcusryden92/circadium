@@ -26,6 +26,7 @@ import {
   prevStepIndex,
   STEP,
   stepIndexFromV4,
+  stepIndexFromV5,
   TOTAL_STEPS,
 } from "@/app/(protected)/onboarding/_lib/onboardingSteps";
 import type { Category } from "@/types/prisma";
@@ -200,24 +201,36 @@ describe("toWeekState", () => {
 describe("step order", () => {
   it("passes over the priorities step when there is nothing to star", () => {
     expect(nextStepIndex(STEP.capture, true)).toBe(STEP.priorities);
-    expect(nextStepIndex(STEP.capture, false)).toBe(STEP.assistant);
-    expect(prevStepIndex(STEP.assistant, true)).toBe(STEP.priorities);
-    expect(prevStepIndex(STEP.assistant, false)).toBe(STEP.capture);
+    expect(nextStepIndex(STEP.capture, false)).toBe(STEP.rhythm);
+    expect(prevStepIndex(STEP.rhythm, true)).toBe(STEP.priorities);
+    expect(prevStepIndex(STEP.rhythm, false)).toBe(STEP.capture);
   });
 
   it("walks the rest in order and stops at both ends", () => {
-    expect(nextStepIndex(STEP.assistant, false)).toBe(STEP.rhythm);
-    expect(nextStepIndex(STEP.rhythm, false)).toBe(STEP.reveal);
+    expect(nextStepIndex(STEP.priorities, true)).toBe(STEP.rhythm);
+    expect(nextStepIndex(STEP.rhythm, false)).toBe(STEP.assistant);
+    expect(nextStepIndex(STEP.assistant, false)).toBe(STEP.reveal);
     expect(nextStepIndex(STEP.reveal, true)).toBe(STEP.reveal);
-    expect(prevStepIndex(STEP.reveal, false)).toBe(STEP.rhythm);
+    expect(prevStepIndex(STEP.reveal, false)).toBe(STEP.assistant);
+    expect(prevStepIndex(STEP.assistant, false)).toBe(STEP.rhythm);
     expect(prevStepIndex(STEP.capture, true)).toBe(STEP.capture);
     expect(TOTAL_STEPS).toBe(5);
   });
 
-  it("resumes a six-step session on capture, or on the assistant from its AI step", () => {
+  it("resumes a six-step session on capture, or on the rhythm step from its AI step", () => {
     for (const v4Index of [0, 1, 2, 3, 4]) {
       expect(stepIndexFromV4(v4Index)).toBe(STEP.capture);
     }
-    expect(stepIndexFromV4(5)).toBe(STEP.assistant);
+    expect(stepIndexFromV4(5)).toBe(STEP.rhythm);
+  });
+
+  it("maps the five-step order onto the new one", () => {
+    expect([0, 1, 2, 3, 4].map(stepIndexFromV5)).toEqual([
+      STEP.capture,
+      STEP.priorities,
+      STEP.rhythm,
+      STEP.rhythm,
+      STEP.reveal,
+    ]);
   });
 });
