@@ -118,8 +118,8 @@ export function CalendarsStep({
     <StepFrame
       stepIndex={stepIndex}
       totalSteps={totalSteps}
-      title="Anything already in a calendar?"
-      subtitle="Your plan will work around what is already booked."
+      title="Connect external calendars"
+      subtitle="Your plan works around what is already booked in them."
       footer={
         <StepFooter
           onBack={onBack}
