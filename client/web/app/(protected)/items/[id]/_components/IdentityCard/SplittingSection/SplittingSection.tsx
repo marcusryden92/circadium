@@ -4,30 +4,30 @@ import {
   SplittingFields,
   DEFAULT_SPLITTING_SETTINGS,
 } from "@/components/tasks/SplittingFields";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   parseTaskSplitting,
   serializeTaskSplitting,
   splitCompletedMinutes,
   splitMaxIsUnlimited,
   type TaskSplittingSettings,
-} from "@/utils/taskSplitting";
+} from "@circadium/shared/domain/taskSplitting";
 import { useItem } from "../../ItemContext";
 import { RuleRow } from "../RuleRow";
 
 function splittingSummary(settings: TaskSplittingSettings): string {
   const parts = [
-    `${formatMinutesToHours(settings.minMinutes)}–${
+    `${formatDurationWithZero(settings.minMinutes)}–${
       splitMaxIsUnlimited(settings)
         ? "∞"
-        : formatMinutesToHours(settings.maxMinutes)
+        : formatDurationWithZero(settings.maxMinutes)
     }`,
   ];
   if (settings.maxMinutesPerDay !== null) {
-    parts.push(`≤ ${formatMinutesToHours(settings.maxMinutesPerDay)}/day`);
+    parts.push(`≤ ${formatDurationWithZero(settings.maxMinutesPerDay)}/day`);
   }
   if (settings.minSpacingMinutes != null) {
-    parts.push(`${formatMinutesToHours(settings.minSpacingMinutes)} gap`);
+    parts.push(`${formatDurationWithZero(settings.minSpacingMinutes)} gap`);
   }
   return parts.join(" · ");
 }

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isPathWithin } from "@/components/ui/shell/nav";
 import {
   tabsStrip,
   tab,
@@ -51,7 +52,7 @@ export function ItemTabs({
         const isActive =
           t.href === base
             ? pathname === base || pathname === `${base}/`
-            : pathname === t.href || pathname.startsWith(`${t.href}/`);
+            : isPathWithin(pathname, t.href);
         const className = `${tab} ${isActive ? tabActive : ""} ${
           t.disabled ? tabDisabled : ""
         }`;

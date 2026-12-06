@@ -5,7 +5,7 @@ import {
   deleteDraftTimeWindows,
   updateDraftCategories,
   updateDraftTimeWindows,
-} from "@/utils/draft/draftWindowOps";
+} from "@circadium/shared/draft/draftWindowOps";
 import {
   draftWindowsStateEqual,
   findWindowOverlaps,
@@ -13,7 +13,7 @@ import {
   type DraftCategoryRecord,
   type DraftTimeWindow,
   type DraftWindowsState,
-} from "@/utils/draft/draftWindows";
+} from "@circadium/shared/draft/draftWindows";
 
 const CATEGORY_WORK = "category-work";
 const CATEGORY_GYM = "category-gym";

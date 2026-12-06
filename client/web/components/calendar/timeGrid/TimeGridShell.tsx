@@ -16,6 +16,9 @@ export interface TimeGridColumn {
 interface TimeGridShellProps {
   scrollerRef: RefObject<HTMLDivElement | null>;
   columnsRef: RefObject<HTMLDivElement | null>;
+  // The sticky header, for a caller that has to subtract its height from the
+  // scroller's to know how much room the hours have.
+  headerRef?: RefObject<HTMLDivElement | null>;
   // The drag adapter's pointer handlers, attached to the columns element so
   // its rect is the grid origin for hit-testing.
   handlers: DOMAttributes<HTMLDivElement>;
@@ -33,6 +36,7 @@ interface TimeGridShellProps {
 export function TimeGridShell({
   scrollerRef,
   columnsRef,
+  headerRef,
   handlers,
   hourHeight,
   columns,
@@ -42,7 +46,7 @@ export function TimeGridShell({
   return (
     <div className={styles.root}>
       <div className={styles.scroller} ref={scrollerRef}>
-        <div className={styles.headerRow}>
+        <div className={styles.headerRow} ref={headerRef}>
           <div className={styles.headerCorner} />
           {columns.map((column) => (
             <div

@@ -13,6 +13,7 @@ import {
   User,
   type LucideIcon,
 } from "lucide-react";
+import clsx from "clsx";
 import { Button, PageHeader } from "@/components/ui";
 import type { UserRole } from "@/types/prisma";
 import { useSignOut } from "@/hooks/useSignOut";
@@ -80,7 +81,7 @@ const SECTION_META: Record<SectionId, { title: string; sub: string }> = {
   },
   ai: {
     title: "AI assistant",
-    sub: "your own API key · stored on this device",
+    sub: "on or off · model",
   },
   notifications: { title: "Notifications", sub: "alerts · email digests" },
   integrations: {
@@ -135,9 +136,11 @@ export function SettingsView({ user }: { user: SettingsUser }) {
               <button
                 key={id}
                 type="button"
-                className={`${subnavItem} ${active ? subnavItemActive : ""} ${
-                  !active && danger ? subnavItemDanger : ""
-                }`}
+                className={clsx(
+                  subnavItem,
+                  active && subnavItemActive,
+                  !active && danger && subnavItemDanger,
+                )}
                 onClick={() => setSection(id)}
               >
                 <span className={subnavIcon}>

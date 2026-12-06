@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import { MapPin, Plus } from "lucide-react";
 import { Button } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import { useCategories } from "@/hooks/useCalendarData";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { MAX_LOCATIONS } from "../../_constants";
 import {
   rail,
@@ -35,7 +35,7 @@ export function LocationsRail({
   onEditLocation,
   onAddLocation,
 }: LocationsRailProps) {
-  const { categories } = useCalendarProvider();
+  const categories = useCategories();
 
   const categoryDefaultsByLocation = useMemo(() => {
     const map = new Map<string, { name: string; color: string | null }[]>();

@@ -1,5 +1,6 @@
 import type { Planner, PlannerDependency } from "../../contracts";
 import { plannerIsCompleted } from "../plannerCompletion";
+import { isActive } from "../plannerLifecycle";
 import { getTaskTreeIds } from "../goalPageHandlers";
 
 // Authoring-time readiness gate helpers. A goal cannot be marked ready while
@@ -8,7 +9,9 @@ import { getTaskTreeIds } from "../goalPageHandlers";
 // edges resolve through their CONTAINING ROOT (a task-typed subtask under an
 // unready goal still blocks — the engine would otherwise break the promise
 // with DEPENDENCY_BROKEN), and edges into a goal's SUBTREE gate the goal.
-// Completed endpoints and completed roots never block (transparent).
+// Completed endpoints and completed roots never block (transparent). Nor does
+// an endpoint or root that is not active: order routes through such items
+// silently (bridgeInactive.ts), so pausing never needs a refusal.
 
 export interface DependencyGateEntry {
   edgeId: string;
@@ -46,10 +49,10 @@ export function dependencyReadyBlockers(
   for (const dependency of dependencies) {
     if (!subtree.has(dependency.successorId)) continue;
     const endpoint = plannerById.get(dependency.predecessorId);
-    if (!endpoint) continue;
+    if (!endpoint || !isActive(endpoint)) continue;
     if (plannerIsCompleted(endpoint)) continue;
     const root = rootRowOf(plannerById, endpoint);
-    if (!root) continue;
+    if (!root || !isActive(root)) continue;
     if (root.plannerType !== "goal") continue;
     if (root.isReady === true) continue;
     if (plannerIsCompleted(root)) continue;
@@ -74,9 +77,9 @@ export function readyDependents(
     const predecessor = plannerById.get(dependency.predecessorId);
     if (!predecessor || plannerIsCompleted(predecessor)) continue;
     const endpoint = plannerById.get(dependency.successorId);
-    if (!endpoint) continue;
+    if (!endpoint || !isActive(endpoint)) continue;
     const root = rootRowOf(plannerById, endpoint);
-    if (!root) continue;
+    if (!root || !isActive(root)) continue;
     if (root.plannerType !== "goal") continue;
     if (root.isReady !== true) continue;
     if (plannerIsCompleted(root)) continue;

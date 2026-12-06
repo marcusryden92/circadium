@@ -4,6 +4,8 @@ import { PlannerType } from "../contracts";
 import { getTaskTreeIds } from "../domain/goalPageHandlers";
 import { SORT_ORDER_STEP } from "../domain/goal-handlers/sortOrderKeys";
 import { dependencyReadyBlockers } from "../domain/precedence/readinessBlockers";
+import { isActive } from "../domain/plannerLifecycle";
+import { newPlannerRow } from "../domain/plannerFactory";
 import { plannerTreeToJson, type DraftNode } from "./plannerTreeToJson";
 import type { DraftForest } from "./plannerForestToJson";
 import { draftTreesEqual } from "./diffDraftTree";
@@ -221,7 +223,10 @@ function resolveNewRootColor(
 }
 
 // Reverse of plannerForestToJson: takes the accepted working forest and
-// produces the full Planner[] the app should now hold. Applied sequentially —
+// produces the Planner[] of the items the assistant was shown, as the app
+// should now hold them. A deleted or re-minted row is simply absent here;
+// the save (mergeDraftSaveIntoStore) sends a deleted one to Trash and carries
+// the hidden rows through. Applied sequentially —
 // deleted roots first (a pure subtree filter), then retained goals (only
 // those that actually changed, so untouched goals see zero updatedAt churn),
 // then new roots. Sibling order is stamped as fractional sortOrder keys from
@@ -319,11 +324,16 @@ export function clampReadinessAgainstDependencies(
       if (root.parentId != null) continue;
       if (root.plannerType !== PlannerType.goal) continue;
       if (root.isReady !== true) continue;
+      // A hidden item is outside the assistant's reach, and its readiness
+      // must come back unchanged when it is restored.
+      if (!isActive(root)) continue;
       const blockers = dependencyReadyBlockers(root.id, dependencies, current);
       if (blockers.length === 0) continue;
       const treeIds = new Set(getTaskTreeIds(current, root.id));
       current = current.map((p) =>
-        treeIds.has(p.id) ? { ...p, isReady: false, updatedAt: now } : p,
+        treeIds.has(p.id) && isActive(p)
+          ? { ...p, isReady: false, updatedAt: now }
+          : p,
       );
       clampedSomething = true;
       // Restart the scan — the for..of is iterating a stale snapshot now.
@@ -455,35 +465,28 @@ function applyTreeToExistingRoot({
           updatedAt: now,
         }
       : {
-          id: nodeId,
-          title: node.title,
-          parentId,
-          plannerType: nodeType,
-          isReady: appliedReady,
-          isTriaged: true,
-          duration: Math.max(1, Math.floor(node.duration)),
+          ...newPlannerRow({
+            id: nodeId,
+            title: node.title,
+            parentId,
+            plannerType: nodeType,
+            isReady: appliedReady,
+            isTriaged: true,
+            duration: Math.max(1, Math.floor(node.duration)),
+            sortOrder,
+            priority: node.priority,
+            userId,
+            color: nextColor,
+            useParentLocation: false,
+            nowIso: now,
+          }),
           deadline: node.deadline,
           starts: startsColumn(node, nodeType),
-          recurrence: null,
-          recurrenceExceptions: null,
           splitting: splittingColumn(node),
-          completedSegments: null,
-          maxMinutesPerDay: null,
           earliestStartDate: earliestStartColumn(node, nodeType),
           allowedTimes: allowedTimesColumn(node, nodeType),
-          linkedItemId: null,
           notes: node.notes ?? null,
-          sortOrder,
-          completedStartTime: null,
-          completedEndTime: null,
-          priority: node.priority,
-          userId,
-          color: nextColor,
           locationId: location.locationId,
-          useParentLocation: false,
-          categoryId: null,
-          createdAt: now,
-          updatedAt: now,
         };
     newRows.push(row);
   }
@@ -628,73 +631,62 @@ function buildNewRootRows(
       build(grandchild, childId, (i + 1) * SORT_ORDER_STEP);
     });
 
+    // categoryId lives on the root only (the factory leaves it null);
+    // descendants inherit via the parent-chain walk (buildPlannerCategoryMap
+    // / getEffectiveCategoryId).
     rows.push({
-      id: childId,
-      title: child.title,
-      parentId,
-      plannerType: childType,
-      isReady: rootIsReady,
-      isTriaged: true,
-      duration: Math.max(1, Math.floor(child.duration)),
+      ...newPlannerRow({
+        id: childId,
+        title: child.title,
+        parentId,
+        plannerType: childType,
+        isReady: rootIsReady,
+        isTriaged: true,
+        duration: Math.max(1, Math.floor(child.duration)),
+        sortOrder,
+        priority: child.priority,
+        userId,
+        color: rootColor,
+        useParentLocation: false,
+        nowIso: now,
+      }),
       deadline: child.deadline,
       starts: startsColumn(child, childType),
-      recurrence: null,
-      recurrenceExceptions: null,
       splitting: splittingColumn(child),
-      completedSegments: null,
-      maxMinutesPerDay: null,
       earliestStartDate: earliestStartColumn(child, childType),
       allowedTimes: allowedTimesColumn(child, childType),
-      linkedItemId: null,
       notes: child.notes ?? null,
-      sortOrder,
-      completedStartTime: null,
-      completedEndTime: null,
-      priority: child.priority,
-      userId,
-      color: rootColor,
-      locationId: null,
-      useParentLocation: false,
-      // categoryId lives on the root only; descendants inherit via the
-      // parent-chain walk (buildPlannerCategoryMap / getEffectiveCategoryId).
-      categoryId: null,
-      createdAt: now,
-      updatedAt: now,
     });
   }
 
   const newRootRecurrence = recurrenceColumn(node);
   const rootRow: Planner = {
-    id: rootId,
-    title: node.title,
-    parentId: null,
-    plannerType: rootType,
-    isReady: rootIsReady,
-    isTriaged: true,
-    duration: Math.max(1, Math.floor(node.duration)),
+    ...newPlannerRow({
+      id: rootId,
+      title: node.title,
+      parentId: null,
+      plannerType: rootType,
+      isReady: rootIsReady,
+      isTriaged: true,
+      duration: Math.max(1, Math.floor(node.duration)),
+      sortOrder: 0,
+      priority: node.priority,
+      userId,
+      color: rootColor,
+      useParentLocation: false,
+      nowIso: now,
+    }),
     deadline:
       newRootRecurrence && rootType !== PlannerType.plan ? null : node.deadline,
     starts: startsColumn(node, rootType),
     recurrence: newRootRecurrence,
-    recurrenceExceptions: null,
     splitting: splittingColumn(node),
-    completedSegments: null,
     maxMinutesPerDay: goalDayCapColumn(node, rootType),
     earliestStartDate: earliestStartColumn(node, rootType),
     allowedTimes: allowedTimesColumn(node, rootType),
-    linkedItemId: null,
     notes: node.notes ?? null,
-    sortOrder: 0,
-    completedStartTime: null,
-    completedEndTime: null,
-    priority: node.priority,
-    userId,
-    color: rootColor,
     locationId: resolveLocation(node, undefined, validLocationIds).locationId,
-    useParentLocation: false,
     categoryId: rootCategoryId,
-    createdAt: now,
-    updatedAt: now,
   };
   rows.push(rootRow);
 

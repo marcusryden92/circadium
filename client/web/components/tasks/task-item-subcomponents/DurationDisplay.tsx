@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { totalSubtaskDuration } from "@/utils/taskArrayUtils";
+import clsx from "clsx";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
+import { usePlannerView } from "@/hooks/usePlannerView";
+import { getLeafDurationTotals } from "@circadium/shared/domain/plannerStatus";
 
 import { DurationDisplayProps } from "@/lib/taskItem";
 import {
@@ -16,20 +17,20 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
   itemIsFocused,
   subtasksLength,
 }) => {
-  const { planner } = useCalendarProvider();
+  const planner = usePlannerView();
   const [totalTaskDuration, setTotalTaskDuration] = useState(
-    totalSubtaskDuration(task.id, planner),
+    getLeafDurationTotals(task.id, planner).total,
   );
 
   useEffect(() => {
-    setTotalTaskDuration(totalSubtaskDuration(task.id, planner));
+    setTotalTaskDuration(getLeafDurationTotals(task.id, planner).total);
   }, [planner, task.id]);
 
   return (
     <span
-      className={`${durationText} ${itemIsFocused ? durationTextFocused : ""}`}
+      className={clsx(durationText, itemIsFocused && durationTextFocused)}
     >
-      {formatMinutesToHours(
+      {formatDurationWithZero(
         subtasksLength === 0 ? task.duration || 0 : totalTaskDuration,
       )}
     </span>

@@ -2,7 +2,13 @@ import { Planner, SimpleEvent, Category, PlannerType } from "../contracts";
 import { v4 as uuidv4 } from "uuid";
 import { calendarColors } from "./calendarColors";
 import { plannerIsCompleted } from "./plannerCompletion";
+import { detourSplicesTarget } from "./precedence/detourSplice";
 import { historyMessages } from "./historyMessages";
+import { lifecycleOfChild, trashItem } from "./plannerLifecycle";
+import {
+  MIN_ITEM_DURATION_MINUTES,
+  newPlannerRow,
+} from "./plannerFactory";
 
 import {
   appendKey,
@@ -11,7 +17,6 @@ import {
 
 interface AddSubtaskInterface {
   userId?: string;
-  planner: Planner[];
   updatePlannerArray: (
     planner: Planner[] | ((prev: Planner[]) => Planner[]),
     label: string,
@@ -22,9 +27,11 @@ interface AddSubtaskInterface {
   resetTaskState: () => void;
 }
 
+// The new row is built against the store's own array, not a caller's read of
+// it, so rows hidden from that read survive the write and the step sorts
+// after every sibling, hidden ones included.
 export function addSubtask({
   userId,
-  planner,
   updatePlannerArray,
   task,
   taskDuration,
@@ -35,55 +42,47 @@ export function addSubtask({
   const now = new Date();
 
   if (userId && taskDuration && taskTitle) {
-    // Readiness cascades from the root: a subtree is ready or unready as one.
-    const rootId = getRootParentId(planner, task.id);
-    const rootItem = rootId ? planner.find((p) => p.id === rootId) : undefined;
+    updatePlannerArray((planner) => {
+      // Readiness cascades from the root: a subtree is ready or unready as one.
+      const rootId = getRootParentId(planner, task.id);
+      const rootItem = rootId
+        ? planner.find((p) => p.id === rootId)
+        : undefined;
 
-    const newTask: Planner = {
-      title: taskTitle,
-      id: newId,
-      parentId: task.id || null,
-      plannerType: PlannerType.goal,
-      isReady: rootItem?.isReady ?? false,
-      isTriaged: true,
-      duration: taskDuration < 15 ? 15 : taskDuration,
-      deadline: null,
-      starts: null,
-      recurrence: null,
-      recurrenceExceptions: null,
-      splitting: null,
-      completedSegments: null,
-      maxMinutesPerDay: null,
-      earliestStartDate: null,
-      allowedTimes: null,
-      linkedItemId: null,
-      notes: null,
-      sortOrder: appendKey(getSubtasksById(planner, task.id)),
-      completedStartTime: null,
-      completedEndTime: null,
-      priority: Number(task.priority),
-      color: (task?.color) || calendarColors[0],
-      userId,
-      locationId: null,
-      useParentLocation: true,
-      categoryId: null,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
+      const parent = planner.find((p) => p.id === task.id) ?? task;
+      const newTask: Planner = {
+        ...newPlannerRow({
+          id: newId,
+          title: taskTitle,
+          parentId: task.id || null,
+          plannerType: PlannerType.goal,
+          isReady: rootItem?.isReady ?? false,
+          isTriaged: true,
+          duration:
+            taskDuration < MIN_ITEM_DURATION_MINUTES
+              ? MIN_ITEM_DURATION_MINUTES
+              : taskDuration,
+          sortOrder: appendKey(getSubtasksById(planner, task.id)),
+          priority: Number(task.priority),
+          userId,
+          color: (task?.color) || calendarColors[0],
+          useParentLocation: true,
+          nowIso: now.toISOString(),
+        }),
+        ...lifecycleOfChild(parent),
+      };
 
-    // A task that gains a child stops scheduling as its own block — retype
-    // the parent to goal so the subtree behaves like one.
-    const nextPlanner =
-      task.plannerType === PlannerType.task
-        ? planner.map((p) =>
-            p.id === task.id ? { ...p, plannerType: PlannerType.goal } : p,
-          )
-        : planner;
+      // A task that gains a child stops scheduling as its own block — retype
+      // the parent to goal so the subtree behaves like one.
+      const nextPlanner =
+        task.plannerType === PlannerType.task
+          ? planner.map((p) =>
+              p.id === task.id ? { ...p, plannerType: PlannerType.goal } : p,
+            )
+          : planner;
 
-    updatePlannerArray(
-      [...nextPlanner, newTask],
-      historyMessages.item.addSubtask(taskTitle),
-    );
+      return [...nextPlanner, newTask];
+    }, historyMessages.item.addSubtask(taskTitle));
     resetTaskState();
     return newId;
   }
@@ -145,7 +144,9 @@ export function duplicateSubtree({
 interface DeleteGoalInterface {
   updateAll: (
     arg: Planner[] | ((prev: Planner[]) => Planner[]),
-    manuallyUpdatedCalendar?: SimpleEvent[],
+    manuallyUpdatedCalendar?:
+      | SimpleEvent[]
+      | ((prev: SimpleEvent[]) => SimpleEvent[]),
     template?: undefined,
     categories?: undefined,
     queues?: undefined,
@@ -153,41 +154,31 @@ interface DeleteGoalInterface {
     options?: { label?: string },
   ) => void;
   taskId: string;
-  manuallyUpdatedCalendar?: SimpleEvent[];
+  manuallyUpdatedCalendar?:
+    | SimpleEvent[]
+    | ((prev: SimpleEvent[]) => SimpleEvent[]);
   title?: string | null;
 }
 
+// Delete sends a root or a single step, with everything under it, to Trash.
+// A root left without a live child is no longer ready (trashItem keeps that
+// rule), and the step's goal re-derives its completion in the central update.
 export function deleteGoal({
   updateAll,
   taskId,
   manuallyUpdatedCalendar,
   title,
 }: DeleteGoalInterface) {
-  updateAll((planner: Planner[]) => {
-    // Get goal-tree (all IDs under the goal to be deleted)
-    const treeIds: string[] = getTaskTreeIds(planner, taskId);
-
-    // Find the root parent
-    const rootParent = getRootParentId(planner, taskId);
-
-    // Filter out the tasks to be deleted
-    let newTaskArray = planner.filter((t) => !treeIds.includes(t.id));
-
-    // Check if root becomes empty
-    if (rootParent && rootParent !== taskId) {
-      const rootSubtasks = getSubtasksById(newTaskArray, rootParent);
-      if (rootSubtasks.length === 0) {
-        // Update the root parent's isReady property
-        newTaskArray = newTaskArray.map((t) =>
-          t.id === rootParent ? { ...t, isReady: false } : t,
-        );
-      }
-    }
-
-    return newTaskArray;
-  }, manuallyUpdatedCalendar, undefined, undefined, undefined, undefined, {
-    label: historyMessages.item.delete(title),
-  });
+  const trashedAt = new Date().toISOString();
+  updateAll(
+    (planner: Planner[]) => trashItem(planner, taskId, trashedAt),
+    manuallyUpdatedCalendar,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { label: historyMessages.item.delete(title) },
+  );
 }
 
 // CHECK IF GOAL IS READY
@@ -321,9 +312,15 @@ export function getScheduledLeafSequence(
 // The engine follows a detour link only to a target that can actually
 // schedule: unready targets are gated out (readiness is the universal
 // scheduling gate) and completed targets never reschedule. Both cases are
-// transparent — the host chain flows through the placeholder.
+// transparent — the host chain flows through the placeholder. A target that
+// is not active (paused, parked, archived, trashed) is transparent the same
+// way; the placeholder keeps its link for when the target comes back.
 export function shouldFollowDetourLink(target: Planner): boolean {
-  return target.isReady === true && !plannerIsCompleted(target);
+  return (
+    detourSplicesTarget(target) &&
+    target.isReady === true &&
+    !plannerIsCompleted(target)
+  );
 }
 
 // Root planner ids referenced by any placeholder's linkedItemId. Used for
@@ -344,20 +341,36 @@ export function getRootParentId(
   planner: Planner[],
   id: string,
 ): string | undefined {
-  // Find the task by its id
-  const task = planner.find((task) => task.id === id);
-
-  if (!task) {
-    return undefined;
+  const visited = new Set<string>();
+  let currentId = id;
+  for (;;) {
+    // A parent cycle has no root; undefined is the same answer callers already
+    // get for an unknown id, so each falls back as it does for a missing row.
+    if (visited.has(currentId)) return undefined;
+    visited.add(currentId);
+    const task = planner.find((row) => row.id === currentId);
+    if (!task) return undefined;
+    if (!task.parentId) return task.id;
+    currentId = task.parentId;
   }
+}
 
-  // If task is not found or it has no parentId, return the task itself (root task)
-  if (!task.parentId) {
-    return task.id;
-  }
+export function getRootItem(
+  planner: Planner[],
+  id: string,
+): Planner | undefined {
+  const rootId = getRootParentId(planner, id);
+  return rootId ? planner.find((p) => p.id === rootId) : undefined;
+}
 
-  // Recursively find the root parent by looking at the parentId
-  return getRootParentId(planner, task.parentId);
+// Subtask completion is gated on the root item being ready, so work cannot be
+// checked off before the goal has been finalized.
+export function isSubtaskCompletionLocked(
+  planner: Planner[],
+  id: string,
+): boolean {
+  const root = getRootItem(planner, id);
+  return root ? !root.isReady : false;
 }
 
 // Memoized tree index, keyed on planner-array identity. Safe because planner
@@ -422,6 +435,16 @@ function bottomLayerOf(index: PlannerTreeIndex, id: string): Planner[] {
 export function getTreeBottomLayer(planner: Planner[], id: string): Planner[] {
   // Slice so callers can't mutate the cached array.
   return bottomLayerOf(getTreeIndex(planner), id).slice();
+}
+
+// The bottom layer strictly under an item: a childless item has none. Use
+// this where the leaves are the things that get scheduled or logged under a
+// parent (the engine skips a childless recurring goal), and getTreeBottomLayer
+// where a childless item should stand for itself.
+export function getDescendantLeaves(planner: Planner[], id: string): Planner[] {
+  return bottomLayerOf(getTreeIndex(planner), id).filter(
+    (leaf) => leaf.id !== id,
+  );
 }
 
 // GET ALL IDs IN THE TREE
@@ -490,6 +513,23 @@ export function getEffectiveCategoryId(
   }
 
   return queueCategoryByRootId?.get(rootId) ?? null;
+}
+
+// The category object behind getEffectiveCategoryId, for callers that render
+// the name or color. Null when nothing in the chain (or the queue default)
+// resolves to a known category.
+export function getEffectiveCategory(
+  planner: Planner[],
+  id: string,
+  categoryById: ReadonlyMap<string, Category>,
+  queueCategoryByRootId?: Map<string, string>,
+): Category | null {
+  const categoryId = getEffectiveCategoryId(
+    planner,
+    id,
+    queueCategoryByRootId,
+  );
+  return categoryId ? (categoryById.get(categoryId) ?? null) : null;
 }
 
 export interface InheritedLocationInfo {

@@ -6,17 +6,19 @@ import type {
   TravelEvent,
 } from "@/types/prisma";
 import { EventType } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
-import { endOfDay, startOfDay } from "@/utils/dateUtils";
-import { plannerCompletedEnd } from "@/utils/plannerCompletion";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
+import { isItemOverdue } from "@circadium/shared/domain/plannerStatus";
+import { travelEventsToCalendarEvents } from "@circadium/shared/calendar-core/model/travelEventsToCalendarEvents";
 import {
   isRecurrenceOccurrenceId,
   plannerIdFromEventId,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import {
-  getEffectiveCategoryId,
+  getEffectiveCategory,
   type InheritedLocationInfo,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import type { AgendaItem } from "./types";
 
 function withinToday(date: Date, dayStart: Date, dayEnd: Date): boolean {
@@ -46,12 +48,12 @@ export function buildTodayAgenda(args: {
     queueCategoryByRootId,
   } = args;
 
-  const dayStart = startOfDay(now);
-  const dayEnd = endOfDay(now);
+  const dayStart = dateTimeService.startOfDay(now);
+  const dayEnd = dateTimeService.endOfDay(now);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const locationById = new Map(locations.map((l) => [l.id, l]));
   // The engine emits planner-type SimpleEvents with `event.id === planner.id`
-  // (see utils/calendar-generation/helpers/Scheduler/buildTaskEvent.ts), so a
+  // (see buildTaskEvent.ts in the shared engine), so a
   // direct id lookup matches both regular scheduled tasks and completed-item
   // events.
   const plannerById = new Map(planners.map((p) => [p.id, p]));
@@ -67,19 +69,17 @@ export function buildTodayAgenda(args: {
     const end = new Date(event.end);
     const durationMinutes = Math.max(
       0,
-      Math.round((end.getTime() - start.getTime()) / 60000),
+      dateTimeService.getDuration(start, end),
     );
 
     // Walk the planner parent chain so subtasks/sub-goals inherit their
     // ancestor's category (matches the EventPopover modal pattern).
-    const effectiveCategoryId = getEffectiveCategoryId(
+    const category = getEffectiveCategory(
       planners,
       planner.id,
+      categoryById,
       queueCategoryByRootId,
     );
-    const category = effectiveCategoryId
-      ? categoryById.get(effectiveCategoryId)
-      : undefined;
     // A recurring item is never wholesale-completed on its row
     // (plannerCompletedEnd is null for it); a completed occurrence carries its
     // completion on the frozen event tile, so resolve occurrence tiles from
@@ -91,8 +91,7 @@ export function buildTodayAgenda(args: {
     const deadline = planner.deadline ? new Date(planner.deadline) : null;
     const pastDeadline =
       !!deadline && !completed && start.getTime() > deadline.getTime();
-    const overdue =
-      !!deadline && !completed && deadline.getTime() < dayStart.getTime();
+    const overdue = !completed && isItemOverdue(planner, now);
 
     const isNow = start <= now && now < end;
     const warn = !isNow && !completed && end.getTime() <= now.getTime();
@@ -116,30 +115,23 @@ export function buildTodayAgenda(args: {
       overdue,
       pastDeadline,
       kind: planner.plannerType,
-      categoryId: effectiveCategoryId,
+      categoryId: category?.id ?? null,
       categoryName: category?.name,
       categoryColor: category?.color,
       where,
     });
   }
 
-  for (const travel of travelEvents) {
-    const start = new Date(travel.start);
+  for (const travel of travelEventsToCalendarEvents(travelEvents, locations)) {
+    const { start, end } = travel;
     if (!withinToday(start, dayStart, dayEnd)) continue;
-    const end = new Date(travel.end);
-    const fromName = travel.fromLocationId
-      ? (locationById.get(travel.fromLocationId)?.name ?? "Unknown")
-      : "Anywhere";
-    const toName = travel.toLocationId
-      ? (locationById.get(travel.toLocationId)?.name ?? "Unknown")
-      : "Anywhere";
 
     items.push({
       id: travel.id,
       start,
       end,
       durationMinutes: travel.travelMinutes,
-      title: `${fromName} → ${toName}`,
+      title: travel.title,
       travel: true,
       now: start <= now && now < end,
       next: false,
@@ -153,10 +145,8 @@ export function buildTodayAgenda(args: {
   const todayWeekday = now.getDay();
   for (const template of templates) {
     if (template.startDay !== todayWeekday) continue;
-    const [hours, minutes] = template.startTime.split(":").map(Number);
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) continue;
-    const start = new Date(now);
-    start.setHours(hours, minutes, 0, 0);
+    const start = dateTimeService.setTimeOnDate(now, template.startTime);
+    if (Number.isNaN(start.getTime())) continue;
     const end = new Date(start.getTime() + template.duration * 60000);
 
     items.push({

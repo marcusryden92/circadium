@@ -1,1 +1,1 @@
-export { CategoryEditor, SWATCH_PALETTE } from "./CategoryEditor";
+export { CategoryEditor } from "./CategoryEditor";

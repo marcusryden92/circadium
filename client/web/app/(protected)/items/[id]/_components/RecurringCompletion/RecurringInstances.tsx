@@ -1,21 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
-import { Check, ChevronRight } from "lucide-react";
-import type { RootState } from "@/redux/store";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import type { Planner } from "@/types/prisma";
 import { DateTimePicker } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import {
-  buildRecurringInstances,
   manualCompletionWindow,
-  INSTANCE_HORIZON_DAYS,
-  INSTANCE_MAX_ROWS,
   type RecurringInstance,
-} from "@/utils/recurringInstances";
-import { useOccurrenceCompletion } from "./useOccurrenceCompletion";
+} from "@circadium/shared/domain/recurringInstances";
+import { CompletionCheckbox } from "../CompletionCheckbox";
+import { useOccurrenceCompletion } from "@/hooks/useOccurrenceCompletion";
+import { useRecurringInstances } from "./useRecurringInstances";
+import { STATUS_LABEL, periodPillText } from "./recurringCompletion";
 import { formatPeriodLabel } from "./periodLabel";
 import { RecurringCompletionModal } from "./RecurringCompletionModal";
 import {
@@ -24,41 +23,22 @@ import {
   instanceRowButton,
   periodLabel,
   statusPill,
-  checkbox,
   rowChevron,
   empty,
 } from "./RecurringCompletion.css";
-
-const STATUS_LABEL: Record<RecurringInstance["status"], string> = {
-  completed: "Done",
-  missed: "Missed",
-  pending: "Open",
-  upcoming: "Upcoming",
-};
 
 // Item-detail instances surface for a flexibly recurring task or goal. Tasks
 // toggle each period inline and edit the completed time; goals show per-period
 // progress and open the completion modal (per-leaf editing) — matching the
 // "structure vs completion" split.
 export function RecurringInstances({ item }: { item: Planner }) {
-  const { planner, updateAll, weekStartDay } = useCalendarProvider();
-  const rows = useSelector((s: RootState) => s.occurrenceCompletions.rows);
+  const weekStartDay = useWeekStartDay();
+  const { updateAll } = useCalendarActions();
   const setCompleted = useOccurrenceCompletion(updateAll);
   const [modalPeriod, setModalPeriod] = useState<string | null>(null);
   const isGoal = item.plannerType === "goal";
 
-  const instances = useMemo(
-    () =>
-      buildRecurringInstances({
-        item,
-        planners: planner,
-        completions: rows,
-        now: new Date(),
-        horizonDays: INSTANCE_HORIZON_DAYS,
-        limit: INSTANCE_MAX_ROWS,
-      }),
-    [item, planner, rows],
-  );
+  const { instances } = useRecurringInstances(item);
 
   const toggleTask = (inst: RecurringInstance) => {
     setCompleted(
@@ -78,13 +58,11 @@ export function RecurringInstances({ item }: { item: Planner }) {
       setCompleted(item.id, inst.key, null);
       return;
     }
-    const start = new Date(
-      new Date(endIso).getTime() - Math.max(1, item.duration) * 60_000,
+    setCompleted(
+      item.id,
+      inst.key,
+      manualCompletionWindow(inst, item.duration, new Date(), new Date(endIso)),
     );
-    setCompleted(item.id, inst.key, {
-      start: start.toISOString(),
-      end: endIso,
-    });
   };
 
   if (instances.length === 0) {
@@ -104,9 +82,7 @@ export function RecurringInstances({ item }: { item: Planner }) {
             >
               <span className={periodLabel}>{formatPeriodLabel(inst)}</span>
               <span className={statusPill} data-status={inst.status}>
-                {inst.status === "completed"
-                  ? STATUS_LABEL.completed
-                  : `${inst.doneLeaves}/${inst.totalLeaves}`}
+                {periodPillText(inst)}
               </span>
               <ChevronRight className={rowChevron} size={16} strokeWidth={2} />
             </button>
@@ -128,21 +104,10 @@ export function RecurringInstances({ item }: { item: Planner }) {
                   {STATUS_LABEL[inst.status]}
                 </span>
               )}
-              <button
-                type="button"
-                className={checkbox}
-                data-completed={inst.status === "completed"}
-                onClick={() => toggleTask(inst)}
-                aria-label={
-                  inst.status === "completed"
-                    ? "Mark incomplete"
-                    : "Mark complete"
-                }
-              >
-                {inst.status === "completed" && (
-                  <Check size={14} strokeWidth={3} />
-                )}
-              </button>
+              <CompletionCheckbox
+                completed={inst.status === "completed"}
+                onToggle={() => toggleTask(inst)}
+              />
             </div>
           ),
         )}

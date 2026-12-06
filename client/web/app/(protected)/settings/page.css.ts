@@ -226,39 +226,6 @@ export const toggleBody = style([
   },
 ]);
 
-export const toggleSwitch = style({
-  position: "relative",
-  width: 36,
-  height: 20,
-  borderRadius: radii.pill,
-  border: `1px solid ${vars.rule}`,
-  background: vars.glass.bgSoft,
-  cursor: "pointer",
-  flexShrink: 0,
-  padding: 0,
-  transition: themeTransition,
-});
-
-export const toggleSwitchOn = style({
-  background: vars.ink,
-  borderColor: vars.ink,
-});
-
-export const toggleKnob = style({
-  position: "absolute",
-  top: 1,
-  left: 1,
-  width: 16,
-  height: 16,
-  borderRadius: radii.pill,
-  background: vars.paper,
-  transition: `transform ${0.18}s ease, background ${0.18}s ease`,
-});
-
-export const toggleKnobOn = style({
-  transform: "translateX(16px)",
-});
-
 export const transportRow = style({
   display: "grid",
   gridTemplateColumns: "repeat(4, 1fr)",
@@ -345,22 +312,6 @@ export const footerRow = style({
   justifyContent: "flex-end",
 });
 
-export const footerMessage = style([
-  text.label,
-  {
-    flex: 1,
-    color: vars.muted,
-  },
-]);
-
-export const footerMessageSuccess = style({
-  color: vars.status.success,
-});
-
-export const footerMessageError = style({
-  color: vars.status.error,
-});
-
 export const comingSoon = style({
   display: "flex",
   flexDirection: "column",
@@ -394,3 +345,12 @@ export const dangerNote = style({
   lineHeight: 1.45,
   transition: themeTransition,
 });
+
+/** The body of a confirm modal that asks for the password. */
+export const modalColumn = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["3.5"],
+});
+
+export const modalText = style({ margin: 0 });

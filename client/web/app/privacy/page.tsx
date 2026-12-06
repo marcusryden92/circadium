@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/ui";
+import { Copyright } from "@/components/landing/Copyright";
 import { themeLight } from "@/lib/theme";
 import {
   page,
@@ -158,7 +159,7 @@ export default function PrivacyPage() {
               <strong>Consent</strong> — for optional features you switch on,
               such as connecting your Google Calendar or using the AI assistant.
               You can withdraw consent at any time by disconnecting the
-              integration or removing the key.
+              integration or turning the assistant off.
             </li>
             <li>
               <strong>Legitimate interests</strong> — to keep the service
@@ -172,9 +173,10 @@ export default function PrivacyPage() {
           <p className={body}>
             Your data is stored in a hosted PostgreSQL database and is scoped to
             your account — every request is authenticated and access is limited
-            to your own records. Your Anthropic API key, if you use the optional
-            AI assistant, never reaches our servers: it is encrypted and stored
-            only on your device. Access to Google Calendar data is protected by
+            to your own records. If you use the optional AI
+            assistant, its requests go through our server, which holds the key
+            to Circadium&apos;s own Anthropic account; no key is stored on your
+            device. Access to Google Calendar data is protected by
             the same account-scoping and is never exposed to other users.
           </p>
         </section>
@@ -226,9 +228,10 @@ export default function PrivacyPage() {
             </li>
             <li>Apple, when you sign in with it.</li>
             <li>
-              The AI assistant, which is optional and runs on your own API key:
-              when you use it, the goals and tasks it works on are sent from your
-              browser directly to Anthropic to generate a response.
+              The AI assistant, which is optional and runs on Circadium&apos;s own
+              Anthropic account: when you use it, the goals and tasks it works
+              on are sent from your browser through our server to Anthropic to
+              generate a response.
             </li>
           </ul>
         </section>
@@ -327,7 +330,7 @@ export default function PrivacyPage() {
       </div>
 
       <footer className={footer}>
-        <span>© {new Date().getFullYear()} Circadium</span>
+        <Copyright />
         <Link href="/" className={navLink}>
           circadium
         </Link>

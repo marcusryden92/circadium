@@ -1,0 +1,14 @@
+Good. The server is built and parity-reviewed. Now I need to understand the web flip pattern from the prior Groups and then identify exactly what to flip for Group C. Let me read the reference files in parallel.
+---
+Let me read the remaining action files and route handlers to understand the full scope, then look at where they're called from.
+---
+Now let me look at the route handlers and call sites, plus how the existing lib/api/ files are structured:
+---
+Now let me find the call sites and look at an existing lib/api file for the pattern:
+---
+Good. Now let me read the call sites and the client:
+---
+Let me check how the previous group's API files handle errors, and look at the full context of the main call sites:
+---
+Let me read the IntegrationsSection more carefully to understand how results are used, then also check how CalendarProvider uses them:
+---

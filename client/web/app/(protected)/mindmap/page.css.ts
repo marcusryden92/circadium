@@ -92,19 +92,6 @@ export const headerControls = style({
   },
 });
 
-export const controlGroup = style({
-  display: "flex",
-  alignItems: "center",
-  gap: space["2"],
-});
-
-export const controlLabel = style([
-  fieldLabel,
-  {
-    transition: themeTransition,
-  },
-]);
-
 // Mobile-only header chrome: canvas routes hide the shell tab bar, so the
 // header carries a back button and a settings trigger instead.
 const headerIconButton = style({
@@ -132,81 +119,6 @@ export const settingsButton = style([
   headerIconButton,
   { marginLeft: "auto" },
 ]);
-
-const SLIDER_TRACK_HEIGHT = 6;
-const SLIDER_THUMB = 13;
-
-export const zoomTrack = style({
-  position: "relative",
-  width: 280,
-  height: SLIDER_THUMB,
-  "@media": {
-    [media.tablet]: { width: 200 },
-    [media.mobile]: { width: 150 },
-  },
-});
-
-export const zoomTrackBar = style({
-  position: "absolute",
-  left: 0,
-  right: 0,
-  top: "50%",
-  transform: "translateY(-50%)",
-  height: SLIDER_TRACK_HEIGHT,
-  borderRadius: radii.pill,
-  background: "transparent",
-  border: `1px solid ${vars.glass.stroke}`,
-  pointerEvents: "none",
-  transition: themeTransition,
-});
-
-export const zoomFill = style({
-  position: "absolute",
-  left: 0,
-  top: "50%",
-  transform: "translateY(-50%)",
-  height: SLIDER_TRACK_HEIGHT,
-  borderRadius: radii.pill,
-  background: vars.inkSoft,
-  pointerEvents: "none",
-  transition: themeTransition,
-});
-
-export const zoomSlider = style({
-  position: "absolute",
-  inset: 0,
-  width: "100%",
-  height: "100%",
-  margin: 0,
-  WebkitAppearance: "none",
-  appearance: "none",
-  background: "transparent",
-  outline: "none",
-  cursor: "pointer",
-  selectors: {
-    "&::-webkit-slider-thumb": {
-      WebkitAppearance: "none",
-      appearance: "none",
-      width: SLIDER_THUMB,
-      height: SLIDER_THUMB,
-      borderRadius: radii.pill,
-      background: vars.ink,
-      border: "none",
-      cursor: "pointer",
-    },
-    "&::-moz-range-thumb": {
-      width: SLIDER_THUMB,
-      height: SLIDER_THUMB,
-      border: "none",
-      borderRadius: radii.pill,
-      background: vars.ink,
-      cursor: "pointer",
-    },
-    "&::-moz-range-track": {
-      background: "transparent",
-    },
-  },
-});
 
 export const legendRow = style([
   caption,
@@ -309,30 +221,6 @@ export const sheetSection = style([
     padding: `${space["3"]}px ${space["2"]}px ${space["1"]}px`,
   },
 ]);
-
-export const sheetRow = style({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: space["4"],
-  minHeight: 44,
-  padding: `0 ${space["2"]}px`,
-});
-
-export const sheetRowLabel = style([
-  text.body,
-  {
-    color: vars.ink,
-    fontWeight: 500,
-  },
-]);
-
-export const sheetZoomTrack = style({
-  position: "relative",
-  flex: 1,
-  maxWidth: 320,
-  height: SLIDER_THUMB,
-});
 
 export const sheetHint = style([
   caption,

@@ -4,7 +4,7 @@ import {
   normalizeDraftHabitsState,
   pruneDraftHabits,
   type DraftHabitsState,
-} from "@/utils/draft/draftHabits";
+} from "@circadium/shared/draft/draftHabits";
 import {
   addDraftHabitBuckets,
   addDraftHabitItems,
@@ -12,10 +12,10 @@ import {
   deleteDraftHabitBuckets,
   updateDraftHabitBuckets,
   updateDraftHabits,
-} from "@/utils/draft/draftHabitOps";
-import { buildHabitChangeSet } from "@/utils/draft/applyDraftHabits";
-import type { DraftForest } from "@/utils/draft/plannerForestToJson";
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
+} from "@circadium/shared/draft/draftHabitOps";
+import { buildHabitChangeSet } from "@circadium/shared/draft/applyDraftHabits";
+import type { DraftForest } from "@circadium/shared/draft/plannerForestToJson";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 import type { Habit, HabitBucket, HabitItem, Planner } from "@/types/prisma";
 
 // The habits draft domain: buckets are the habits surface's own grouping

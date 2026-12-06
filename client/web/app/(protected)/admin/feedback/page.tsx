@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { format } from "date-fns";
 import { Download, Eraser, Eye, Trash2 } from "lucide-react";
 import { Button, ConfirmModal, Loader, PageHeader } from "@/components/ui";
 import { useSession } from "@/lib/session/SessionProvider";
+import { isAdminSession } from "@/lib/session/isAdminSession";
 import { startInspection } from "@/utils/inspection";
+import { downloadJson } from "@/utils/download";
+import { pluralize } from "@/utils/pluralize";
 import {
   clearFeedbackSnapshot,
   deleteFeedbackReport,
@@ -40,13 +44,7 @@ import {
 const formatDateTime = (iso: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return format(date, "MMM d, yyyy, HH:mm");
 };
 
 export default function AdminFeedbackPage() {
@@ -63,7 +61,7 @@ export default function AdminFeedbackPage() {
   >(null);
 
   // The API enforces the same rule; this only explains a refusal.
-  const isAdmin = role === "ADMIN" && session?.twoFactorVerified === true;
+  const isAdmin = isAdminSession(session);
 
   const reload = useCallback(async () => {
     setReports(await listFeedbackReports());
@@ -103,15 +101,7 @@ export default function AdminFeedbackPage() {
     if (!selected) return;
     const data = snapshots[selected.id];
     if (!data) return;
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `circadium-report-${selected.id}.json`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadJson(data, `circadium-report-${selected.id}.json`);
   };
 
   const handleConfirm = async () => {
@@ -149,7 +139,7 @@ export default function AdminFeedbackPage() {
         title="Feedback reports"
         summary={
           reports
-            ? `${reports.length} report${reports.length === 1 ? "" : "s"}`
+            ? `${reports.length} ${pluralize(reports.length, "report")}`
             : undefined
         }
       />

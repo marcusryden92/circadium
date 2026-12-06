@@ -1,7 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
 import { space } from "@/lib/theme/scales";
+import { capitalize } from "@/utils/renderEngineMessage";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
 import {
   inspector,
   section,
@@ -22,147 +25,14 @@ import {
   subGroup,
   subGroupTitle,
 } from "./SnapshotInspector.css";
-
-// Lenient readers over the circadium.data-export.v1 blob: every field is
-// optional so a snapshot from an older export version still renders what it
-// has instead of crashing the inspector.
-
-interface SnapshotPlanner {
-  id: string;
-  title?: string;
-  parentId?: string | null;
-  plannerType?: string;
-  duration?: number;
-  deadline?: string | null;
-  starts?: string | null;
-  recurrence?: string | null;
-  splitting?: string | null;
-  isReady?: boolean | null;
-  isTriaged?: boolean;
-  sortOrder?: number;
-  priority?: number;
-  categoryId?: string | null;
-  locationId?: string | null;
-  linkedItemId?: string | null;
-  notes?: string | null;
-}
-
-interface SnapshotTemplate {
-  id: string;
-  title?: string;
-  startDay?: string;
-  startTime?: string;
-  duration?: number;
-  locationId?: string | null;
-}
-
-interface SnapshotWindow {
-  id: string;
-  day?: number;
-  startTime?: string;
-  endTime?: string;
-}
-
-interface SnapshotCategory {
-  id: string;
-  name?: string;
-  parentId?: string | null;
-  locationId?: string | null;
-  useTimeWindows?: boolean;
-  isStrict?: boolean;
-  confineToOwnWindows?: boolean;
-  timeSlots?: SnapshotWindow[];
-}
-
-interface SnapshotQueue {
-  id: string;
-  title?: string;
-  categoryId?: string | null;
-  members?: { plannerId?: string; sortOrder?: number }[];
-}
-
-interface SnapshotDependency {
-  predecessorId?: string;
-  successorId?: string;
-}
-
-interface SnapshotHabitBucket {
-  id: string;
-  name?: string;
-}
-
-interface SnapshotHabit {
-  id: string;
-  name?: string;
-  bucketId?: string | null;
-}
-
-interface SnapshotHabitItem {
-  habitId?: string;
-  plannerId?: string;
-}
-
-interface SnapshotLocation {
-  id: string;
-  name?: string;
-}
-
-interface Snapshot {
-  meta?: { exportedAt?: string; format?: string };
-  profile?: { name?: string | null; email?: string | null } | null;
-  planners?: SnapshotPlanner[];
-  weeklyTemplates?: SnapshotTemplate[];
-  categories?: SnapshotCategory[];
-  locations?: SnapshotLocation[];
-  queues?: SnapshotQueue[];
-  dependencies?: SnapshotDependency[];
-  habitBuckets?: SnapshotHabitBucket[];
-  habits?: SnapshotHabit[];
-  habitItems?: SnapshotHabitItem[];
-  calendarEvents?: unknown[];
-  externalCalendarSources?: unknown[];
-  occurrenceCompletions?: unknown[];
-  schedulingPreferences?: { weekStartDay?: number } | null;
-}
-
-const DAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
-const TEMPLATE_DAY_ORDER = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
-
-const formatMinutes = (minutes: number | undefined): string | null => {
-  if (typeof minutes !== "number" || minutes <= 0) return null;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest}m`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
-};
-
-const formatDate = (iso: string | null | undefined): string | null => {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-};
+import {
+  TEMPLATE_DAY_ORDER,
+  buildSnapshotIndex,
+  formatDate,
+  formatMinutes,
+  type Snapshot,
+  type SnapshotPlanner,
+} from "./snapshotIndex";
 
 function PlannerChips({
   node,
@@ -186,7 +56,7 @@ function PlannerChips({
       {node.splitting && <span className={chip}>split</span>}
       {node.linkedItemId && <span className={chip}>detour link</span>}
       {node.isReady === false && <span className={chip}>not ready</span>}
-      {typeof node.priority === "number" && node.priority !== 4 && (
+      {typeof node.priority === "number" && node.priority !== PRIORITY_DEFAULT && (
         <span className={chip}>priority {node.priority}</span>
       )}
       {categoryName && <span className={chip}>{categoryName}</span>}
@@ -198,95 +68,21 @@ function PlannerChips({
 export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
   const snapshot = data as Snapshot;
 
-  const planners = useMemo(() => snapshot.planners ?? [], [snapshot]);
-  const categories = useMemo(() => snapshot.categories ?? [], [snapshot]);
-  const locations = useMemo(() => snapshot.locations ?? [], [snapshot]);
-
-  const plannerById = useMemo(
-    () => new Map(planners.map((p) => [p.id, p])),
-    [planners],
-  );
-  const categoryNameById = useMemo(
-    () => new Map(categories.map((c) => [c.id, c.name ?? "Unnamed"])),
-    [categories],
-  );
-  const locationNameById = useMemo(
-    () => new Map(locations.map((l) => [l.id, l.name ?? "Unnamed"])),
-    [locations],
-  );
-
-  const childrenByParent = useMemo(() => {
-    const map = new Map<string, SnapshotPlanner[]>();
-    for (const planner of planners) {
-      if (!planner.parentId) continue;
-      const list = map.get(planner.parentId) ?? [];
-      list.push(planner);
-      map.set(planner.parentId, list);
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    }
-    return map;
-  }, [planners]);
-
-  const roots = useMemo(
-    () =>
-      planners
-        .filter((p) => !p.parentId && p.isTriaged !== false)
-        .sort((a, b) => (a.title ?? "").localeCompare(b.title ?? "")),
-    [planners],
-  );
-  const untriaged = useMemo(
-    () => planners.filter((p) => !p.parentId && p.isTriaged === false),
-    [planners],
-  );
-
-  const categoryChildren = useMemo(() => {
-    const map = new Map<string | null, SnapshotCategory[]>();
-    for (const category of categories) {
-      const key = category.parentId ?? null;
-      const list = map.get(key) ?? [];
-      list.push(category);
-      map.set(key, list);
-    }
-    return map;
-  }, [categories]);
-
-  const templatesByDay = useMemo(() => {
-    const map = new Map<string, SnapshotTemplate[]>();
-    for (const template of snapshot.weeklyTemplates ?? []) {
-      const key = template.startDay ?? "unknown";
-      const list = map.get(key) ?? [];
-      list.push(template);
-      map.set(key, list);
-    }
-    for (const list of map.values()) {
-      list.sort((a, b) => (a.startTime ?? "").localeCompare(b.startTime ?? ""));
-    }
-    return map;
-  }, [snapshot]);
-
-  const habitsByBucket = useMemo(() => {
-    const map = new Map<string | null, SnapshotHabit[]>();
-    for (const habit of snapshot.habits ?? []) {
-      const key = habit.bucketId ?? null;
-      const list = map.get(key) ?? [];
-      list.push(habit);
-      map.set(key, list);
-    }
-    return map;
-  }, [snapshot]);
-
-  const habitItemsByHabit = useMemo(() => {
-    const map = new Map<string, string[]>();
-    for (const item of snapshot.habitItems ?? []) {
-      if (!item.habitId || !item.plannerId) continue;
-      const list = map.get(item.habitId) ?? [];
-      list.push(item.plannerId);
-      map.set(item.habitId, list);
-    }
-    return map;
-  }, [snapshot]);
+  const {
+    planners,
+    categories,
+    locations,
+    plannerById,
+    categoryNameById,
+    locationNameById,
+    childrenByParent,
+    roots,
+    untriaged,
+    categoryChildren,
+    templatesByDay,
+    habitsByBucket,
+    habitItemsByHabit,
+  } = useMemo(() => buildSnapshotIndex(snapshot), [snapshot]);
 
   const plannerTitle = (id: string | undefined): string =>
     (id && plannerById.get(id)?.title) || "Unknown item";
@@ -347,7 +143,7 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
               >
                 <span className={rowKicker}>
                   {typeof window.day === "number"
-                    ? DAY_NAMES[window.day] ?? `Day ${window.day}`
+                    ? WEEKDAY_LONG_LABELS[window.day] ?? `Day ${window.day}`
                     : "?"}
                 </span>
                 {window.startTime}–{window.endTime}
@@ -453,7 +249,7 @@ export function SnapshotInspector({ data }: { data: Record<string, unknown> }) {
                 {(templatesByDay.get(day) ?? []).map((template) => (
                   <div key={template.id} className={plainRow}>
                     <span className={rowKicker}>
-                      {day.charAt(0).toUpperCase() + day.slice(1)}
+                      {capitalize(day)}
                     </span>
                     {template.startTime} ·{" "}
                     {formatMinutes(template.duration) ?? "?"} ·{" "}

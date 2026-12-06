@@ -5,7 +5,7 @@ import type {
   DraftWindowsState,
 } from "./draftWindows";
 import type { WeekDayIntegers } from "../contracts";
-import { orderedWeekDays } from "../domain/weekdays";
+import { compareWindowsInWeekOrder } from "../domain/weekdays";
 
 export interface DiffWindow extends DraftTimeWindow {
   status: DiffStatus;
@@ -120,9 +120,7 @@ export function groupWindowsByCategory(
   diffed: DiffWindowsState,
   weekStartDay: WeekDayIntegers = 1,
 ): WindowCategoryGroup[] {
-  const dayRank = new Map<number, number>(
-    orderedWeekDays(weekStartDay).map((d, i) => [d, i]),
-  );
+  const byWeekDay = compareWindowsInWeekOrder(weekStartDay);
 
   return diffed.categories
     .map((category) => {
@@ -130,7 +128,7 @@ export function groupWindowsByCategory(
         .filter((w) => w.categoryId === category.id)
         .sort(
           (a, b) =>
-            (dayRank.get(a.day) ?? 7) - (dayRank.get(b.day) ?? 7) ||
+            byWeekDay(a, b) ||
             a.startTime.localeCompare(b.startTime),
         );
       return { category, rows };

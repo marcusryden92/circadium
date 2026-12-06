@@ -1,5 +1,7 @@
 import {
+  END_OF_DAY,
   windowRangeOverlaps,
+  windowSpanMinutes,
   type WorkingWindow,
 } from "../../calendar-core/timeWindow";
 import type { WeekDayIntegers } from "../../contracts";
@@ -103,5 +105,26 @@ describe("windowRangeOverlaps", () => {
     expect(
       windowRangeOverlaps(existing, at(1, 10, 0), at(1, 11, 0), "dragged"),
     ).toBe(false);
+  });
+});
+
+describe("windowSpanMinutes", () => {
+  it("measures a within-day window", () => {
+    expect(windowSpanMinutes("09:00", "17:00")).toBe(480);
+  });
+
+  it("measures an overnight window", () => {
+    expect(windowSpanMinutes("23:00", "07:00")).toBe(480);
+    expect(windowSpanMinutes("22:00", "00:00")).toBe(120);
+  });
+
+  it("treats the end-of-day sentinel as midnight", () => {
+    expect(END_OF_DAY).toBe("23:59");
+    expect(windowSpanMinutes("22:00", "23:59")).toBe(120);
+    expect(windowSpanMinutes("00:00", "23:59")).toBe(1440);
+  });
+
+  it("treats equal bounds as a full day", () => {
+    expect(windowSpanMinutes("08:00", "08:00")).toBe(1440);
   });
 });

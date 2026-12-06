@@ -2,15 +2,32 @@
 
 import { useMemo, useState } from "react";
 import { ChevronRight, Lock, MapPin, SquarePen, Trash2 } from "lucide-react";
-import { Button, Caption, Combobox, FieldStack, Input } from "@/components/ui";
+import {
+  Button,
+  Caption,
+  Combobox,
+  FieldStack,
+  Input,
+  Switch,
+} from "@/components/ui";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
+import { grayscale } from "@/lib/theme/scales";
 import type { Category } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
-import { parseRecurrenceExceptions } from "@/utils/planRecurrence";
-import { buildIndentedCategoryList } from "@/utils/categoryUtils";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { parseRecurrenceExceptions } from "@circadium/shared/domain/planRecurrence";
+import { canReparentCategory } from "@circadium/shared/domain/categoryTree";
+import { categoryOptions } from "@/utils/categoryUtils";
+import { pluralize } from "@/utils/pluralize";
+import {
+  categoryNoun,
+  categoryNounTitle,
+  childCategoryNoun,
+} from "../../_utils/categoryNouns";
 import { WindowsMiniGrid } from "../WindowsMiniGrid";
 import { CategoryExceptionsModal } from "../CategoryExceptionsModal";
-import { useInlineEdit } from "./useInlineEdit";
+import { useInlineEdit } from "@/hooks/useInlineEdit";
 import {
   editor,
   header,
@@ -27,8 +44,6 @@ import {
   sectionTitle,
   fieldGrid,
   strictRow,
-  strictToggle,
-  strictToggleThumb,
   strictLabel,
   sectionHelp,
   windowsSubsection,
@@ -46,29 +61,6 @@ import {
   subCategoryChevron,
   exceptionsBlock,
 } from "./CategoryEditor.css";
-
-export const SWATCH_PALETTE = [
-  "#ef4444",
-  "#f97316",
-  "#f59e0b",
-  "#eab308",
-  "#84cc16",
-  "#22c55e",
-  "#10b981",
-  "#14b8a6",
-  "#06b6d4",
-  "#0ea5e9",
-  "#3b82f6",
-  "#6366f1",
-  "#8b5cf6",
-  "#a855f7",
-  "#d946ef",
-  "#ec4899",
-  "#f43f5e",
-  "#64748b",
-];
-
-const FALLBACK_COLOR = "#9ca3af";
 
 interface CategoryEditorProps {
   category: Category;
@@ -137,61 +129,45 @@ export function CategoryEditor({
     [category.timeSlots],
   );
 
-  const color = category.color || FALLBACK_COLOR;
+  const color = category.color || NEUTRAL_FALLBACK_COLOR;
   const initial = category.name.charAt(0).toUpperCase() || "?";
 
-  // Top-level categories are "roles"; nested ones stay "categories" (with
-  // "sub-category" for a category's own children).
-  const isRole = !category.parentId;
-  const selfNoun = isRole ? "role" : "category";
-  const childCountLabel =
-    subCategories.length === 1
-      ? isRole
-        ? "category"
-        : "sub-category"
-      : isRole
-        ? "categories"
-        : "sub-categories";
+  const selfNoun = categoryNoun(category);
+  const childCountLabel = childCategoryNoun(category, subCategories.length);
+  const childHeading = selfNoun === "role" ? "Categories" : "Sub-categories";
 
-  const parentOptions = [
-    { value: null as string | null, label: <Caption>Top-level</Caption> },
-    ...buildIndentedCategoryList(categories)
-      .filter((c) => c.id !== category.id && c.parentId !== category.id)
-      .map((c) => ({
-        value: c.id,
-        label: (
-          <span className={inlineRow} style={{ paddingLeft: c.depth * 12 }}>
-            {c.color && (
-              <span
-                className={parentOptionDot}
-                style={{ background: c.color }}
-              />
-            )}
-            <span>{c.name}</span>
-          </span>
-        ),
-      })),
-  ];
+  const parentOptions = categoryOptions(categories, {
+    noneLabel: "Top-level",
+    filter: (c) => canReparentCategory(categories, category.id, c.id),
+  }).map((c) =>
+    c.id === null
+      ? { value: null as string | null, label: <Caption>{c.name}</Caption> }
+      : {
+          value: c.id,
+          label: (
+            <span className={inlineRow} style={{ paddingLeft: c.depth * 12 }}>
+              {c.color && (
+                <span
+                  className={parentOptionDot}
+                  style={{ background: c.color }}
+                />
+              )}
+              <span>{c.name}</span>
+            </span>
+          ),
+        },
+  );
 
-  const locationOptions = [
-    { value: null as string | null, label: <Caption>No default</Caption> },
-    ...locations.map((l) => ({
-      value: l.id,
-      label: (
-        <span className={inlineRow}>
-          <MapPin size={12} strokeWidth={2} />
-          <span>{l.name}</span>
-        </span>
-      ),
-    })),
-  ];
+  const locationOptions = locationComboboxOptions(locations, {
+    noneLabel: "No default",
+  });
 
   const currentLocation = locations.find((l) => l.id === category.locationId);
   const parentCategory = category.parentId
     ? categories.find((c) => c.id === category.parentId)
     : undefined;
   const summary = [
-    `${itemCount} item${itemCount === 1 ? "" : "s"}`,
+    `${itemCount} ${pluralize(itemCount, "item")}`,
     subCategories.length > 0
       ? `${subCategories.length} ${childCountLabel}`
       : null,
@@ -220,7 +196,7 @@ export function CategoryEditor({
                   if (e.key === "Enter") commitName();
                   else if (e.key === "Escape") cancelName();
                 }}
-                aria-label={isRole ? "Role name" : "Category name"}
+                aria-label={`${categoryNounTitle(category)} name`}
               />
             ) : (
               <>
@@ -235,7 +211,7 @@ export function CategoryEditor({
                   type="button"
                   className={headerNamePencil}
                   onClick={() => startNameEdit()}
-                  aria-label={isRole ? "Rename role" : "Rename category"}
+                  aria-label={`Rename ${selfNoun}`}
                 >
                   <SquarePen size={14} strokeWidth={2} />
                 </button>
@@ -249,7 +225,7 @@ export function CategoryEditor({
             variant="ghost"
             size="sm"
             onClick={onDelete}
-            aria-label={isRole ? "Delete role" : "Delete category"}
+            aria-label={`Delete ${selfNoun}`}
           >
             <Trash2 size={12} strokeWidth={2.2} />
             Delete
@@ -300,16 +276,11 @@ export function CategoryEditor({
         <div className={section}>
           <div className={sectionTitle}>Uses time windows</div>
           <div className={strictRow}>
-            <button
-              type="button"
-              className={strictToggle}
-              data-on={category.useTimeWindows}
-              onClick={onToggleUseTimeWindows}
-              aria-pressed={category.useTimeWindows}
+            <Switch
+              checked={category.useTimeWindows}
+              onCheckedChange={() => onToggleUseTimeWindows()}
               aria-label="Toggle time-window scheduling"
-            >
-              <span className={strictToggleThumb} />
-            </button>
+            />
             <span className={strictLabel}>
               {category.useTimeWindows ? "On" : "Off"}
             </span>
@@ -328,16 +299,11 @@ export function CategoryEditor({
           <div className={windowsSubsection}>
             <span className={subsectionLabel}>Strict mode</span>
             <div className={strictRow}>
-              <button
-                type="button"
-                className={strictToggle}
-                data-on={category.isStrict}
-                onClick={onToggleStrict}
-                aria-pressed={category.isStrict}
+              <Switch
+                checked={category.isStrict}
+                onCheckedChange={() => onToggleStrict()}
                 aria-label="Toggle strict mode"
-              >
-                <span className={strictToggleThumb} />
-              </button>
+              />
               <span className={strictLabel}>
                 {category.isStrict ? "On" : "Off"}
               </span>
@@ -390,16 +356,11 @@ export function CategoryEditor({
         <div className={section}>
           <div className={sectionTitle}>Window cascade</div>
           <div className={strictRow}>
-            <button
-              type="button"
-              className={strictToggle}
-              data-on={category.confineToOwnWindows}
-              onClick={onToggleConfine}
-              aria-pressed={category.confineToOwnWindows}
+            <Switch
+              checked={category.confineToOwnWindows}
+              onCheckedChange={() => onToggleConfine()}
               aria-label="Toggle confine to own windows"
-            >
-              <span className={strictToggleThumb} />
-            </button>
+            />
             <span className={strictLabel}>
               {category.confineToOwnWindows ? "Confined" : "Cascades up"}
             </span>
@@ -415,7 +376,7 @@ export function CategoryEditor({
       {subCategories.length > 0 && (
         <div className={section}>
           <div className={sectionTitle}>
-            {isRole ? "Categories" : "Sub-categories"} · {subCategories.length}
+            {childHeading} · {subCategories.length}
           </div>
           <div className={subCategoriesList}>
             {subCategories.map((s) => {
@@ -429,11 +390,11 @@ export function CategoryEditor({
                 >
                   <span
                     className={subCategoryDot}
-                    style={{ background: s.color || FALLBACK_COLOR }}
+                    style={{ background: s.color || grayscale[65] }}
                   />
                   <span className={subCategoryName}>{s.name}</span>
                   <span className={subCategoryMeta}>
-                    {count} item{count === 1 ? "" : "s"}
+                    {count} {pluralize(count, "item")}
                   </span>
                   <ChevronRight
                     size={14}

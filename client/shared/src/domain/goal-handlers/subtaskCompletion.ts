@@ -1,12 +1,14 @@
 import type { Planner } from "../../contracts";
 import { PlannerType } from "../../contracts";
 import { plannerCompletedEnd } from "../plannerCompletion";
+import { lifecycleStateOf } from "../plannerLifecycle";
+import { parseCompletedSegments } from "../taskSplitting";
 
 // Toggling completion for a leaf subtask is a two-step process: flip the
 // leaf's own completedStartTime/completedEndTime, then walk up the parent
-// chain re-deriving each ancestor's completion from its immediate children.
-// All-complete children -> parent is complete (end = max child end, start =
-// min child start). Anything not complete -> parent is cleared.
+// chain re-deriving each ancestor's completion from its immediate live
+// children. All-complete children -> parent is complete (end = max child end,
+// start = min child start). Anything not complete -> parent is cleared.
 
 export function toggleSubtaskCompletion(
   planner: Planner[],
@@ -38,7 +40,7 @@ export function toggleSubtaskCompletion(
     };
   });
 
-  return recomputeAncestors(next, task.parentId);
+  return recomputeAncestorCompletion(next, task.parentId);
 }
 
 export function setSubtaskCompletedAt(
@@ -70,7 +72,7 @@ export function setSubtaskCompletedAt(
     };
   });
 
-  return recomputeAncestors(next, task.parentId);
+  return recomputeAncestorCompletion(next, task.parentId);
 }
 
 // Re-time an already-completed leaf by dragging/resizing its calendar tile:
@@ -97,10 +99,15 @@ export function setCompletedWindow(
       : p,
   );
 
-  return recomputeAncestors(next, task.parentId);
+  return recomputeAncestorCompletion(next, task.parentId);
 }
 
-function recomputeAncestors(
+// Walks up from `startParentId`, re-deriving each ancestor's completion from
+// its live children: a trashed child was dropped and has no say. An ancestor
+// left without a live child keeps whatever completion it has. An ancestor
+// already carrying its derived window is left as it is, so a recompute that
+// changes nothing returns the same array.
+export function recomputeAncestorCompletion(
   planner: Planner[],
   startParentId: string | null,
 ): Planner[] {
@@ -114,35 +121,40 @@ function recomputeAncestors(
     const parent = next.find((p) => p.id === currentId);
     if (!parent) break;
 
-    const children = next.filter((p) => p.parentId === currentId);
+    const children = next.filter(
+      (p) => p.parentId === currentId && lifecycleStateOf(p) !== "TRASHED",
+    );
     if (children.length === 0) {
       currentId = parent.parentId;
       continue;
     }
 
-    const allComplete = children.every((c) => !!plannerCompletedEnd(c));
+    const ends = children.map((c) => plannerCompletedEnd(c));
 
-    if (allComplete) {
-      const endTimes = children.map((c) =>
-        new Date(c.completedEndTime as string).getTime(),
+    if (ends.every((end) => !!end)) {
+      const maxEnd = Math.max(
+        ...ends.map((end) => new Date(end as string).getTime()),
       );
-      const startTimes = children.map((c) =>
-        c.completedStartTime
-          ? new Date(c.completedStartTime).getTime()
-          : new Date(c.completedEndTime as string).getTime(),
+      const minStart = Math.min(
+        ...children.map((c, i) =>
+          new Date(completedStartOf(c) ?? (ends[i] as string)).getTime(),
+        ),
       );
-      const maxEnd = new Date(Math.max(...endTimes)).toISOString();
-      const minStart = new Date(Math.min(...startTimes)).toISOString();
-      next = next.map((p) =>
-        p.id === parent.id
-          ? {
-              ...p,
-              completedStartTime: minStart,
-              completedEndTime: maxEnd,
-              updatedAt: now.toISOString(),
-            }
-          : p,
-      );
+      if (
+        timeOf(parent.completedStartTime) !== minStart ||
+        timeOf(parent.completedEndTime) !== maxEnd
+      ) {
+        next = next.map((p) =>
+          p.id === parent.id
+            ? {
+                ...p,
+                completedStartTime: new Date(minStart).toISOString(),
+                completedEndTime: new Date(maxEnd).toISOString(),
+                updatedAt: now.toISOString(),
+              }
+            : p,
+        );
+      }
     } else if (parent.completedEndTime) {
       next = next.map((p) =>
         p.id === parent.id
@@ -160,4 +172,22 @@ function recomputeAncestors(
   }
 
   return next;
+}
+
+const timeOf = (iso: string | null | undefined): number | null =>
+  iso ? new Date(iso).getTime() : null;
+
+// A split task finished through its chunks carries no completion window of
+// its own; its work began with the earliest chunk.
+function completedStartOf(row: Planner): string | null {
+  if (row.completedStartTime) return row.completedStartTime;
+  const segments = parseCompletedSegments(row.completedSegments);
+  if (segments.length === 0) return null;
+  return segments.reduce(
+    (earliest, s) =>
+      new Date(s.start).getTime() < new Date(earliest).getTime()
+        ? s.start
+        : earliest,
+    segments[0].start,
+  );
 }

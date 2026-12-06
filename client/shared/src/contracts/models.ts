@@ -6,6 +6,8 @@
 
 import type {
   PlannerType,
+  PlannerLifecycleState,
+  PlannerArchivedReason,
   EventType,
   ExternalCalendarKind,
   ExternalCalendarMode,
@@ -89,6 +91,19 @@ export interface Planner {
   locationId: string | null;
   useParentLocation: boolean;
   categoryId: string | null;
+  // The item lifecycle. Persisted columns, always sent by the server, but
+  // runtime-optional: rows built before them (fixtures, older snapshots)
+  // carry none, and an absent state reads as ACTIVE, an absent count as 0
+  // and an absent flag as false, the columns' own defaults.
+  lifecycleState?: PlannerLifecycleState;
+  // Set only on an ARCHIVED row.
+  archivedReason?: PlannerArchivedReason | null;
+  // The date a PAUSED item asks to be resumed, an ISO string like deadline.
+  pausedRemindAt?: string | null;
+  postponeCount?: number;
+  parkPromptOptOut?: boolean;
+  // ISO instant; rows trashed together share one value.
+  trashedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

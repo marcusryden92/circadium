@@ -1,22 +1,36 @@
 import { v4 as uuidv4 } from "uuid";
 import type { Category } from "@/types/prisma";
+import { makeCategoryRow } from "@circadium/shared/domain/categoryTree";
+import {
+  findTopLevelCategoryIndex,
+  normalizeName,
+  sameName,
+} from "./nameMatching";
 
 // Swatch hex values (light-theme). Category.color stores a raw hex string; the
 // theme's category color resolution derives the dark-mode variant at render.
-export type StarterRolePreset = {
+export type RoleSelection = {
   key: string;
   name: string;
   color: string;
 };
 
+// The Week step's work hours nest under this role, so it is a named preset
+// rather than only an entry in the list.
+export const PROFESSIONAL_PRESET: RoleSelection = {
+  key: "professional",
+  name: "Professional",
+  color: "#3b82f6",
+};
+
 // Covey-style life roles — the hats a person wears, not life domains. These are
 // suggestions only (removable, renameable), so the set skews broad and
 // relatable rather than assuming everyone is, say, a parent.
-export const STARTER_ROLE_PRESETS: StarterRolePreset[] = [
+export const STARTER_ROLE_PRESETS: RoleSelection[] = [
   { key: "self", name: "Self", color: "#8b5cf6" },
   { key: "partner", name: "Partner", color: "#f43f5e" },
   { key: "parent", name: "Parent", color: "#06b6d4" },
-  { key: "professional", name: "Professional", color: "#3b82f6" },
+  PROFESSIONAL_PRESET,
   { key: "friend", name: "Friend", color: "#22c55e" },
   { key: "family", name: "Family", color: "#14b8a6" },
   { key: "community", name: "Community", color: "#f59e0b" },
@@ -28,12 +42,6 @@ export const CUSTOM_ROLE_COLORS: string[] = STARTER_ROLE_PRESETS.map(
   (p) => p.color,
 );
 
-export type RoleSelection = {
-  key: string;
-  name: string;
-  color: string;
-};
-
 // Maps existing top-level categories to Roles-step selections (returning user
 // or a resumed session), in sortOrder so a re-commit's positional restamp
 // reflects the real order. Must run AFTER the calendar data has hydrated —
@@ -43,13 +51,11 @@ export function prefillRoleSelections(categories: Category[]): RoleSelection[] {
     .filter((c) => !c.parentId)
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((c) => {
-      const preset = STARTER_ROLE_PRESETS.find(
-        (p) => p.name.toLowerCase() === c.name.trim().toLowerCase(),
-      );
+      const preset = STARTER_ROLE_PRESETS.find((p) => sameName(p.name, c.name));
       return preset
         ? { key: preset.key, name: preset.name, color: preset.color }
         : {
-            key: `custom:${c.name.trim().toLowerCase()}`,
+            key: `custom:${normalizeName(c.name)}`,
             name: c.name.trim(),
             color: c.color ?? CUSTOM_ROLE_COLORS[0],
           };
@@ -67,10 +73,9 @@ export function makeRoleCategory(
   sortOrder: number,
   id: string = uuidv4(),
 ): Category {
-  return {
+  return makeCategoryRow({
     id,
     name: selection.name.trim(),
-    icon: null,
     color: selection.color,
     sortOrder,
     useTimeWindows: false,
@@ -80,9 +85,8 @@ export function makeRoleCategory(
     parentId: null,
     userId,
     timeSlots: [],
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
+    nowIso,
+  });
 }
 
 // Builds Category rows for the picked roles.
@@ -125,14 +129,14 @@ export function reconcileRoleCategories(
   nowIso: string,
 ): ReconcileRolesResult {
   const selectedByName = new Map(
-    selections.map((s) => [s.name.trim().toLowerCase(), s] as const),
+    selections.map((s) => [normalizeName(s.name), s] as const),
   );
   const hasChild = (id: string) => prev.some((c) => c.parentId === id);
 
   const removeIds = new Set<string>();
   for (const category of prev) {
     if (category.parentId || !ownedIds.has(category.id)) continue;
-    const stillSelected = selectedByName.has(category.name.trim().toLowerCase());
+    const stillSelected = selectedByName.has(normalizeName(category.name));
     if (!stillSelected && !hasChild(category.id)) removeIds.add(category.id);
   }
 
@@ -142,10 +146,8 @@ export function reconcileRoleCategories(
   const nextOwned = new Set<string>();
 
   selections.forEach((selection, index) => {
-    const key = selection.name.trim().toLowerCase();
-    const idx = next.findIndex(
-      (c) => !c.parentId && c.name.trim().toLowerCase() === key,
-    );
+    const key = normalizeName(selection.name);
+    const idx = findTopLevelCategoryIndex(next, key);
     if (idx === -1) {
       const created = makeRoleCategory(
         selection,

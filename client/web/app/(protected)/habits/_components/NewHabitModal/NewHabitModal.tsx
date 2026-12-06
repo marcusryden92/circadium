@@ -1,13 +1,16 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Button, Caption, Combobox, Input } from "@/components/ui";
 import { createHabit } from "@/lib/api/habits";
-import { upsertHabit } from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+import { upsertHabit } from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { HabitBucket } from "@/types/prisma";
+import { useNameDialog } from "../../_hooks/useNameDialog";
 import {
   overlay,
   dialog,
@@ -33,37 +36,27 @@ export function NewHabitModal({
   const dispatch = useDispatch<AppDispatch>();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState("");
+  const { name, setName, canSubmit, reset, submit, onNameKeyDown } =
+    useNameDialog();
   const [bucketId, setBucketId] = useState<string>("");
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setName("");
+      reset("");
       setBucketId(defaultBucketId ?? "");
-      setSaving(false);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
     }
-  }, [open, defaultBucketId]);
+  }, [open, defaultBucketId, reset]);
+  useFocusOnOpen(open, inputRef);
 
-  const canSubmit = name.trim().length > 0 && !saving;
-
-  const create = async () => {
-    const trimmed = name.trim();
-    if (!trimmed || saving) return;
-    setSaving(true);
-    try {
+  const create = () =>
+    submit(async (trimmed) => {
       const habit = await createHabit({
         name: trimmed,
         bucketId: bucketId || null,
       });
       dispatch(upsertHabit(habit));
       onOpenChange(false);
-    } catch {
-      setSaving(false);
-    }
-  };
+    });
 
   const bucketOptions = [
     { value: "", label: "No bucket" },
@@ -79,7 +72,7 @@ export function NewHabitModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             New habit
           </Dialog.Title>
           <Caption>new habit · tracked from the repeating items you link</Caption>
@@ -91,12 +84,7 @@ export function NewHabitModal({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canSubmit) {
-                e.preventDefault();
-                void create();
-              }
-            }}
+            onKeyDown={onNameKeyDown(() => void create())}
           />
 
           <div className={field}>

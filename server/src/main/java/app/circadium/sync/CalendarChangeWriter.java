@@ -24,6 +24,7 @@ import app.circadium.calendar.CalendarContracts.SerializedLocation;
 import app.circadium.calendar.CalendarContracts.SerializedTravelTime;
 import app.circadium.calendar.CalendarContracts.SimpleEventRow;
 import app.circadium.calendar.CalendarContracts.TravelEvent;
+import app.circadium.persistence.enums.PlannerLifecycleState;
 import app.circadium.persistence.enums.WeekDayType;
 import app.circadium.sync.BulkStatements.Column;
 import app.circadium.sync.BulkStatements.OwnedReference;
@@ -99,6 +100,10 @@ class CalendarChangeWriter {
         statements.deleteOwned("Categories", ids(group.destroy(), CategoryRow::id), userId);
     }
 
+    /**
+     * Missing lifecycle fields are written as their columns' defaults (ACTIVE, 0, false, null), on update as well as
+     * on create: the client reads a row without them as an active row, so that is what the row holds.
+     */
     private void planners(String userId, ChangeGroup<Planner> group, String now) {
         List<Column<Planner>> content = List.of(
                 text("title", Planner::title),
@@ -125,7 +130,14 @@ class CalendarChangeWriter {
                 text("color", Planner::color),
                 text("locationId", Planner::locationId),
                 bool("useParentLocation", Planner::useParentLocation),
-                text("categoryId", Planner::categoryId));
+                text("categoryId", Planner::categoryId),
+                text("lifecycleState", p -> p.lifecycleState() == null
+                        ? PlannerLifecycleState.ACTIVE.name() : p.lifecycleState().name()),
+                text("archivedReason", p -> p.archivedReason() == null ? null : p.archivedReason().name()),
+                text("pausedRemindAt", Planner::pausedRemindAt),
+                int4("postponeCount", p -> p.postponeCount() == null ? 0 : p.postponeCount()),
+                bool("parkPromptOptOut", p -> Boolean.TRUE.equals(p.parkPromptOptOut())),
+                text("trashedAt", Planner::trashedAt));
         statements.insertOwned("Planners", group.create(),
                 withCreatedAt(text("id", Planner::id), content, Planner::createdAt, now),
                 userId, List.of(), SKIP_DUPLICATES);

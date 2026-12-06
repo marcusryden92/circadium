@@ -8,14 +8,21 @@ import {
   CategoryDot,
   useResolvedCategoryColor,
 } from "@/components/ui";
-import { diffSubtreeHasChanges, type DiffNode } from "@/utils/draft/diffDraftTree";
+import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
+import { PLANNER_FIELD_LABELS } from "@circadium/shared/domain/plannerFieldLabels";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
+import {
+  formatDurationWithZero,
+  formatShortDate,
+  formatShortDateTime,
+} from "@/utils/timeFormatting";
 import {
   wrap,
   empty,
   nodeBlock,
   row,
   title as titleStyle,
-  statusBadge,
   metaCluster,
   duration as durationStyle,
   deadline as deadlineStyle,
@@ -180,14 +187,10 @@ function GoalSection({ goal, category, expanded, onToggle }: GoalSectionProps) {
         <span className={metaCluster}>
           {goal.status === "modified" && goal.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(goal.changedFields)}
+              {formatChangedFields(goal.changedFields, PLANNER_FIELD_LABELS)}
             </span>
           )}
-          {goal.status !== "unchanged" && (
-            <span className={statusBadge[goal.status]}>
-              {statusLabel(goal.status)}
-            </span>
-          )}
+          <DiffStatusBadge status={goal.status} />
           {category && (
             <CategoryBadge color={categoryColor}>{category.name}</CategoryBadge>
           )}
@@ -234,16 +237,12 @@ function TreeNode({
         <span className={metaCluster}>
           {node.status === "modified" && node.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(node.changedFields)}
+              {formatChangedFields(node.changedFields, PLANNER_FIELD_LABELS)}
             </span>
           )}
-          {node.status !== "unchanged" && (
-            <span className={statusBadge[node.status]}>
-              {statusLabel(node.status)}
-            </span>
-          )}
+          <DiffStatusBadge status={node.status} />
           <span className={durationStyle}>
-            {formatDuration(node.duration)}
+            {formatDurationWithZero(node.duration)}
           </span>
           {node.deadline && (
             <>
@@ -273,53 +272,10 @@ function TreeNode({
   );
 }
 
-function statusLabel(status: DiffNode["status"]): string {
-  if (status === "added") return "new";
-  if (status === "modified") return "edit";
-  return "gone";
-}
-
-// changedFields carries the draft contract's raw field names; the pane shows
-// plain words instead.
-const FIELD_LABELS: Record<string, string> = {
-  plannerType: "type",
-  isReady: "ready",
-  categoryId: "category",
-  splitting: "chunking",
-  maxMinutesPerDay: "daily limit",
-  recurrence: "repeat rule",
-  earliestStartDate: "earliest start",
-  allowedTimes: "allowed times",
-  starts: "start time",
-  locationId: "location",
-  completed: "completed",
-  linkedItemId: "linked item",
-};
-
-function formatChangedFields(fields: string[]): string {
-  return fields.map((f) => FIELD_LABELS[f] ?? f).join(", ");
-}
-
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}
-
 function formatDeadline(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatShortDate(iso, { fallback: iso });
 }
 
 function formatStarts(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatShortDateTime(iso, { fallback: iso });
 }

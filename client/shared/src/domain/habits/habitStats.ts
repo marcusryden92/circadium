@@ -16,6 +16,8 @@ import {
 } from "../planRecurrence";
 import { enumerateRecurrencePeriods } from "../recurringPeriods";
 import { plannerCompletedEnd } from "../plannerCompletion";
+import { getDescendantLeaves } from "../goalPageHandlers";
+import { isActive, lifecycleStateOf } from "../plannerLifecycle";
 import type { WeekDayIntegers } from "../../contracts";
 
 // Tracker statistics: a habit derives its history from the completion signals
@@ -96,25 +98,7 @@ function dayKeyOf(date: Date): string {
 }
 
 function goalLeafIds(planners: Planner[], rootId: string): string[] {
-  const childrenByParent = new Map<string, Planner[]>();
-  for (const p of planners) {
-    if (!p.parentId) continue;
-    const list = childrenByParent.get(p.parentId);
-    if (list) list.push(p);
-    else childrenByParent.set(p.parentId, [p]);
-  }
-  const leaves: string[] = [];
-  const seen = new Set<string>();
-  const stack = [...(childrenByParent.get(rootId) ?? [])];
-  while (stack.length) {
-    const node = stack.pop()!;
-    if (seen.has(node.id)) continue;
-    seen.add(node.id);
-    const children = childrenByParent.get(node.id);
-    if (children && children.length) stack.push(...children);
-    else leaves.push(node.id);
-  }
-  return leaves;
+  return getDescendantLeaves(planners, rootId).map((leaf) => leaf.id);
 }
 
 // Completion instants (ISO end of the logged/completed window) contributed by
@@ -266,9 +250,53 @@ function periodStatsFor(
   };
 }
 
+/**
+ * The rows habit statistics read. A paused, parked, let-go or trashed item is
+ * skipped: none of its periods is graded, so the time it spends set aside
+ * never counts as missed. Nothing is backfilled from when it was set aside;
+ * its habit links stay, so restoring it brings its statistics back. A goal
+ * archived as completed keeps counting: that work was done. A trashed step of
+ * a counted goal is left out like a dropped one. Same array when every row is
+ * active.
+ */
+export function habitStatsRows(planners: Planner[]): Planner[] {
+  if (planners.every(isActive)) return planners;
+  const byId = new Map(planners.map((p) => [p.id, p]));
+  const inCompletedArchive = (row: Planner): boolean => {
+    if (lifecycleStateOf(row) !== "ARCHIVED") return false;
+    const seen = new Set<string>();
+    let current = row;
+    while (current.parentId != null && !seen.has(current.id)) {
+      seen.add(current.id);
+      const parent = byId.get(current.parentId);
+      if (!parent) return false;
+      current = parent;
+    }
+    return current.parentId == null && current.archivedReason === "COMPLETED";
+  };
+  return planners.filter((row) => isActive(row) || inCompletedArchive(row));
+}
+
+/**
+ * The planner rows a habit tracks, in habit-item order. Links whose planner no
+ * longer exists are dropped.
+ */
+export function trackedPlannersForHabit(
+  habit: Habit,
+  habitItems: HabitItem[],
+  planners: Planner[],
+): Planner[] {
+  const plannerById = new Map(planners.map((p) => [p.id, p]));
+  return habitItems
+    .filter((i) => i.habitId === habit.id)
+    .map((i) => plannerById.get(i.plannerId))
+    .filter((p): p is Planner => !!p);
+}
+
 export function computeHabitTrackerStats(args: {
   habit: Habit;
   habitItems: HabitItem[];
+  // Every row; habitStatsRows picks the ones that count.
   planners: Planner[];
   completions: OccurrenceCompletion[];
   now: Date;
@@ -283,18 +311,15 @@ export function computeHabitTrackerStats(args: {
   const {
     habit,
     habitItems,
-    planners,
     completions,
     now,
     scheduledEvents = [],
     windowDays = HABIT_GRID_DAYS,
   } = args;
+  const planners = habitStatsRows(args.planners);
 
   const plannerById = new Map(planners.map((p) => [p.id, p]));
-  const trackedRows = habitItems
-    .filter((i) => i.habitId === habit.id)
-    .map((i) => plannerById.get(i.plannerId))
-    .filter((p): p is Planner => !!p);
+  const trackedRows = trackedPlannersForHabit(habit, habitItems, planners);
   const trackedRootIds = new Set(trackedRows.map((r) => r.id));
 
   const rowsByPlanner = new Map<string, OccurrenceCompletion[]>();

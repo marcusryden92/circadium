@@ -8,21 +8,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { format } from "date-fns";
 
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { CALENDAR_LONG_PRESS_DELAY_MS } from "@/utils/calendarUtils";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import {
   enumerateDays,
-  layoutEvents,
   minutesToPx,
-  type TileGeometry,
 } from "@circadium/shared/calendar-core/layout";
 import type { CommittedState } from "@circadium/shared/calendar-core/interaction";
+import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
 import {
   EVENT_MIN_HEIGHT,
-  compareSegments,
+  layoutEventsByDay,
+  mirrorSpanFor,
   sliceEdges,
   tileBox,
   type TileBox,
@@ -40,7 +39,7 @@ import * as gridStyles from "@/components/calendar/timeGrid/timeGrid.css";
 
 import { EventTile } from "../EventTile";
 import type { WeekGridEvent } from "../eventSerializers";
-import type { WorkingWindow } from "../timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import {
   WEEK_GRID_SCROLL_MINUTES,
   WEEK_GRID_SNAP_MINUTES,
@@ -176,20 +175,11 @@ export function WeekGrid({
     [events],
   );
 
-  const tilesByDay = useMemo(() => {
-    const byDay: TileGeometry[][] = days.map(() => []);
-    for (const tile of layoutEvents(
-      events.flatMap(ringCopies),
-      range,
-      hourHeight,
-      compareSegments,
-      EVENT_MIN_HEIGHT,
-    )) {
-      const index = days.findIndex((d) => d.getTime() === tile.day.getTime());
-      if (index >= 0) byDay[index].push(tile);
-    }
-    return byDay;
-  }, [events, range, hourHeight, days]);
+  const tilesByDay = useMemo(
+    () =>
+      layoutEventsByDay(events.flatMap(ringCopies), range, days, hourHeight),
+    [events, range, hourHeight, days],
+  );
 
   const [handleTileId, setHandleTileId] = useState<string | null>(null);
 
@@ -253,11 +243,7 @@ export function WeekGrid({
   const liveIntent = dragging ? weekGridIntent(dragging) : null;
   const draggedEvent = (dragging?.event ?? null) as WeekGridEvent | null;
   const invalid = dragging ? !dragging.allowed : false;
-  const mirrorSpan: TimeSpan | null = draggedEvent
-    ? liveIntent && liveIntent.type !== "create"
-      ? liveIntent.span
-      : draggedEvent
-    : null;
+  const mirrorSpan = mirrorSpanFor(draggedEvent, liveIntent);
   const createSpan = liveIntent?.type === "create" ? liveIntent.span : null;
   const mirrorSegments = mirrorSpan
     ? ringSegments(mirrorSpan, range, hourHeight)
@@ -268,7 +254,7 @@ export function WeekGrid({
 
   const columns: TimeGridColumn[] = days.map((date, index) => ({
     key: date.getTime(),
-    header: <span className={styles.dayLabel}>{format(date, "EEE")}</span>,
+    header: <span className={styles.dayLabel}>{WEEKDAY_SHORT_LABELS[date.getDay()]}</span>,
     content: (
       <>
         <div className={gridStyles.backgroundLayer}>

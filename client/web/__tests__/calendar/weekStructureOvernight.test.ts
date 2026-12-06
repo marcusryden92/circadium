@@ -1,4 +1,4 @@
-import type { WorkingWindow } from "@/components/calendar/WeekStructureModal/timeWindow";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 import { windowToEvent } from "@/components/calendar/WeekStructureModal/eventSerializers";
 import type { Category } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";

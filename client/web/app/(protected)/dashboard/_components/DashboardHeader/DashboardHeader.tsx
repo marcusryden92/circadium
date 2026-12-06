@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui";
-import { formatDurationCompact } from "@/utils/timeFormatting";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { DashboardSummary } from "../../_data/types";
 import {
   headerRow,
@@ -23,10 +23,7 @@ type Props = {
 };
 
 export function DashboardHeader({ greetingText, dateText, summary }: Props) {
-  const plannedLabel =
-    summary.plannedMinutes > 0
-      ? formatDurationCompact(summary.plannedMinutes)
-      : "0m";
+  const plannedLabel = formatDurationWithZero(summary.plannedMinutes);
 
   return (
     <div className={headerRow}>

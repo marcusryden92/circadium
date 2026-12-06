@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
-import { removeToast, type Toast } from "@/redux/slices/toastSlice";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
+import { removeToast, type Toast } from "@circadium/shared/state/slices/toastSlice";
 import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
 import { stack, toastItem } from "./ToastStack.css";
 

@@ -1,13 +1,17 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { Caption, Input, TypeBadge } from "@/components/ui";
-import { parsePlanRecurrence } from "@/utils/planRecurrence";
+import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { addHabitItem } from "@/lib/api/habits";
-import { upsertHabitItem } from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
+import { trackedPlannersForHabit } from "@circadium/shared/domain/habits/habitStats";
+import { upsertHabitItem } from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { Habit, HabitItem, Planner } from "@/types/prisma";
 import {
   overlay,
@@ -38,17 +42,14 @@ export function AddHabitItemModal({
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (habit) {
-      setQuery("");
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
+    if (habit) setQuery("");
   }, [habit]);
+  useFocusOnOpen(!!habit, inputRef);
 
   const { eligible, anyTrackable } = useMemo(() => {
     if (!habit) return { eligible: [], anyTrackable: false };
     const tracked = new Set(
-      habitItems.filter((i) => i.habitId === habit.id).map((i) => i.plannerId),
+      trackedPlannersForHabit(habit, habitItems, planners).map((p) => p.id),
     );
     const trackable = planners.filter(
       (p) =>
@@ -57,11 +58,16 @@ export function AddHabitItemModal({
         parsePlanRecurrence(p.recurrence) !== null &&
         !tracked.has(p.id),
     );
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     return {
-      eligible: trackable
-        .filter((p) => q.length === 0 || p.title.toLowerCase().includes(q))
-        .slice(0, 40),
+      eligible: q
+        ? rankByMatch(
+            trackable,
+            q,
+            (p, needle) => matchScore(p.title, needle),
+            40,
+          )
+        : trackable.slice(0, 40),
       anyTrackable: trackable.length > 0,
     };
   }, [habit, habitItems, planners, query]);
@@ -88,7 +94,7 @@ export function AddHabitItemModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Track an item
           </Dialog.Title>
           <Caption>

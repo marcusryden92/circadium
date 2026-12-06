@@ -6,25 +6,35 @@ import { ArrowUpRight, Check, Clock, Copy, Trash2 } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { format } from "date-fns";
 import useTitleEditor from "@/hooks/useTitleEditor";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarActions,
+  useCalendarLookups,
+} from "@/context/CalendarProvider";
+import {
+  useAllPlanner,
+  useCalendarEvents,
+  useCategories,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
-import { historyMessages } from "@/utils/historyMessages";
-import { timeOnDate } from "@/utils/calendarUtils";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
+import { TIME_CONSTANTS } from "@circadium/shared/engine/constants";
 import {
   plannerIdFromEventId,
   planIsRecurring,
-} from "@/utils/planRecurrence";
-import { taskIsSplittable, splitCompletedMinutes } from "@/utils/taskSplitting";
-import { setSubtaskCompletedAt } from "@/utils/goal-handlers/subtaskCompletion";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
+} from "@circadium/shared/domain/planRecurrence";
+import { taskIsSplittable, splitCompletedMinutes } from "@circadium/shared/domain/taskSplitting";
+import { setSubtaskCompletedAt } from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import { PlannerType } from "@/types/prisma";
-import { calendarColors } from "@/data/calendarColors";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import {
   getCompleteTaskTreeIds,
   getRootParentId,
-} from "@/utils/goalPageHandlers";
+} from "@circadium/shared/domain/goalPageHandlers";
 import {
   Button,
   CategoryBadge,
@@ -33,6 +43,7 @@ import {
   TypeBadge,
 } from "@/components/ui";
 import { vars } from "@/lib/theme";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { CalendarPopover } from "../CalendarPopover";
 import {
   POPOVER_WIDTH,
@@ -65,13 +76,7 @@ interface EventPopoverProps {
 const POPOVER_HEIGHT = 430;
 
 function formatSplitProgress(completed: number, total: number): string {
-  const fmt = (minutes: number) => {
-    if (minutes < 60) return `${minutes}m`;
-    const h = Math.floor(minutes / 60);
-    const m = minutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  };
-  return `${fmt(completed)} of ${fmt(total)} done`;
+  return `${formatDurationWithZero(completed)} of ${formatDurationWithZero(total)} done`;
 }
 
 const EventPopover: React.FC<EventPopoverProps> = ({
@@ -90,15 +95,15 @@ const EventPopover: React.FC<EventPopoverProps> = ({
   setShowPopover,
 }) => {
   const router = useRouter();
-  const {
-    updateAll,
-    planner,
-    calendar,
-    categories,
-    updatePlannerArray,
-    inheritedLocationMap,
-    weekStartDay,
-  } = useCalendarProvider();
+  // Tiles exist only for rows the engine emitted, which includes the
+  // completed history of archived goals, so the row behind a tile is looked
+  // up among every row.
+  const planner = useAllPlanner();
+  const calendar = useCalendarEvents();
+  const categories = useCategories();
+  const weekStartDay = useWeekStartDay();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
+  const { inheritedLocationMap } = useCalendarLookups();
 
   // Recurring-plan occurrence events carry composite ids; resolve to the
   // owning planner row for every row-level lookup below.
@@ -110,17 +115,21 @@ const EventPopover: React.FC<EventPopoverProps> = ({
 
   const applyColor = (color: string) => {
     const tree = getCompleteTaskTreeIds(planner, plannerId);
-    const newPlanner = planner.map((item) =>
-      tree.includes(item.id) ? { ...item, color } : item,
-    );
     const newCalendar = calendar.map((item) =>
       tree.includes(plannerIdFromEventId(item.id))
         ? { ...item, backgroundColor: color }
         : item,
     );
-    updateAll(newPlanner, newCalendar, undefined, undefined, undefined, undefined, {
-      label: historyMessages.item.field("color", plannerItem?.title),
-    });
+    updateAll(
+      (prev) =>
+        prev.map((item) => (tree.includes(item.id) ? { ...item, color } : item)),
+      newCalendar,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { label: historyMessages.item.field("color", plannerItem?.title) },
+    );
   };
 
   const plannerItem = useMemo(
@@ -224,14 +233,9 @@ const EventPopover: React.FC<EventPopoverProps> = ({
 
   const durationMinutes = Math.max(
     0,
-    Math.round((endTime.getTime() - startTime.getTime()) / 60000),
+    dateTimeService.getDuration(startTime, endTime),
   );
-  const durationLabel = (() => {
-    if (durationMinutes < 60) return `${durationMinutes}m`;
-    const h = Math.floor(durationMinutes / 60);
-    const m = durationMinutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  })();
+  const durationLabel = formatDurationWithZero(durationMinutes);
 
   const typeLabel = (plannerType ?? "task").toString();
 
@@ -349,7 +353,10 @@ const EventPopover: React.FC<EventPopoverProps> = ({
                   value: format(startTime, "HH:mm"),
                   onChange: onEditStartTime
                     ? (next) => {
-                        const newStart = timeOnDate(startTime, next);
+                        const newStart = dateTimeService.setTimeOnDate(
+                          startTime,
+                          next,
+                        );
                         if (newStart.getTime() === startTime.getTime()) return;
                         onEditStartTime(newStart);
                       }
@@ -360,9 +367,14 @@ const EventPopover: React.FC<EventPopoverProps> = ({
                   onChange: onEditEndTime
                     ? (next) => {
                         // End at or before start wraps to the next morning.
-                        let newEnd = timeOnDate(startTime, next);
+                        let newEnd = dateTimeService.setTimeOnDate(
+                          startTime,
+                          next,
+                        );
                         if (newEnd <= startTime) {
-                          newEnd = new Date(newEnd.getTime() + 24 * 60 * 60 * 1000);
+                          newEnd = new Date(
+                            newEnd.getTime() + TIME_CONSTANTS.MS_PER_DAY,
+                          );
                         }
                         if (newEnd.getTime() === endTime.getTime()) return;
                         onEditEndTime(newEnd);

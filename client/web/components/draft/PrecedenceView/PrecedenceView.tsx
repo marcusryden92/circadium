@@ -2,14 +2,14 @@
 
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import type {
   DiffDependency,
   DiffPrecedenceState,
-  DiffQueue,
-} from "@/utils/draft/diffDraftPrecedence";
+} from "@circadium/shared/draft/diffDraftPrecedence";
 import {
   wrap,
   empty,
@@ -39,15 +39,6 @@ const CHANGED_FIELD_LABELS: Record<string, string> = {
   category: "category",
   members: "members",
 };
-
-function StatusBadgeFor({ status }: { status: DiffQueue["status"] }) {
-  if (status === "unchanged") return null;
-  return (
-    <span className={statusBadge[status]}>
-      {status === "added" ? "new" : status === "modified" ? "edit" : "gone"}
-    </span>
-  );
-}
 
 export function PrecedenceView({
   diffed,
@@ -96,12 +87,13 @@ export function PrecedenceView({
             <span className={metaCluster}>
               {queue.changedFields.length > 0 && (
                 <span className={changedFieldsStyle}>
-                  {queue.changedFields
-                    .map((f) => CHANGED_FIELD_LABELS[f] ?? f)
-                    .join(", ")}
+                  {formatChangedFields(
+                    queue.changedFields,
+                    CHANGED_FIELD_LABELS,
+                  )}
                 </span>
               )}
-              <StatusBadgeFor status={queue.status} />
+              <DiffStatusBadge status={queue.status} />
             </span>
           </div>
           {queue.members.map((member, i) => (
@@ -120,7 +112,7 @@ export function PrecedenceView({
               </span>
               <span className={rowSpacer} />
               <span className={metaCluster}>
-                <StatusBadgeFor status={member.status} />
+                <DiffStatusBadge status={member.status} />
               </span>
             </div>
           ))}
@@ -154,7 +146,7 @@ export function PrecedenceView({
               </span>
               <span className={rowSpacer} />
               <span className={metaCluster}>
-                <StatusBadgeFor status={d.status} />
+                <DiffStatusBadge status={d.status} />
               </span>
             </div>
           ))}

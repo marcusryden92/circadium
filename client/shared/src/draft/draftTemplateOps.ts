@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from "uuid";
 import type { PlanOccurrenceException } from "../domain/planRecurrence";
+import { WEEKDAY_LONG_LABELS } from "../domain/weekdays";
 import type { DraftOpFailure } from "./draftForestOps";
 import {
   type DraftTemplate,
@@ -208,16 +209,6 @@ export interface DraftTemplateExceptionEdit {
   restore?: string[];
 }
 
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // Seconds/millis are tolerated and truncated (models emit ISO-ish strings);
 // an explicit timezone is refused — newStart is a local wall-clock time.
@@ -253,7 +244,7 @@ function occurrenceKeyForDate(
   if (!date) return { error: `"${String(rawDate)}" is not a valid YYYY-MM-DD date` };
   if (date.getDay() !== template.startDay) {
     return {
-      error: `${String(rawDate)} is a ${DAY_LABELS[date.getDay()]} but "${template.title}" runs on ${DAY_LABELS[template.startDay]}s`,
+      error: `${String(rawDate)} is a ${WEEKDAY_LONG_LABELS[date.getDay()]} but "${template.title}" runs on ${WEEKDAY_LONG_LABELS[template.startDay]}s`,
     };
   }
   return { key: `${String(rawDate)}T${template.startTime}` };

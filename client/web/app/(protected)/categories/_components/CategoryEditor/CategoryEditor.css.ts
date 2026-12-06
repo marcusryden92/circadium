@@ -171,40 +171,6 @@ export const strictRow = style({
   gap: space["3"],
 });
 
-export const strictToggle = style({
-  display: "inline-flex",
-  width: 38,
-  height: 22,
-  border: `1px solid ${vars.glass.stroke}`,
-  borderRadius: radii.pill,
-  background: `color-mix(in srgb, ${vars.ink} 6%, transparent)`,
-  cursor: "pointer",
-  padding: space["0.5"],
-  alignItems: "center",
-  flexShrink: 0,
-  transition: themeTransition,
-  appearance: "none",
-  selectors: {
-    "&[data-on='true']": {
-      background: vars.ink,
-      borderColor: vars.ink,
-    },
-  },
-});
-
-export const strictToggleThumb = style({
-  width: 16,
-  height: 16,
-  borderRadius: radii.pill,
-  background: vars.paper,
-  transition: "transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-  selectors: {
-    [`${strictToggle}[data-on='true'] &`]: {
-      transform: "translateX(16px)",
-    },
-  },
-});
-
 export const strictLabel = style([
   text.row,
   {

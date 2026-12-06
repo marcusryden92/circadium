@@ -6,7 +6,7 @@ import {
   serializeRecurrenceExceptions,
   removeException,
   planIsRecurring,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
 import { useItem } from "../ItemContext";
 import { card, cardTitle } from "./RecurrenceExceptionsCard.css";
 

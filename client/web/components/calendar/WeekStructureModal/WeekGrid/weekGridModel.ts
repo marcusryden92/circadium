@@ -13,9 +13,13 @@ import {
   type TimeSpan,
 } from "@/components/calendar/timeGrid/timeGridGeometry";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { getWeekFirstDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { REFERENCE_WEEK_DATE } from "../constants";
-import { windowRangeOverlaps, type WorkingWindow } from "../timeWindow";
+import {
+  timeFromDate,
+  windowRangeOverlaps,
+  type WorkingWindow,
+} from "@circadium/shared/calendar-core/timeWindow";
 import type { WeekGridEvent } from "../eventSerializers";
 
 // The reference week: seven abstract weekdays drawn on the dates of one fixed
@@ -33,7 +37,7 @@ export const WEEK_HOUR_HEIGHT_MOBILE = 2 * 2.6 * 16;
 export type WeekGridMode = "templates" | "windows";
 
 export function referenceWeekStart(weekStartDay: WeekDayIntegers): Date {
-  return getWeekFirstDate(weekStartDay, REFERENCE_WEEK_DATE);
+  return dateTimeService.getWeekFirstDate(REFERENCE_WEEK_DATE, weekStartDay);
 }
 
 export function columnForWeekday(
@@ -151,12 +155,6 @@ export function weekGridAllowHook(
   };
 }
 
-function hhmm(date: Date): string {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(
-    date.getMinutes(),
-  ).padStart(2, "0")}`;
-}
-
 export function timeRangeText(span: TimeSpan): string {
-  return `${hhmm(span.start)} - ${hhmm(span.end)}`;
+  return `${timeFromDate(span.start)} - ${timeFromDate(span.end)}`;
 }

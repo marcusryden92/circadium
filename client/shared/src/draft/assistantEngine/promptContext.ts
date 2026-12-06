@@ -4,7 +4,8 @@ import type { DraftTemplate } from "../../draft/draftTemplates";
 import type { DraftPrecedenceState } from "../../draft/draftPrecedence";
 import type { DraftHabitsState } from "../../draft/draftHabits";
 import type { DraftSchedulingSettings } from "../../draft/draftSettings";
-import { DAY_NAMES } from "./constants";
+import { WEEKDAY_SHORT_LABELS } from "../../domain/weekdays";
+import { PRIORITY_DEFAULT } from "../../domain/plannerPriority";
 import type {
   DraftInboxItem,
   DraftLocationRef,
@@ -55,6 +56,12 @@ function buildGoalIndex(
         parts.push(goal.starts ? `at ${goal.starts}` : "NO START TIME SET");
       }
       if (goal.deadline) parts.push(`due ${goal.deadline}`);
+      // Only a non-neutral priority is worth the tokens: it is how the model
+      // learns which items the user ranked (onboarding stars ride as the top
+      // value) and so keeps them when reshaping.
+      if (goal.priority !== PRIORITY_DEFAULT) {
+        parts.push(`priority ${goal.priority}`);
+      }
       if (goal.completed) parts.push("completed");
       if (goal.recurrence) {
         parts.push(
@@ -112,7 +119,7 @@ function buildCategoryList(
     lines.push(`${indent}- ${parts.join(" | ")}`);
     for (const w of category.timeSlots) {
       lines.push(
-        `${indent}  - window ${w.id} | ${DAY_NAMES[w.day]} ${w.startTime}-${w.endTime}${
+        `${indent}  - window ${w.id} | ${WEEKDAY_SHORT_LABELS[w.day]} ${w.startTime}-${w.endTime}${
           windowExceptionIds.has(w.id)
             ? " | HAS HAND-MOVED/SKIPPED OCCURRENCES (re-timing drops them)"
             : ""
@@ -170,7 +177,7 @@ function buildTemplateList(
         : "Anywhere";
       const parts = [
         t.id,
-        `${DAY_NAMES[t.startDay]} ${t.startTime}-${blockEndLabel(t.startTime, t.duration)} (+${t.duration}min)`,
+        `${WEEKDAY_SHORT_LABELS[t.startDay]} ${t.startTime}-${blockEndLabel(t.startTime, t.duration)} (+${t.duration}min)`,
         `"${t.title}"`,
         location,
       ];
@@ -323,7 +330,7 @@ export function buildDynamicContext({
 
   const settingsList = [
     `- buffer time between placements: ${settings.bufferTimeMinutes} min`,
-    `- week starts on: ${DAY_NAMES[settings.weekStartDay] ?? settings.weekStartDay}`,
+    `- week starts on: ${WEEKDAY_SHORT_LABELS[settings.weekStartDay] ?? settings.weekStartDay}`,
     `- default transport mode: ${settings.defaultTransportMode}`,
   ].join("\n");
 
@@ -351,7 +358,7 @@ Scope your work to this goal unless the user asks for something broader.
 
   return `Today's date is ${today}. Ground all deadlines relative to it.
 
-GOAL INDEX (id | type | title | category | start/deadline | size)
+GOAL INDEX (id | type | title | category | start/deadline | priority when not the neutral 4 | size)
 ${buildGoalIndex(currentForest, categories)}
 
 USER CATEGORIES (nesting = hierarchy; each line: id: name | color | @location | flags; "window" lines are that category's time windows)

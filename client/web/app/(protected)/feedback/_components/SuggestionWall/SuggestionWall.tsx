@@ -7,7 +7,7 @@ import {
   ConfirmModal,
   Input,
   Loader,
-  vars,
+  StatusLine,
 } from "@/components/ui";
 import { useServerAction } from "@/hooks/useServerAction";
 import { useCurrentRole } from "@/hooks/useCurrentRole";
@@ -18,6 +18,7 @@ import {
   voteSuggestion,
   type SuggestionView,
 } from "@/lib/api/feedback";
+import { formatShortDate } from "@/utils/timeFormatting";
 import {
   card,
   cardHead,
@@ -25,7 +26,6 @@ import {
   composerHint,
   bodyArea,
   composerFooter,
-  statusText,
   list,
   emptyList,
   row,
@@ -49,15 +49,6 @@ const sortSuggestions = (items: SuggestionView[]): SuggestionView[] =>
       b.createdAt.localeCompare(a.createdAt) ||
       a.id.localeCompare(b.id),
   );
-
-const formatDate = (iso: string): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
-};
 
 export function SuggestionWall() {
   const isAdmin = useCurrentRole() === "ADMIN";
@@ -159,19 +150,7 @@ export function SuggestionWall() {
           >
             {isPending ? "Posting…" : "Post suggestion"}
           </Button>
-          {status && (
-            <span
-              className={statusText}
-              style={{
-                color:
-                  status.tone === "error"
-                    ? vars.status.error
-                    : vars.status.success,
-              }}
-            >
-              {status.text}
-            </span>
-          )}
+          <StatusLine status={status} placement="inline" />
         </div>
       </div>
 
@@ -214,7 +193,7 @@ export function SuggestionWall() {
                 <span className={rowTitle}>{s.title}</span>
                 {s.body && <p className={rowBody}>{s.body}</p>}
                 <span className={rowMeta}>
-                  {s.authorName} · {formatDate(s.createdAt)}
+                  {s.authorName} · {formatShortDate(s.createdAt, { fallback: "" })}
                 </span>
               </div>
               {(s.isMine || isAdmin) && (

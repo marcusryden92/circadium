@@ -7,6 +7,7 @@ import {
   Check,
   GripVertical,
 } from "lucide-react";
+import clsx from "clsx";
 
 import { TaskItemProps } from "@/lib/taskItem";
 import { iconBtn } from "@/lib/theme";
@@ -16,14 +17,19 @@ import TaskListWrapper from "./task-item-subcomponents/TaskListWrapper";
 import TaskHeader from "./task-item-subcomponents/TaskHeader";
 import DraggableItem from "@/components/draggable/DraggableItem";
 
-import { getRootParentId, getSubtasksById } from "@/utils/goalPageHandlers";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
-import { toggleSubtaskCompletion } from "@/utils/goal-handlers/subtaskCompletion";
-import { historyMessages } from "@/utils/historyMessages";
-import { moveToEdge, moveToMiddle } from "@/utils/goal-handlers/moveItem";
-import { sortSiblings } from "@/utils/goal-handlers/sortOrderKeys";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  getRootItem,
+  getSubtasksById,
+  isSubtaskCompletionLocked,
+} from "@circadium/shared/domain/goalPageHandlers";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { toggleSubtaskCompletion } from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
+import { sortSiblings } from "@circadium/shared/domain/goal-handlers/sortOrderKeys";
+import { useCalendarActions } from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import useClickOutside from "@/hooks/useClickOutside";
 import DragDisableListWrapper from "@/components/draggable/DragDisableListWrapper";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
@@ -47,7 +53,10 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
   const [shakeLocked, setShakeLocked] = useState(false);
   const { focusedTask, setFocusedTask, setCurrentlyClickedItem, moveGuard } =
     useDraggableContext();
-  const { updatePlannerArray } = useCalendarProvider();
+  const { updatePlannerArray } = useCalendarActions();
+  // The move menu computes and writes the move on every row, hidden ones
+  // included; the tree itself renders from the page's rows in `planner`.
+  const allPlanner = useAllPlanner();
 
   const subtasks = getSubtasksById(planner, task.id);
   const devMode = false;
@@ -56,12 +65,11 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
 
   // Subtask completion is gated on the root item being ready, so users can't
   // start checking off work before the goal has been finalized.
-  const rootId = getRootParentId(planner, task.id);
-  const rootItem = rootId ? planner.find((p) => p.id === rootId) : undefined;
-  const completionLocked = rootItem ? !rootItem.isReady : false;
+  const completionLocked = isSubtaskCompletionLocked(planner, task.id);
   // A recurring goal completes per period, not per row — its leaves are checked
   // off in the "Manage completion" modal, so the inline row checkbox is hidden
   // here to avoid the inert row-level toggle.
+  const rootItem = getRootItem(planner, task.id);
   const rootIsRecurring = rootItem
     ? plannerHasFlexibleRecurrence(rootItem)
     : false;
@@ -147,7 +155,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
       : null;
   // Outdenting past the rendered tree root would promote the row to a
   // top-level goal; stop at the root's children.
-  const canOutdent = !!task.parentId && task.parentId !== rootId;
+  const canOutdent = !!task.parentId && task.parentId !== rootItem?.id;
 
   const clickedItem = {
     taskId: task.id,
@@ -162,7 +170,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
 
   return (
     <div
-      className={`${itemRow} ${hasSubtasks ? itemRowWithSubtasks : ""}`}
+      className={clsx(itemRow, hasSubtasks && itemRowWithSubtasks)}
     >
       <DragDisableListWrapper taskId={task.id}>
         <DraggableItem
@@ -199,7 +207,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!prevSibling) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: prevSibling.id,
@@ -219,7 +227,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!nextSibling) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: nextSibling.id,
@@ -239,7 +247,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!prevSibling) return;
                       moveToMiddle({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         currentlyHoveredItem: prevSibling.id,
@@ -258,7 +266,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
                     runMove(e, () => {
                       if (!canOutdent || !task.parentId) return;
                       moveToEdge({
-                        planner,
+                        planner: allPlanner,
                         updatePlannerArray,
                         currentlyClickedItem: clickedItem,
                         targetId: task.parentId,
@@ -277,7 +285,11 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
           {hasSubtasks ? (
             <button
               type="button"
-              className={`${iconBtn({ size: "sm" })} ${chevronBtn} ${itemIsFocused ? chevronBtnFocused : ""}`}
+              className={clsx(
+                iconBtn({ size: "sm" }),
+                chevronBtn,
+                itemIsFocused && chevronBtnFocused,
+              )}
               onClick={(e) => {
                 e.stopPropagation();
                 setSubtasksMinimized((prev) => !prev);

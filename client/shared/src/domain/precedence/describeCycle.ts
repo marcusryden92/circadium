@@ -44,3 +44,18 @@ export function describeCycle(
   }
   return parts.join(" → ");
 }
+
+// Refusal copy for a blocked write: "link" for a new dependency, "order" for
+// a queue reorder.
+export function describeCycleRefusal(
+  kind: "link" | "order",
+  cycle: PrecedenceEdge[],
+  planners: Planner[],
+  queues: Queue[],
+): string {
+  const lead =
+    kind === "link"
+      ? "That link would create a loop"
+      : "That order would create a loop";
+  return `${lead}: ${describeCycle(cycle, planners, queues)}`;
+}

@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/api/client";
 // outside the OCC diff sync — nothing here touches calendar data or
 // dataVersion. Failures throw ApiError whose message is the API's detail
 // string (the same user-facing wording the retired actions threw), which
-// useServerAction surfaces as-is.
+// useServerAction shows through describeApiError.
 
 export interface SuggestionView {
   id: string;

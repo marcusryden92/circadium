@@ -1,39 +1,22 @@
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
+import { getGoalTree } from "@circadium/shared/domain/goalPageHandlers";
+import { toggleGoalIsReady } from "@circadium/shared/domain/goal-handlers/toggleGoalIsReady";
 import {
-  deleteGoal,
-  getGoalTree,
-  getTaskTreeIds,
-} from "@/utils/goalPageHandlers";
-import { toggleGoalIsReady } from "@/utils/goal-handlers/toggleGoalIsReady";
-import { assignCategoryToSubtrees } from "@/utils/plannerBulkActions";
-import { historyMessages } from "@/utils/historyMessages";
+  assignCategoryToSubtrees,
+  setColorOnSubtrees,
+} from "@circadium/shared/domain/plannerBulkActions";
+import {
+  patchPlanner,
+  setPlannerLocation,
+} from "@circadium/shared/domain/plannerPatch";
+import { PLANNER_FIELD_LABELS } from "@circadium/shared/domain/plannerFieldLabels";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { Planner, Category } from "@/types/prisma";
 
 type UpdatePlannerArrayFn = (
   planner: Planner[] | ((prev: Planner[]) => Planner[]),
   label: string,
 ) => void;
-
-// Friendly names for the fields handleUpdateField reaches, so undo toasts
-// speak plain language instead of column names.
-const FIELD_LABELS: Partial<Record<keyof Planner, string>> = {
-  starts: "start time",
-  deadline: "deadline",
-  duration: "duration",
-  priority: "priority",
-  plannerType: "type",
-  recurrence: "repeat rule",
-  recurrenceExceptions: "occurrence exceptions",
-  allowedTimes: "allowed times",
-  earliestStartDate: "earliest start",
-  maxMinutesPerDay: "daily limit",
-  splitting: "splitting",
-  notes: "notes",
-  useParentLocation: "location inheritance",
-  completedStartTime: "completion time",
-  completedEndTime: "completion time",
-};
 
 export function useItemHandlers(
   item: Planner | undefined,
@@ -43,8 +26,6 @@ export function useItemHandlers(
   categoryHasLocation: boolean = false,
   categories: Category[] = [],
 ) {
-  const router = useRouter();
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showResetLocationsConfirm, setShowResetLocationsConfirm] =
     useState(false);
   const [locationOverrideEnabled, setLocationOverrideEnabled] = useState(
@@ -56,26 +37,12 @@ export function useItemHandlers(
       if (!item || !newTitle.trim()) return;
       updatePlannerArray(
         (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? {
-                  ...p,
-                  title: newTitle.trim(),
-                  updatedAt: new Date().toISOString(),
-                }
-              : p,
-          ),
+          patchPlanner(prev, item.id, { title: newTitle.trim() }),
         historyMessages.item.rename(newTitle.trim()),
       );
     },
     [item, updatePlannerArray],
   );
-
-  const handleDelete = useCallback(() => {
-    if (!item) return;
-    deleteGoal({ updateAll, taskId: item.id, title: item.title });
-    router.push("/items");
-  }, [item, updateAll, router]);
 
   const handleToggleReady = useCallback(() => {
     if (!item) return;
@@ -90,13 +57,11 @@ export function useItemHandlers(
     (field: keyof Planner, value: unknown) => {
       if (!item) return;
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? { ...p, [field]: value, updatedAt: new Date().toISOString() }
-              : p,
-          ),
-        historyMessages.item.field(FIELD_LABELS[field] ?? field, item.title),
+        (prev: Planner[]) => patchPlanner(prev, item.id, { [field]: value }),
+        historyMessages.item.field(
+          PLANNER_FIELD_LABELS[field] ?? field,
+          item.title,
+        ),
       );
     },
     [item, updatePlannerArray],
@@ -105,20 +70,12 @@ export function useItemHandlers(
   const handleColorChange = useCallback(
     (color: string) => {
       if (!item) return;
-      // A goal and its subtasks read as one block on the calendar, so recolor
-      // the whole subtree, not just this row.
-      const treeIds = new Set(getTaskTreeIds(planner, item.id));
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            treeIds.has(p.id)
-              ? { ...p, color, updatedAt: new Date().toISOString() }
-              : p,
-          ),
+        (prev: Planner[]) => setColorOnSubtrees(prev, [item.id], color),
         historyMessages.item.field("color", item.title),
       );
     },
-    [item, planner, updatePlannerArray],
+    [item, updatePlannerArray],
   );
 
   const handleDateChange = useCallback(
@@ -158,7 +115,8 @@ export function useItemHandlers(
 
   // No cascade prompt: subtasks default to inheriting via the parent-chain
   // walk, so a root change flows down by itself; deliberate child overrides
-  // are left alone ("Reset sub-goal places" is the explicit tree-wide reset).
+  // are left alone ("Reset sub-goal locations" is the explicit tree-wide
+  // reset).
   //
   // Picking a location from the item's own picker is an explicit choice, so it
   // must also stop inheriting from the category (clear useParentLocation) —
@@ -168,17 +126,7 @@ export function useItemHandlers(
     (locationId: string | null) => {
       if (!item) return;
       updatePlannerArray(
-        (prev: Planner[]) =>
-          prev.map((p) =>
-            p.id === item.id
-              ? {
-                  ...p,
-                  locationId,
-                  useParentLocation: false,
-                  updatedAt: new Date().toISOString(),
-                }
-              : p,
-          ),
+        (prev: Planner[]) => setPlannerLocation(prev, item.id, locationId),
         historyMessages.item.field("location", item.title),
       );
     },
@@ -210,11 +158,8 @@ export function useItemHandlers(
   }, [item, planner, updatePlannerArray]);
 
   return {
-    showDeleteConfirm,
-    setShowDeleteConfirm,
     locationOverrideEnabled,
     handleSaveTitle,
-    handleDelete,
     handleToggleReady,
     handleUpdateField,
     handleColorChange,

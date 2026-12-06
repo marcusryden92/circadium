@@ -1,9 +1,10 @@
 import { useEffect } from "react";
+import { isEditableTarget } from "@/utils/isEditableTarget";
 import type { Planner } from "@/types/prisma";
-import type { TriageType } from "../_constants";
+import type { TriageType } from "@circadium/shared/domain/plannerFactory";
 
 // Global keyboard handlers for the triage flow. Suppressed when focus is in
-// an input/textarea/select (lets the user type freely) and when the event
+// an input/textarea/select or editable content (lets the user type freely) and when the event
 // originates inside the category picker (so its own arrow/Enter navigation
 // wins over the queue's). Escape inside an input blurs it.
 //
@@ -37,9 +38,8 @@ export function useCaptureKeyboard({
     if (!selected || paused) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-        if (e.key === "Escape") (target as HTMLElement).blur();
+      if (isEditableTarget(target)) {
+        if (e.key === "Escape") target?.blur();
         return;
       }
       if (target?.closest("[data-capture-picker]")) return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { vars } from "@/components/ui";
+import { windowPinstripe } from "@/lib/theme/effects";
 import { eventBox, eventTitle, eventTime } from "./EventTile.css";
 
 interface EventTileProps {
@@ -26,11 +27,12 @@ export function EventTile({
 }: EventTileProps) {
   const isWindow = kind === "window";
   const bg = isWindow
-    ? `repeating-linear-gradient(45deg, transparent 0 6px, ${color} 6px 7.5px), ${
+    ? windowPinstripe(
+        color,
         assigned
           ? `color-mix(in srgb, ${color} 80%, transparent)`
-          : `color-mix(in srgb, ${vars.ink} 8%, transparent)`
-      }`
+          : `color-mix(in srgb, ${vars.ink} 8%, transparent)`,
+      )
     : color;
 
   return (

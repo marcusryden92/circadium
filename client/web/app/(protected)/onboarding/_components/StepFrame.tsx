@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import clsx from "clsx";
 import {
   frameWrap,
   card,
@@ -25,8 +26,8 @@ type StepFrameProps = {
   footer: ReactNode;
   onSkip?: () => void;
   skipDisabled?: boolean;
-  // Breaks out of the narrow form width — used by the embedded AI step's
-  // split-pane workspace.
+  // Breaks out of the narrow form width — used by the embedded assistant's
+  // split-pane workspace and the week reveal.
   wide?: boolean;
 };
 
@@ -49,7 +50,7 @@ export function StepFrame({
             {Array.from({ length: totalSteps }).map((_, i) => (
               <span
                 key={i}
-                className={`${segment} ${i <= stepIndex ? segmentFilled : ""}`}
+                className={clsx(segment, i <= stepIndex && segmentFilled)}
               />
             ))}
           </div>

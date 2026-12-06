@@ -1,8 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { v4 as uuidv4 } from "uuid";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  useCategories,
+  useTemplate,
+  useLocations,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import type { EventTemplate } from "@/types/prisma";
 import { completeOnboarding } from "@/lib/api/profile";
 import {
@@ -13,13 +23,17 @@ import {
 import {
   buildWeekTemplates,
   reconcileWeekTemplateRows,
+  weekFormFromState,
   DEFAULT_WEEK,
-  type WeekFormInput,
   type WeekUIState,
 } from "./_lib/weekTemplates";
 import { applyWorkCategory, clearWorkCategoryWindows } from "./_lib/workCategory";
+import { findByName, normalizeName } from "./_lib/nameMatching";
 import {
   applyBrainDump,
+  fromCommittedMap,
+  snapshotDump,
+  toCommittedMap,
   type CommittedDump,
   type DumpItem,
 } from "./_lib/brainDumpRows";
@@ -29,31 +43,31 @@ import {
   clearProgress,
   type StoredProgress,
 } from "./_lib/onboardingProgress";
-import { historyMessages } from "@/utils/historyMessages";
-import { captureEvent } from "@/utils/analytics";
 import {
-  makeEmptyRow,
-  type LocationRow,
-} from "./_components/LocationRows";
-import { WelcomeStep } from "./_steps/WelcomeStep";
-import { RolesStep } from "./_steps/RolesStep";
-import { LocationsStep } from "./_steps/LocationsStep";
-import { WeekStep } from "./_steps/WeekStep";
+  nextStepIndex,
+  prevStepIndex,
+  STEP,
+  TOTAL_STEPS,
+} from "./_lib/onboardingSteps";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { captureEvent } from "@/utils/analytics";
+import { clamp } from "@/utils/clamp";
 import { BrainDumpStep } from "./_steps/BrainDumpStep";
+import { PrioritiesStep } from "./_steps/PrioritiesStep";
 import { OnboardingAIStep } from "./_steps/OnboardingAIStep";
-
-const TOTAL_STEPS = 6;
+import { RolesStep } from "./_steps/RolesStep";
+import { WeekStep } from "./_steps/WeekStep";
+import { CalendarsStep } from "./_steps/CalendarsStep";
+import { RevealStep } from "./_steps/RevealStep";
 
 export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
-  const {
-    categories,
-    template,
-    locations,
-    userId,
-    isLoaded,
-    updateAll,
-    updatePlannerArray,
-  } = useCalendarProvider();
+  const router = useRouter();
+  const userId = useCalendarUserId();
+  const categories = useCategories();
+  const template = useTemplate();
+  const locations = useLocations();
+  const isLoaded = useIsCalendarLoaded();
+  const { updateAll, updatePlannerArray } = useCalendarActions();
 
   // Parsed once per mount; every initializer below reads from this instead of
   // re-reading localStorage.
@@ -65,31 +79,28 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   // is harmless.
   const [stepIndex, setStepIndex] = useState<number>(() => {
     if (initialProgress && typeof initialProgress.stepIndex === "number") {
-      return Math.min(Math.max(initialProgress.stepIndex, 0), TOTAL_STEPS - 1);
+      return clamp(initialProgress.stepIndex, 0, TOTAL_STEPS - 1);
     }
-    return 0;
+    return STEP.capture;
   });
-
-  // Step form state. Prefills that depend on server data (existing roles,
-  // existing locations, the Work location auto-pick) run as effects below —
-  // the overlay mounts before the initial fetch resolves, so a mount-time
-  // initializer would always see empty arrays.
-  const [roles, setRoles] = useState<RoleSelection[]>([]);
-  const [locationRows, setLocationRows] = useState<LocationRow[]>([
-    makeEmptyRow("Home"),
-    makeEmptyRow("Work"),
-  ]);
-  const [week, setWeek] = useState<WeekUIState>(
-    () => initialProgress?.week ?? DEFAULT_WEEK,
-  );
 
   // Brain-dump jots; the id on each becomes the Planner row id (idempotency
   // key), so re-committing on Back/forward upserts instead of duplicating.
   const [dumpItems, setDumpItems] = useState<DumpItem[]>(
     () => initialProgress?.dumpItems ?? [],
   );
+  const [roles, setRoles] = useState<RoleSelection[]>([]);
+  const [week, setWeek] = useState<WeekUIState>(
+    () => initialProgress?.week ?? DEFAULT_WEEK,
+  );
 
   const [finishing, setFinishing] = useState(false);
+
+  // Set when the assistant can't help this session (turning it on failed, or
+  // a turn failed before it drafted anything). The assistant step then shows
+  // the preset roles picker instead. Not persisted: a reload tries the
+  // assistant again.
+  const [aiFallback, setAiFallback] = useState(false);
 
   // What this flow committed, so re-committing (Back/forward, or a resumed
   // session) reconciles instead of stacking duplicates. Roles and week track
@@ -105,12 +116,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     initialProgress?.weekWorkApplied ?? false,
   );
   const dumpCommitted = useRef<Map<string, CommittedDump>>(
-    new Map(
-      (initialProgress?.dumpCommitted ?? []).map((d) => [
-        d.id,
-        { title: d.title, type: d.type },
-      ]),
-    ),
+    toCommittedMap(initialProgress?.dumpCommitted ?? []),
   );
   const aiConversationId = useRef<string | null>(
     initialProgress?.aiConversationId ?? null,
@@ -119,63 +125,38 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   // Touched flags gate the data-driven prefills: once the user has edited a
   // step's state, a late-arriving snapshot must not overwrite it.
   const rolesTouched = useRef(false);
-  const rowsTouched = useRef(false);
   const weekTouched = useRef(initialProgress?.week != null);
 
   const handleRolesChange = useCallback((next: RoleSelection[]) => {
     rolesTouched.current = true;
     setRoles(next);
   }, []);
-  const handleRowsChange = useCallback((next: LocationRow[]) => {
-    rowsTouched.current = true;
-    setLocationRows(next);
-  }, []);
   const handleWeekChange = useCallback((next: WeekUIState) => {
     weekTouched.current = true;
     setWeek(next);
   }, []);
 
-  // Prefill picked roles from existing top-level categories once the initial
-  // snapshot lands (returning user, or a resumed session whose roles were
-  // already committed). Without this a resumed Roles step renders empty and a
-  // Continue would deselect-and-delete every owned role.
+  // Prefill the fallback roles picker from existing top-level categories
+  // (roles an earlier assistant pass saved, or a returning user's) once both
+  // the fallback is showing and the snapshot has hydrated. Without this the
+  // picker renders empty and a Continue would deselect-and-delete every role
+  // the flow owns.
   const rolesPrefilled = useRef(false);
   useEffect(() => {
-    if (!isLoaded || rolesPrefilled.current) return;
+    if (!aiFallback || !isLoaded || rolesPrefilled.current) return;
     rolesPrefilled.current = true;
     if (rolesTouched.current) return;
     const prefill = prefillRoleSelections(categories);
     if (prefill.length > 0) setRoles(prefill);
-  }, [isLoaded, categories]);
+  }, [aiFallback, isLoaded, categories]);
 
-  // Prefill location rows from existing locations when they hydrate (they
-  // arrive with the calendar bootstrap, a beat after first paint).
-  const rowsPrefilled = useRef(false);
-  useEffect(() => {
-    if (rowsPrefilled.current || rowsTouched.current) return;
-    if (locations.length === 0) return;
-    rowsPrefilled.current = true;
-    setLocationRows([
-      ...locations.map((l) => ({
-        key: uuidv4(),
-        name: l.name,
-        query: l.address,
-        selected: null,
-        createdId: l.id,
-      })),
-      makeEmptyRow(),
-    ]);
-  }, [locations]);
-
-  // Auto-pick a location named "Work" for the work-hours block the first time
-  // one exists — including the one the user just created on the Locations
-  // step. Never fires once the user has edited the Week form.
+  // Auto-pick a location named "Work" for the work hours the first time one
+  // exists; the flow never asks for a location. Never fires once the user has
+  // edited the sleep-and-work form.
   const workLocationAutoPicked = useRef(initialProgress?.week != null);
   useEffect(() => {
     if (workLocationAutoPicked.current || weekTouched.current) return;
-    const workLocation = locations.find(
-      (l) => l.name.trim().toLowerCase() === "work",
-    );
+    const workLocation = findByName(locations, "work");
     if (!workLocation) return;
     workLocationAutoPicked.current = true;
     setWeek((prev) =>
@@ -186,18 +167,14 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   const persistProgress = useCallback(
     (step: number) => {
       saveProgress(userId, {
-        version: 4,
+        version: 7,
         stepIndex: step,
         roleCommittedIds: [...roleCommittedIds.current],
         weekTemplateIds: [...weekTemplateIds.current],
         week: weekTouched.current ? week : null,
         weekWorkApplied: weekWorkApplied.current,
         dumpItems,
-        dumpCommitted: [...dumpCommitted.current].map(([id, s]) => ({
-          id,
-          title: s.title,
-          type: s.type,
-        })),
+        dumpCommitted: fromCommittedMap(dumpCommitted.current),
         aiConversationId: aiConversationId.current,
       });
     },
@@ -217,11 +194,37 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     [persistProgress, stepIndex],
   );
 
-  const goNext = useCallback(() => {
-    captureEvent("onboarding_step_completed", { step: stepIndex });
-    setStepIndex((i) => Math.min(i + 1, TOTAL_STEPS - 1));
-  }, [stepIndex]);
-  const goBack = useCallback(() => setStepIndex((i) => Math.max(i - 1, 0)), []);
+  const handleAssistantUnavailable = useCallback(() => setAiFallback(true), []);
+
+  const hasJots = dumpItems.length > 0;
+
+  const goNext = useCallback(
+    (withJots: boolean = hasJots) => {
+      captureEvent("onboarding_step_completed", { step: stepIndex });
+      setStepIndex((i) => nextStepIndex(i, withJots));
+    },
+    [stepIndex, hasJots],
+  );
+  const goBack = useCallback(
+    () => setStepIndex((i) => prevStepIndex(i, hasJots)),
+    [hasJots],
+  );
+  // Stable while a step is showing: the assistant folds its onSaved into the
+  // save callback it reports, so an inline arrow would churn that report.
+  const advance = useCallback(() => goNext(), [goNext]);
+
+  const commitBrainDump = useCallback(
+    (items: DumpItem[]) => {
+      const nowIso = new Date().toISOString();
+      const prevCommitted = dumpCommitted.current;
+      updatePlannerArray(
+        (prev) => applyBrainDump(prev, items, prevCommitted, userId, nowIso),
+        historyMessages.onboarding.commit,
+      );
+      dumpCommitted.current = toCommittedMap(snapshotDump(items));
+    },
+    [updatePlannerArray, userId],
+  );
 
   const commitRoles = useCallback(() => {
     const nowIso = new Date().toISOString();
@@ -232,7 +235,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     // on isLoaded and this flow is the only categories writer while the
     // overlay is up.
     const candidateIds = new Map(
-      roles.map((r) => [r.name.trim().toLowerCase(), uuidv4()] as const),
+      roles.map((r) => [normalizeName(r.name), uuidv4()] as const),
     );
     const { categories: nextCategories, ownedIds } = reconcileRoleCategories(
       categories,
@@ -249,37 +252,11 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   }, [roles, categories, updateAll, userId]);
 
   const commitWeek = useCallback(() => {
-    // Home-based blocks (sleep, routines) default to a location named "Home"
-    // when the user has one — mirrors the Work-location auto-pick. Absent a
-    // Home location, they stay Anywhere (null).
-    const homeLocationId =
-      locations.find((l) => l.name.trim().toLowerCase() === "home")?.id ?? null;
-    const form: WeekFormInput = {
-      sleep: week.sleepEnabled
-        ? { start: week.sleepStart, end: week.sleepEnd, locationId: homeLocationId }
-        : null,
-      work: week.workEnabled
-        ? {
-            start: week.workStart,
-            end: week.workEnd,
-            days: week.workDays,
-            locationId: week.workLocationId,
-          }
-        : null,
-      exercise: week.exerciseEnabled
-        ? {
-            start: week.exerciseStart,
-            end: week.exerciseEnd,
-            days: week.exerciseDays,
-          }
-        : null,
-      morning: week.morningEnabled
-        ? { start: week.morningStart, end: week.morningEnd, locationId: homeLocationId }
-        : null,
-      evening: week.eveningEnabled
-        ? { start: week.eveningStart, end: week.eveningEnd, locationId: homeLocationId }
-        : null,
-    };
+    // Sleep defaults to a location named "Home" when the user has one —
+    // mirrors the Work-location auto-pick. Absent a Home location, it stays
+    // Anywhere (null).
+    const homeLocationId = findByName(locations, "home")?.id ?? null;
+    const form = weekFormFromState(week, homeLocationId);
     const nowIso = new Date().toISOString();
     // Mint templates outside the updater, reusing the previously committed row
     // for any unchanged block so a Back/forward pass produces an empty diff
@@ -295,9 +272,10 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
       ...prev.filter((t) => !prevOwned.has(t.id)),
       ...built,
     ];
-    // Sleep rides as a template; work hours become windows on a Work category
-    // (nested under Professional). Disabling work after a commit clears the
-    // windows this flow applied — the reconcile has to work in both
+    // Sleep rides as a template; work hours become windows on the work
+    // category (an existing one the assistant or the user made, matched by
+    // name, else Professional > Work). Disabling work after a commit clears
+    // the windows this flow applied — the reconcile has to work in both
     // directions. Both go in one updateAll so they share a regen.
     const hasWork = Boolean(form.work && form.work.days.length > 0);
     updateAll(
@@ -316,86 +294,71 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
     weekWorkApplied.current = hasWork;
   }, [week, template, locations, updateAll, userId]);
 
-  const commitBrainDump = useCallback(() => {
-    const nowIso = new Date().toISOString();
-    const items = dumpItems;
-    const prevCommitted = dumpCommitted.current;
-    updatePlannerArray(
-      (prev) => applyBrainDump(prev, items, prevCommitted, userId, nowIso),
-      historyMessages.onboarding.commit,
-    );
-    dumpCommitted.current = new Map(
-      items.map((it) => [it.id, { title: it.title.trim(), type: it.type }]),
-    );
-  }, [dumpItems, updatePlannerArray, userId]);
-
-  const finish = useCallback(async () => {
-    setFinishing(true);
-    captureEvent("onboarding_finished", {
-      atStep: stepIndex,
-      skippedFromWelcome: stepIndex === 0,
-    });
-    let stamped = false;
-    try {
-      await completeOnboarding();
-      stamped = true;
-    } catch {
-      // Don't trap the user if the stamp fails; every surface this flow sets
-      // up (roles, locations, week, capture) is reachable on its own.
-    }
-    // Only clear progress once the stamp landed — otherwise the server gate
-    // re-shows onboarding on the next load, and we want it to resume where the
-    // user was (with their jots) rather than restart from scratch.
-    if (stamped) {
-      clearProgress(userId);
-    }
-    onComplete();
-  }, [onComplete, userId, stepIndex]);
+  const finish = useCallback(
+    async (destination?: string) => {
+      setFinishing(true);
+      captureEvent("onboarding_finished", {
+        atStep: stepIndex,
+        skippedFromWelcome: stepIndex === STEP.capture,
+        assistantFallback: aiFallback,
+      });
+      let stamped = false;
+      try {
+        await completeOnboarding();
+        stamped = true;
+      } catch {
+        // Don't trap the user if the stamp fails; every surface this flow
+        // sets up (capture, roles, sleep, work hours) is reachable on its own.
+      }
+      // Only clear progress once the stamp landed — otherwise the server gate
+      // re-shows onboarding on the next load, and we want it to resume where
+      // the user was (with their jots) rather than restart from scratch.
+      if (stamped) {
+        clearProgress(userId);
+      }
+      if (destination) router.push(destination);
+      onComplete();
+    },
+    [onComplete, userId, stepIndex, aiFallback, router],
+  );
 
   switch (stepIndex) {
-    case 0:
+    case STEP.capture:
       return (
-        <WelcomeStep
-          stepIndex={0}
+        <BrainDumpStep
+          stepIndex={STEP.capture}
           totalSteps={TOTAL_STEPS}
-          onGetStarted={goNext}
-          onSkipSetup={finish}
+          items={dumpItems}
+          onChange={setDumpItems}
+          continueDisabled={!isLoaded}
+          onContinue={(items) => {
+            setDumpItems(items);
+            commitBrainDump(items);
+            goNext(items.length > 0);
+          }}
+          onSkipSetup={() => void finish()}
           finishing={finishing}
         />
       );
-    case 1:
+    case STEP.priorities:
       return (
-        <RolesStep
-          stepIndex={1}
+        <PrioritiesStep
+          stepIndex={STEP.priorities}
           totalSteps={TOTAL_STEPS}
-          selections={roles}
-          onChange={handleRolesChange}
+          items={dumpItems}
+          onChange={setDumpItems}
           onBack={goBack}
           continueDisabled={!isLoaded}
           onContinue={() => {
-            commitRoles();
+            commitBrainDump(dumpItems);
             goNext();
           }}
-          onSkip={goNext}
         />
       );
-    case 2:
-      return (
-        <LocationsStep
-          stepIndex={2}
-          totalSteps={TOTAL_STEPS}
-          rows={locationRows}
-          onRowsChange={handleRowsChange}
-          onBack={goBack}
-          continueDisabled={!isLoaded}
-          onContinue={goNext}
-          onSkip={goNext}
-        />
-      );
-    case 3:
+    case STEP.rhythm:
       return (
         <WeekStep
-          stepIndex={3}
+          stepIndex={STEP.rhythm}
           totalSteps={TOTAL_STEPS}
           value={week}
           onChange={handleWeekChange}
@@ -405,36 +368,53 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
             commitWeek();
             goNext();
           }}
-          onSkip={goNext}
+          onSkip={advance}
         />
       );
-    case 4:
+    case STEP.calendars:
       return (
-        <BrainDumpStep
-          stepIndex={4}
+        <CalendarsStep
+          stepIndex={STEP.calendars}
           totalSteps={TOTAL_STEPS}
-          items={dumpItems}
-          onChange={setDumpItems}
+          onBack={goBack}
+          onContinue={advance}
+          onBeforeConnect={() => persistProgress(STEP.calendars)}
+        />
+      );
+    case STEP.assistant:
+      return aiFallback ? (
+        <RolesStep
+          stepIndex={STEP.assistant}
+          totalSteps={TOTAL_STEPS}
+          selections={roles}
+          onChange={handleRolesChange}
           onBack={goBack}
           continueDisabled={!isLoaded}
           onContinue={() => {
-            commitBrainDump();
+            commitRoles();
             goNext();
           }}
-          onSkip={goNext}
+          onSkip={advance}
+        />
+      ) : (
+        <OnboardingAIStep
+          stepIndex={STEP.assistant}
+          totalSteps={TOTAL_STEPS}
+          onBack={goBack}
+          onContinue={advance}
+          resumeConversationId={aiConversationId.current}
+          onConversationIdChange={handleAiConversationIdChange}
+          onUnavailable={handleAssistantUnavailable}
         />
       );
     default:
       return (
-        <OnboardingAIStep
-          stepIndex={5}
+        <RevealStep
+          stepIndex={STEP.reveal}
           totalSteps={TOTAL_STEPS}
           onBack={goBack}
-          onFinish={finish}
-          onSkip={finish}
+          onFinish={() => void finish("/calendar")}
           finishing={finishing}
-          resumeConversationId={aiConversationId.current}
-          onConversationIdChange={handleAiConversationIdChange}
         />
       );
   }

@@ -87,6 +87,15 @@ export function pinchZoomDelta(ratio: number, logRange: number): number {
   return (100 * Math.log(ratio)) / logRange;
 }
 
+// The additive 0-100 slider delta for one wheel event while zooming. Line-mode
+// wheels report lines, so they count as 16px each.
+export function wheelZoomDelta(e: {
+  deltaY: number;
+  deltaMode: number;
+}): number {
+  return -e.deltaY * (e.deltaMode === 1 ? 16 : 1) * 0.06;
+}
+
 // Client -> element-local coordinates for a canvas surface.
 export function clientToCanvasPoint(
   rect: { left: number; top: number },

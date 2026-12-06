@@ -64,4 +64,18 @@ export type UncompletedItem = {
   kind: "task" | "goal" | "plan";
   categoryName?: string;
   categoryColor?: string | null;
+  // The root goal a step belongs to; absent for a top-level item.
+  goalTitle?: string;
 };
+
+// Unanswered rows split by age: the Agenda shows the recent ones, the
+// catch-up flow takes the rest.
+export type UncompletedSplit = {
+  recent: UncompletedItem[];
+  older: UncompletedItem[];
+};
+
+export type LifecycleBarModel =
+  | { kind: "catchUp"; count: number; text: string }
+  | { kind: "park"; plannerId: string; title: string; text: string }
+  | { kind: "pausedReminder"; plannerId: string; title: string; text: string };

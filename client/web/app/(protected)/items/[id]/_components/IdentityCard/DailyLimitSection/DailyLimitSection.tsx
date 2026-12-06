@@ -1,7 +1,7 @@
 "use client";
 
 import { DurationField, FieldStack } from "@/components/ui";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { useItem } from "../../ItemContext";
 import { RuleRow } from "../RuleRow";
 
@@ -21,7 +21,7 @@ export function DailyLimitSection() {
     <RuleRow
       label="Daily limit"
       enabled={enabled}
-      summary={enabled ? `${formatMinutesToHours(limit)} per day` : "Off"}
+      summary={enabled ? `${formatDurationWithZero(limit)} per day` : "Off"}
       onToggle={(checked) =>
         updateField(
           "maxMinutesPerDay",

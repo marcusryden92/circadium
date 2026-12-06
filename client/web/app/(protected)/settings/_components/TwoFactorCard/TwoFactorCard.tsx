@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { ConfirmModal, Field, PasswordInput } from "@/components/ui";
+import {
+  ConfirmModal,
+  Field,
+  PasswordInput,
+  StatusLine,
+  Switch,
+} from "@/components/ui";
 import { setTwoFactor } from "@/lib/api/auth";
-import { describeApiError } from "@/lib/api/errorMessage";
 import { useServerAction } from "@/hooks/useServerAction";
-import { space } from "@/lib/theme";
-import { StatusLine } from "../StatusLine";
+import { ModalErrorText } from "../ModalErrorText";
 import {
   card,
   cardTitle,
@@ -14,27 +18,19 @@ import {
   toggleMain,
   toggleHead,
   toggleBody,
-  toggleSwitch,
-  toggleSwitchOn,
-  toggleKnob,
-  toggleKnobOn,
   footerRow,
+  modalColumn,
+  modalText,
 } from "../../page.css";
 
 async function saveTwoFactor(values: {
   currentPassword: string;
   enabled: boolean;
-}): Promise<{ success?: string; error?: string }> {
-  try {
-    await setTwoFactor(values);
-    return {
-      success: values.enabled
-        ? "Two-factor authentication enabled."
-        : "Two-factor authentication disabled.",
-    };
-  } catch (error) {
-    return { error: describeApiError(error) };
-  }
+}): Promise<string> {
+  await setTwoFactor(values);
+  return values.enabled
+    ? "Two-factor authentication enabled."
+    : "Two-factor authentication disabled.";
 }
 
 interface TwoFactorCardProps {
@@ -50,7 +46,7 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
   const [enabled, setEnabled] = useState(initialEnabled);
   const [confirming, setConfirming] = useState(false);
   const [password, setPassword] = useState("");
-  const { run, status, isPending, setSuccess, setError, clear } =
+  const { runReporting, status, isPending, clear } =
     useServerAction(saveTwoFactor);
 
   const next = !enabled;
@@ -64,14 +60,8 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
   const confirm = async () => {
     if (password.length === 0) return;
     clear();
-    const result = await run({ currentPassword: password, enabled: next });
-    if (!result) return;
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
+    if (!(await runReporting({ currentPassword: password, enabled: next }))) return;
     setEnabled(next);
-    setSuccess(result.success ?? "");
     setConfirming(false);
     setPassword("");
   };
@@ -88,19 +78,18 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
               : "Off — sign-in only requires your password."}
           </div>
         </div>
-        <button
-          type="button"
-          className={`${toggleSwitch} ${enabled ? toggleSwitchOn : ""}`}
-          onClick={() => {
+        {/* Controlled by `enabled`, which changes only after the server
+            confirms, so the switch shows the real state while the modal is
+            open and after a cancel or a failure. */}
+        <Switch
+          checked={enabled}
+          onCheckedChange={() => {
             clear();
             setConfirming(true);
           }}
           disabled={isPending}
-          aria-pressed={enabled}
           aria-label="Toggle two-factor authentication"
-        >
-          <span className={`${toggleKnob} ${enabled ? toggleKnobOn : ""}`} />
-        </button>
+        />
       </div>
       {status && !confirming && (
         <div className={footerRow}>
@@ -118,8 +107,8 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
         onCancel={close}
         onConfirm={confirm}
         body={
-          <div style={{ display: "flex", flexDirection: "column", gap: space["3.5"] }}>
-            <p style={{ margin: 0 }}>
+          <div className={modalColumn}>
+            <p className={modalText}>
               {next
                 ? "Each sign-in will also need a code we email you."
                 : "Signing in will need only your password."}{" "}
@@ -133,11 +122,7 @@ export function TwoFactorCard({ initialEnabled }: TwoFactorCardProps) {
                 disabled={isPending}
               />
             </Field>
-            {status?.tone === "error" && (
-              <span style={{ fontSize: 12, opacity: 0.85 }} aria-live="polite">
-                {status.text}
-              </span>
-            )}
+            <ModalErrorText status={status} />
           </div>
         }
       />

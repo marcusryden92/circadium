@@ -1,12 +1,12 @@
-import type { DraftForest } from "@/utils/draft/plannerForestToJson";
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
+import type { DraftForest } from "@circadium/shared/draft/plannerForestToJson";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 import {
   draftValidateSubtreeOrder,
   isDraftDependencyEndpoint,
   pruneDraftPrecedence,
   type DraftPrecedenceState,
-} from "@/utils/draft/draftPrecedence";
-import { moveDraftItem } from "@/utils/draft/draftForestOps";
+} from "@circadium/shared/draft/draftPrecedence";
+import { moveDraftItem } from "@circadium/shared/draft/draftForestOps";
 
 // Node-level dependency data safety in the draft layers. The assistant does
 // not AUTHOR node edges in v1, but its layers must not destroy user-authored

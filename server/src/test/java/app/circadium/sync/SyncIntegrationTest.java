@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.circadium.TestcontainersConfiguration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -16,6 +17,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -209,7 +212,67 @@ class SyncIntegrationTest {
         assertThat(count("PlannerDependencies", me)).isZero();
     }
 
-    /** 3,000 planner items carry 87,000 values, past the 65,535 parameters a statement may bind. */
+    /**
+     * The lifecycle fields ride create and update like any planner column and come back in the bootstrap. A row
+     * that leaves them out, as every client built before them does, is written as the active row the client reads
+     * it as, on update as well as on create.
+     */
+    @Test
+    void theLifecycleFieldsSurviveCreateUpdateAndBootstrap() throws Exception {
+        String userId = newUser();
+        String paused = userId + "-paused";
+        String bare = userId + "-bare";
+
+        ObjectNode changes = changes();
+        add(changes, "planner", "create", planner(paused, "Paused").put("lifecycleState", "PAUSED")
+                .putNull("archivedReason").put("pausedRemindAt", "2026-04-01T00:00:00.000Z").put("postponeCount", 2)
+                .put("parkPromptOptOut", true).putNull("trashedAt"));
+        add(changes, "planner", "create", planner(bare, "Bare"));
+        sync(userId, request(changes, 0)).andExpect(status().isOk());
+
+        assertThat(lifecycle(paused)).containsExactly("PAUSED", null, "2026-04-01T00:00:00.000Z", 2, true, null);
+        assertThat(lifecycle(bare)).containsExactly("ACTIVE", null, null, 0, false, null);
+
+        changes = changes();
+        add(changes, "planner", "update", planner(paused, "Paused").put("lifecycleState", "TRASHED")
+                .putNull("archivedReason").putNull("pausedRemindAt").put("postponeCount", 3)
+                .put("parkPromptOptOut", true).put("trashedAt", "2026-03-05T10:00:00.000Z"));
+        add(changes, "planner", "update", planner(bare, "Bare").put("lifecycleState", "ARCHIVED")
+                .put("archivedReason", "COMPLETED"));
+        sync(userId, request(changes, 1)).andExpect(status().isOk());
+
+        assertThat(lifecycle(paused)).containsExactly("TRASHED", null, null, 3, true, "2026-03-05T10:00:00.000Z");
+        assertThat(lifecycle(bare)).containsExactly("ARCHIVED", "COMPLETED", null, 0, false, null);
+
+        String bootstrap = mockMvc.perform(get("/calendar/bootstrap").with(jwt().jwt(token -> token.subject(userId))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JSONAssert.assertEquals("""
+                {"planner": [
+                  {"id": "%s", "lifecycleState": "TRASHED", "archivedReason": null, "pausedRemindAt": null,
+                   "postponeCount": 3, "parkPromptOptOut": true, "trashedAt": "2026-03-05T10:00:00.000Z"},
+                  {"id": "%s", "lifecycleState": "ARCHIVED", "archivedReason": "COMPLETED", "pausedRemindAt": null,
+                   "postponeCount": 0, "parkPromptOptOut": false, "trashedAt": null}]}
+                """.formatted(paused, bare), bootstrap, JSONCompareMode.LENIENT);
+
+        changes = changes();
+        add(changes, "planner", "update", planner(paused, "Paused"));
+        sync(userId, request(changes, 2)).andExpect(status().isOk());
+
+        assertThat(lifecycle(paused)).containsExactly("ACTIVE", null, null, 0, false, null);
+    }
+
+    @Test
+    void anUnknownLifecycleStateIsRejected() throws Exception {
+        String userId = newUser();
+        ObjectNode changes = changes();
+        add(changes, "planner", "create", planner(userId + "-dozing", "Dozing").put("lifecycleState", "DOZING"));
+
+        sync(userId, request(changes, 0)).andExpect(status().isBadRequest());
+        assertThat(dataVersion(userId)).isZero();
+        assertThat(count("Planners", userId)).isZero();
+    }
+
+    /** 3,000 planner items carry 105,000 values, past the 65,535 parameters a statement may bind. */
     @Test
     void aBatchPastTheBindParameterLimitIsSaved() throws Exception {
         String userId = newUser();
@@ -312,6 +375,13 @@ class SyncIntegrationTest {
         jdbcTemplate.update(
                 "INSERT INTO \"Queues\" (\"id\", \"title\", \"userId\", \"updatedAt\") VALUES (?, ?, ?, ?::timestamp(3))",
                 id, id, userId, CREATED);
+    }
+
+    private List<Object> lifecycle(String plannerId) {
+        return jdbcTemplate.queryForObject("SELECT \"lifecycleState\", \"archivedReason\", \"pausedRemindAt\", "
+                + "\"postponeCount\", \"parkPromptOptOut\", \"trashedAt\" FROM \"Planners\" WHERE \"id\" = ?",
+                (rs, row) -> Arrays.asList(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),
+                        rs.getBoolean(5), rs.getString(6)), plannerId);
     }
 
     private int dataVersion(String userId) {

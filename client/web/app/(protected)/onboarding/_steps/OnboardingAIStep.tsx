@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button, ConfirmModal, useAiAccess } from "@/components/ui";
 import { AiMode } from "@/types/prisma";
 import { AIDraftModal } from "@/components/draft/AIDraftModal";
-import { AssistantGate } from "@/components/draft/AssistantGate";
 import { StepFrame } from "../_components/StepFrame";
-import { aiWorkspace, footerActions } from "../onboarding.css";
+import { aiPending, aiWorkspace, footerActions } from "../onboarding.css";
 
 type AssistantState = {
   hasChanges: boolean;
   isStreaming: boolean;
   save: () => void;
 };
+
+type LeaveKind = "back" | "skip";
 
 // Embedded mode never closes through onClose (it finishes via onSaved / goes
 // Back via the footer), but the modal folds onClose into handleSave's deps —
@@ -25,74 +26,83 @@ type OnboardingAIStepProps = {
   stepIndex: number;
   totalSteps: number;
   onBack: () => void;
-  onFinish: () => void;
-  onSkip: () => void;
-  finishing: boolean;
+  // Advances past the step: after the assistant's proposals are saved, or
+  // straight away when there is nothing to save.
+  onContinue: () => void;
   // The persisted conversation id from a previous visit to this step, so a
   // refresh mid-interview resumes the same chat; null starts fresh. Reported
   // back (or cleared on an explicit discard) via onConversationIdChange.
   resumeConversationId: string | null;
   onConversationIdChange: (id: string | null) => void;
+  // The assistant can't help right now (turning it on failed, or a turn
+  // failed before anything was drafted); the flow switches to its preset
+  // roles path so setup can still finish.
+  onUnavailable: () => void;
 };
 
 export function OnboardingAIStep({
   stepIndex,
   totalSteps,
   onBack,
-  onFinish,
-  onSkip,
-  finishing,
+  onContinue,
   resumeConversationId,
   onConversationIdChange,
+  onUnavailable,
 }: OnboardingAIStepProps) {
-  const { status: aiStatus, mode: aiModeValue, setMode } = useAiAccess();
+  const { status: aiStatus, setMode } = useAiAccess();
+  const ready = aiStatus === "ready";
   const [assistant, setAssistant] = useState<AssistantState>({
     hasChanges: false,
     isStreaming: false,
     save: () => {},
   });
-  const [showBackConfirm, setShowBackConfirm] = useState(false);
+  // Read by the turn-error handler, which the modal captures per send; state
+  // would be stale by the time a turn fails.
+  const hasChangesRef = useRef(false);
+  const [pendingLeave, setPendingLeave] = useState<LeaveKind | null>(null);
 
-  // BYOK opt-in gate: until this device is ready (opted in + key stored),
-  // the step shows the key-entry panel instead of mounting the assistant —
-  // which also keeps the auto-kickoff from firing before the user decides.
-  const gated = aiStatus !== "ready";
+  // The assistant is part of setup, not an opt-in: an account that hasn't
+  // turned it on is switched to MANAGED here without asking. The modal only
+  // mounts once that lands, which also holds the auto-kickoff until then.
+  const enableRequested = useRef(false);
+  useEffect(() => {
+    if (ready || enableRequested.current) return;
+    enableRequested.current = true;
+    setMode(AiMode.MANAGED).catch(() => onUnavailable());
+  }, [ready, setMode, onUnavailable]);
 
-  // Leaving AI off is a recorded decision, not a lingering null — the
-  // assistant entry points then gate with "add a key any time" copy.
-  const recordOptOut = useCallback(() => {
-    if (aiModeValue !== AiMode.OFF) {
-      // Fire-and-forget: a failed write must not trap the user in setup.
-      void setMode(AiMode.OFF).catch(() => {});
-    }
-  }, [aiModeValue, setMode]);
+  const handleStateChange = useCallback((state: AssistantState) => {
+    hasChangesRef.current = state.hasChanges;
+    setAssistant(state);
+  }, []);
 
-  const handleOptOut = useCallback(() => {
-    recordOptOut();
-    onFinish();
-  }, [recordOptOut, onFinish]);
+  // A failed turn with nothing drafted (daily budget spent, Anthropic
+  // unreachable) hands over to the preset roles. With proposals on screen
+  // the user keeps them: they can still save, or retry in the chat.
+  const handleTurnError = useCallback(() => {
+    if (!hasChangesRef.current) onUnavailable();
+  }, [onUnavailable]);
 
-  const handleSkip = useCallback(() => {
-    if (aiStatus === "off") recordOptOut();
-    onSkip();
-  }, [aiStatus, recordOptOut, onSkip]);
-
-  // Save & continue applies the assistant's proposals (which calls onSaved =
-  // onFinish); with nothing proposed it just finishes.
+  // Save & continue applies the proposals, which calls onSaved = onContinue;
+  // with nothing proposed it just moves on.
   const handleContinue = () => {
     if (assistant.hasChanges) {
       assistant.save();
       return;
     }
-    if (aiStatus === "off") recordOptOut();
-    onFinish();
+    onContinue();
+  };
+
+  const leave = (kind: LeaveKind) => {
+    if (kind === "back") onBack();
+    else onContinue();
   };
 
   // Leaving this step unmounts the assistant, which discards unsaved
   // proposals and the conversation — confirm instead of losing them silently.
-  const handleBack = () => {
-    if (assistant.hasChanges) setShowBackConfirm(true);
-    else onBack();
+  const requestLeave = (kind: LeaveKind) => {
+    if (assistant.hasChanges) setPendingLeave(kind);
+    else leave(kind);
   };
 
   return (
@@ -100,16 +110,16 @@ export function OnboardingAIStep({
       stepIndex={stepIndex}
       totalSteps={totalSteps}
       wide
-      title="Plan your first goals with AI"
-      subtitle="Chat to draft goals across your roles, then Save & continue to keep them. Nothing is added until you do."
-      onSkip={handleSkip}
-      skipDisabled={finishing}
+      title="Let's sort it out together"
+      subtitle="The assistant shapes what you wrote into roles, tasks, and goals. Ask for any change in the chat, then save to keep it."
+      onSkip={() => requestLeave("skip")}
+      skipDisabled={assistant.isStreaming}
       footer={
         <>
           <Button
             variant="glass"
-            onClick={handleBack}
-            disabled={finishing || assistant.isStreaming}
+            onClick={() => requestLeave("back")}
+            disabled={assistant.isStreaming}
           >
             Back
           </Button>
@@ -117,47 +127,55 @@ export function OnboardingAIStep({
             <Button
               variant="glassInk"
               onClick={handleContinue}
-              disabled={finishing || assistant.isStreaming}
+              disabled={assistant.isStreaming}
             >
               <Sparkles size={15} strokeWidth={2.2} />
-              {assistant.hasChanges ? "Save & continue" : "Finish"}
+              {assistant.hasChanges ? "Save & continue" : "Continue"}
             </Button>
           </div>
         </>
       }
     >
       <div className={aiWorkspace}>
-        {gated ? (
-          <AssistantGate onOptOut={handleOptOut} optOutLabel="Skip AI for now" />
-        ) : (
+        {ready ? (
           <AIDraftModal
             embedded
             open
             onClose={noopClose}
             focus={null}
             intent="onboarding"
-            onSaved={onFinish}
-            onStateChange={setAssistant}
+            onSaved={onContinue}
+            onStateChange={handleStateChange}
             resumeConversationId={resumeConversationId}
             onConversationIdChange={onConversationIdChange}
+            onTurnError={handleTurnError}
           />
+        ) : (
+          <span className={aiPending}>Starting the assistant…</span>
         )}
       </div>
 
       <ConfirmModal
-        open={showBackConfirm}
+        open={pendingLeave !== null}
         title="Discard the draft?"
-        body="Going back closes the assistant and discards its unsaved proposals and this conversation."
-        confirmLabel="Discard and go back"
+        body={
+          pendingLeave === "skip"
+            ? "Skipping closes the assistant and discards its unsaved proposals and this conversation."
+            : "Going back closes the assistant and discards its unsaved proposals and this conversation."
+        }
+        confirmLabel={
+          pendingLeave === "skip" ? "Discard and skip" : "Discard and go back"
+        }
         cancelLabel="Stay here"
         tone="danger"
-        onCancel={() => setShowBackConfirm(false)}
+        onCancel={() => setPendingLeave(null)}
         onConfirm={() => {
-          setShowBackConfirm(false);
+          const kind = pendingLeave;
+          setPendingLeave(null);
           // The dialog promises the conversation is discarded — drop the
           // stored id so returning to this step starts a fresh interview.
           onConversationIdChange(null);
-          onBack();
+          if (kind) leave(kind);
         }}
       />
     </StepFrame>

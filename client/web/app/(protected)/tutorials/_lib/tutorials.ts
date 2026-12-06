@@ -228,7 +228,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
             kind: "p",
             text: "If your day moves between places — home, the office, the gym, the shops — the time spent getting there is real. A plan that ignores it looks tidy on screen and falls apart in life. Circadium can account for travel so your schedule is one you could actually follow.",
           },
-          { kind: "h", text: "Places you go" },
+          { kind: "h", text: "Locations you go" },
           {
             kind: "p",
             text: "You can save **locations** you visit regularly, then attach a location to a task, a category, or a role: \"this errand is at the shops,\" \"all my gym sessions are at the gym,\" \"anything under my Professional role happens at the office.\"",
@@ -512,10 +512,10 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
             kind: "p",
             text: "The assistant never changes anything behind your back. It *proposes* — new goals, a tweaked week, categories, queues, habits — and shows you exactly what would change in a clear, side-by-side review. You read it over, and nothing becomes real until you click **Save**. If you don't like a suggestion, you just don't save it.",
           },
-          { kind: "h", text: "Bring your own key" },
+          { kind: "h", text: "Your data and limits" },
           {
             kind: "p",
-            text: "The assistant runs on your own AI provider key, which stays encrypted on your own device and is never sent to our servers. You set this up once. And if you'd rather not use AI at all, you can simply leave it switched off — every other part of Circadium works perfectly well without it.",
+            text: "Turning the assistant on is one switch in Settings. Your requests are sent through Circadium to Anthropic, and a daily usage limit applies. And if you'd rather not use AI at all, you can simply leave it switched off — every other part of Circadium works perfectly well without it.",
           },
           {
             kind: "note",

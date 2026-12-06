@@ -1,12 +1,12 @@
 import {
   classifyPointerGesture,
   pinchZoomDelta,
+  wheelZoomDelta,
   clientToCanvasPoint,
   canvasPointToClient,
   type PointerGestureEvent,
 } from "@/hooks/useCanvasGestures";
 import {
-  mindmapZoomToScale,
   MINDMAP_ZOOM_MIN_SCALE,
   MINDMAP_ZOOM_MAX_SCALE,
 } from "@/app/(protected)/mindmap/_lib/mindmapModel";
@@ -14,14 +14,15 @@ import {
   ZOOM_MIN_PX_PER_DAY,
   ZOOM_MAX_PX_PER_DAY,
 } from "@/app/(protected)/graph/_lib/graphModel";
+import { logSliderToValue } from "@/utils/logScale";
 
 const OPTS = { tapSlopPx: 8, longPressMs: 300 };
 
-// Mirror of the graph page's private zoomToPxPerDay, kept here so the test
-// exercises the real invariant against the exported range constants.
 const zoomToPxPerDay = (t: number): number =>
-  ZOOM_MIN_PX_PER_DAY *
-  Math.pow(ZOOM_MAX_PX_PER_DAY / ZOOM_MIN_PX_PER_DAY, t / 100);
+  logSliderToValue(t, ZOOM_MIN_PX_PER_DAY, ZOOM_MAX_PX_PER_DAY);
+
+const mindmapZoomToScale = (t: number): number =>
+  logSliderToValue(t, MINDMAP_ZOOM_MIN_SCALE, MINDMAP_ZOOM_MAX_SCALE);
 
 describe("classifyPointerGesture", () => {
   it("classifies a quick in-place press as a tap", () => {
@@ -88,6 +89,17 @@ describe("coordinate mapping", () => {
       clientX: 130,
       clientY: 90,
     });
+  });
+});
+
+describe("wheelZoomDelta", () => {
+  it("zooms in on an upward wheel and out on a downward one", () => {
+    expect(wheelZoomDelta({ deltaY: -10, deltaMode: 0 })).toBeCloseTo(0.6, 10);
+    expect(wheelZoomDelta({ deltaY: 10, deltaMode: 0 })).toBeCloseTo(-0.6, 10);
+  });
+
+  it("counts a line-mode wheel as 16 pixels per line", () => {
+    expect(wheelZoomDelta({ deltaY: -2, deltaMode: 1 })).toBeCloseTo(1.92, 10);
   });
 });
 

@@ -1,8 +1,11 @@
 import { ChevronRight } from "lucide-react";
+import clsx from "clsx";
 import { Caption } from "@/components/ui";
 import { listRow } from "@/lib/theme";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
   formatDurationCompact,
+  formatDurationWithZero,
   formatTimeOfDay,
 } from "@/utils/timeFormatting";
 import type { AgendaItem } from "../../_data/types";
@@ -40,16 +43,14 @@ export function AgendaItemRow({ item, onClick }: Props) {
   const interactive = plannerId !== undefined;
   const handleClick = plannerId ? () => onClick?.(plannerId) : undefined;
 
-  const rowClass = [
+  const rowClass = clsx(
     listRow(),
     agendaRow,
-    item.now ? agendaRowNow : "",
-    item.next ? agendaRowNext : "",
-    item.travel ? agendaRowTravel : "",
+    item.now && agendaRowNow,
+    item.next && agendaRowNext,
+    item.travel && agendaRowTravel,
     agendaRowGrouped,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  );
 
   const showFixedCaption = item.kind === "plan";
   const hasMetaRow =
@@ -59,8 +60,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
     item.overdue ||
     item.pastDeadline;
 
-  const durationLabel =
-    item.durationMinutes > 0 ? formatDurationCompact(item.durationMinutes) : "0m";
+  const durationLabel = formatDurationWithZero(Math.max(0, item.durationMinutes));
 
   return (
     <>
@@ -84,12 +84,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
       tabIndex={interactive ? 0 : undefined}
       onKeyDown={
         interactive
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleClick?.();
-              }
-            }
+          ? activateOnEnterOrSpace(() => handleClick?.())
           : undefined
       }
     >
@@ -100,7 +95,7 @@ export function AgendaItemRow({ item, onClick }: Props) {
 
       <div>
         <div
-          className={`${agendaTitle} ${item.travel ? agendaTitleTravel : ""}`}
+          className={clsx(agendaTitle, item.travel && agendaTitleTravel)}
         >
           {item.title}
         </div>

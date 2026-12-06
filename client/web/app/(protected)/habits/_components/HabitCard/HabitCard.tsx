@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import { Flame, Check, X, Plus, Trash2 } from "lucide-react";
 import { useDispatch } from "react-redux";
 import {
@@ -10,27 +9,34 @@ import {
   CategoryDot,
   ConfirmModal,
   TypeBadge,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
-import { progressTrack } from "@/lib/theme";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { progressTrack, categoryGradient } from "@/lib/theme";
+import {
+  orderedWeekDays,
+  WEEKDAY_TWO_LETTER_LABELS,
+} from "@circadium/shared/domain/weekdays";
+import { formatShortDate } from "@/utils/timeFormatting";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type {
   Habit,
   HabitBucket,
   HabitItem,
   Planner,
 } from "@/types/prisma";
+import { habitColor } from "../../_utils/habitColor";
 import {
   habitGridWeeks,
+  trackedPlannersForHabit,
   type HabitTrackerStats,
-} from "@/utils/habits/habitStats";
+} from "@circadium/shared/domain/habits/habitStats";
 import { deleteHabit, removeHabitItem } from "@/lib/api/habits";
 import {
   removeHabit as removeHabitFromStore,
   removeHabitItem as removeHabitItemFromStore,
-} from "@/redux/slices/habitsSlice";
+} from "@circadium/shared/state/slices/habitsSlice";
 import {
   card,
   head,
@@ -55,16 +61,6 @@ import {
   streakChip,
 } from "./HabitCard.css";
 
-const WEEKDAY_NARROW: Record<WeekDayIntegers, string> = {
-  0: "Su",
-  1: "Mo",
-  2: "Tu",
-  3: "We",
-  4: "Th",
-  5: "Fr",
-  6: "Sa",
-};
-
 export function HabitCard({
   habit,
   habitItems,
@@ -85,20 +81,16 @@ export function HabitCard({
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const resolveCategoryColor = useCategoryColorResolver();
 
-  const color = resolveCategoryColor({
-    color: habit.color ?? bucket?.color ?? null,
-  });
+  const color = resolveCategoryColor({ color: habitColor(habit, bucket) });
 
-  const trackedRows = useMemo(() => {
-    const byId = new Map(planners.map((p) => [p.id, p]));
-    return habitItems
-      .filter((i) => i.habitId === habit.id)
-      .map((i) => byId.get(i.plannerId))
-      .filter((p): p is Planner => !!p);
-  }, [habitItems, planners, habit.id]);
+  const trackedRows = useMemo(
+    () => trackedPlannersForHabit(habit, habitItems, planners),
+    [habit, habitItems, planners],
+  );
 
-  const todayKey = format(new Date(), "yyyy-MM-dd");
+  const todayKey = dateTimeService.getDayKey(new Date());
   const weekDays = orderedWeekDays(weekStartDay);
   const weeks = useMemo(
     () => habitGridWeeks(stats.days, weekStartDay),
@@ -179,7 +171,7 @@ export function HabitCard({
         <div className={weekRow}>
           {weekDays.map((day) => (
             <span key={day} className={weekdayLabel}>
-              {WEEKDAY_NARROW[day]}
+              {WEEKDAY_TWO_LETTER_LABELS[day]}
             </span>
           ))}
         </div>
@@ -193,7 +185,7 @@ export function HabitCard({
                   data-done={cell.completedCount > 0}
                   data-off={cell.completedCount === 0 && !cell.expected}
                   data-today={cell.dayKey === todayKey}
-                  title={`${format(cell.date, "MMM d")}${
+                  title={`${formatShortDate(cell.date, { fallback: "" })}${
                     cell.completedCount > 0
                       ? ` — ${cell.completedCount} completed`
                       : cell.expected
@@ -223,7 +215,7 @@ export function HabitCard({
                 className={meterFill}
                 style={{
                   width: `${ratePct}%`,
-                  background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
+                  background: categoryGradient(color),
                 }}
               />
             </div>

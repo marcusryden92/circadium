@@ -1,26 +1,20 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
+import { srOnly } from "@/components/ui/srOnly";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { isValidDependencyEndpoint } from "@/utils/precedence/endpoints";
-import { getRootParentId } from "@/utils/goalPageHandlers";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
 import {
-  collectValidationEdges,
-  contractPrecedenceEdges,
-  detourComponentMap,
-  subtreeBoundaryLeaves,
-} from "@/utils/precedence/validationEdges";
+  buildDependencyCandidates,
+  type DependencyBlockedReason,
+  type DependencyCandidate,
+} from "@circadium/shared/domain/precedence/buildDependencyCandidates";
 import {
   overlay,
   dialog,
@@ -37,25 +31,6 @@ import {
   itemReason,
   emptyState,
 } from "./DependencyPickerModal.css";
-
-// SearchPalette's rank function, reused for consistent feel.
-function matchScore(haystack: string, needle: string): number {
-  const h = haystack.toLowerCase();
-  const n = needle.toLowerCase();
-  if (!n) return 0;
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  const idx = h.indexOf(n);
-  if (idx >= 0) return 60 - Math.min(idx, 40);
-  return 0;
-}
-
-type CandidateRow = {
-  planner: Planner;
-  // "Goal › Sub › Item" for interior nodes; empty for roots.
-  crumbs: string;
-  blockedReason: "same-goal" | "loop" | null;
-};
 
 type DependencyPickerModalProps = {
   open: boolean;
@@ -83,141 +58,58 @@ export function DependencyPickerModal({
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    setQuery("");
-    setActiveIndex(0);
-  }, [open]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
-
-  // One reverse-reachability set per open instead of a cycle check per
-  // option: adding cand -> anchor closes a loop iff the anchor's expanded
-  // node already reaches cand's expanded node over the contracted graph.
-  const candidates = useMemo<CandidateRow[]>(() => {
-    if (!open) return [];
-    const byId = new Map(planner.map((p) => [p.id, p]));
-    const anchorRoot = getRootParentId(planner, anchor.id) ?? anchor.id;
-
-    const repr = detourComponentMap(planner);
-    const contracted = (id: string) => repr.get(id) ?? id;
-    const edges = contractPrecedenceEdges(
-      collectValidationEdges(queues, dependencies, planner),
-      repr,
-    );
-    const adjacency = new Map<string, string[]>();
-    for (const edge of edges) {
-      const list = adjacency.get(edge.fromId);
-      if (list) list.push(edge.toId);
-      else adjacency.set(edge.fromId, [edge.toId]);
-    }
-    const startNode = contracted(
-      subtreeBoundaryLeaves(planner, anchor.id).firstLeafId,
-    );
-    const reachable = new Set<string>([startNode]);
-    const stack = [startNode];
-    while (stack.length > 0) {
-      const node = stack.pop()!;
-      for (const next of adjacency.get(node) ?? []) {
-        if (reachable.has(next)) continue;
-        reachable.add(next);
-        stack.push(next);
-      }
-    }
-
-    const crumbsFor = (p: Planner): string => {
-      if (!p.parentId) return "";
-      const parts: string[] = [];
-      const seen = new Set<string>([p.id]);
-      let current = byId.get(p.parentId);
-      while (current) {
-        parts.unshift(current.title || "Untitled");
-        if (!current.parentId || seen.has(current.parentId)) break;
-        seen.add(current.parentId);
-        current = byId.get(current.parentId);
-      }
-      return parts.join(" › ");
-    };
-
-    return planner
-      .filter(
-        (p) =>
-          p.id !== anchor.id &&
-          !linkedIds.has(p.id) &&
-          !plannerIsCompleted(p) &&
-          isValidDependencyEndpoint(byId, p.id),
-      )
-      .map((p): CandidateRow => {
-        const sameGoal =
-          (getRootParentId(planner, p.id) ?? p.id) === anchorRoot;
-        const loop =
-          !sameGoal &&
-          reachable.has(
-            contracted(subtreeBoundaryLeaves(planner, p.id).lastLeafId),
-          );
-        return {
-          planner: p,
-          crumbs: crumbsFor(p),
-          blockedReason: sameGoal ? "same-goal" : loop ? "loop" : null,
-        };
-      })
-      .sort(
-        (a, b) =>
-          (a.blockedReason ? 1 : 0) - (b.blockedReason ? 1 : 0) ||
-          (a.planner.title || "").localeCompare(b.planner.title || ""),
-      );
-  }, [open, planner, queues, dependencies, anchor.id, linkedIds]);
+  const candidates = useMemo<DependencyCandidate[]>(
+    () =>
+      open
+        ? buildDependencyCandidates({
+            planner,
+            queues,
+            dependencies,
+            anchorId: anchor.id,
+            linkedIds,
+          })
+        : [],
+    [open, planner, queues, dependencies, anchor.id, linkedIds],
+  );
 
   const visible = useMemo(() => {
     const q = query.trim();
     if (!q) return candidates.slice(0, 40);
-    return candidates
-      .map((row) => ({
-        row,
-        score: Math.max(
-          matchScore(row.planner.title ?? "", q),
-          matchScore(row.crumbs, q) - 10,
+    return rankByMatch(
+      candidates,
+      q,
+      (row, needle) =>
+        Math.max(
+          matchScore(row.planner.title ?? "", needle),
+          matchScore(row.crumbs, needle) - 10,
         ),
-      }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 40)
-      .map(({ row }) => row);
+      40,
+    );
   }, [candidates, query]);
 
-  const pickable = visible.filter((row) => !row.blockedReason);
+  const pickable = useMemo(
+    () => visible.filter((row) => !row.blockedReason),
+    [visible],
+  );
 
-  const pick = (row: CandidateRow) => {
+  const pick = (row: DependencyCandidate) => {
     if (row.blockedReason) return;
     onPick(row.planner.id);
     onClose();
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (pickable.length === 0) return;
-      setActiveIndex((i) => (i + 1) % pickable.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (pickable.length === 0) return;
-      setActiveIndex((i) => (i - 1 + pickable.length) % pickable.length);
-    } else if (e.key === "Enter") {
-      const target = pickable[activeIndex];
-      if (!target) return;
-      e.preventDefault();
-      pick(target);
-    }
-  };
+  const { activeIndex, setActiveIndex, onKeyDown, containerRef } =
+    useListKeyboardNav(pickable, pick, { wrap: true, initialIndex: 0 });
 
-  const reasonText = (reason: "same-goal" | "loop"): string =>
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    setActiveIndex(0);
+  }, [open, setActiveIndex]);
+  useFocusOnOpen(open, inputRef);
+
+  const reasonText = (reason: DependencyBlockedReason): string =>
     reason === "same-goal"
       ? "same goal — order is set by the list"
       : "would create a loop";
@@ -241,7 +133,7 @@ export function DependencyPickerModal({
         />
       </div>
 
-      <div className={scrollArea}>
+      <div className={scrollArea} ref={containerRef}>
         {visible.length === 0 ? (
           <div className={emptyState}>
             {query.trim()
@@ -250,7 +142,11 @@ export function DependencyPickerModal({
           </div>
         ) : (
           visible.map((row) => {
-            const activeId = pickable[activeIndex]?.planner.id;
+            const activeId =
+              activeIndex === null ? undefined : pickable[activeIndex]?.planner.id;
+            const knavIndex = pickable.findIndex(
+              (r) => r.planner.id === row.planner.id,
+            );
             return (
               <button
                 key={row.planner.id}
@@ -263,12 +159,9 @@ export function DependencyPickerModal({
                       : ""
                 }`}
                 aria-disabled={row.blockedReason !== null}
+                data-knav-index={knavIndex >= 0 ? knavIndex : undefined}
                 onMouseEnter={() => {
-                  if (row.blockedReason) return;
-                  const idx = pickable.findIndex(
-                    (r) => r.planner.id === row.planner.id,
-                  );
-                  if (idx >= 0) setActiveIndex(idx);
+                  if (knavIndex >= 0) setActiveIndex(knavIndex);
                 }}
                 onClick={() => pick(row)}
               >
@@ -318,7 +211,7 @@ export function DependencyPickerModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Add prerequisite
           </Dialog.Title>
           {content}

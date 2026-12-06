@@ -1,5 +1,6 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
 import {
   useEffect,
   useMemo,
@@ -8,8 +9,9 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Check, Search, Target } from "lucide-react";
+import clsx from "clsx";
 import { Input } from "@/components/ui";
-import type { Planner } from "@/types/prisma";
+import type { NestTarget } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import {
   container,
   inputRow,
@@ -18,6 +20,8 @@ import {
   scrollArea,
   option,
   optionActive,
+  optionCompleted,
+  optionCompletedTag,
   optionIcon,
   optionTitle,
   optionCheck,
@@ -34,7 +38,7 @@ export function GoalPickerList({
   onSubmit,
   autoFocus = true,
 }: {
-  goals: Planner[];
+  goals: NestTarget[];
   onSelect: (goalId: string | null) => void;
   onSubmit?: () => void;
   autoFocus?: boolean;
@@ -46,15 +50,15 @@ export function GoalPickerList({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return goals;
-    return goals.filter((g) =>
-      (g.title || "Untitled").toLowerCase().includes(q),
+    return goals.filter((t) =>
+      (t.goal.title || "Untitled").toLowerCase().includes(q),
     );
   }, [goals, query]);
 
   // Drop the selection if the query narrows it out of view, so a confirm can
   // never act on a goal the user can no longer see.
   useEffect(() => {
-    if (selectedId && !filtered.some((g) => g.id === selectedId)) {
+    if (selectedId && !filtered.some((t) => t.goal.id === selectedId)) {
       setSelectedId(null);
     }
   }, [filtered, selectedId]);
@@ -63,23 +67,19 @@ export function GoalPickerList({
     onSelect(selectedId);
   }, [selectedId, onSelect]);
 
-  useEffect(() => {
-    if (!autoFocus) return;
-    const t = setTimeout(() => inputRef.current?.focus(), 30);
-    return () => clearTimeout(t);
-  }, [autoFocus]);
+  useFocusOnOpen(!!autoFocus, inputRef);
 
   const step = (delta: number) => {
     if (filtered.length === 0) return;
     setSelectedId((cur) => {
-      const idx = filtered.findIndex((g) => g.id === cur);
+      const idx = filtered.findIndex((t) => t.goal.id === cur);
       const next =
         idx < 0
           ? delta > 0
             ? 0
             : filtered.length - 1
           : (idx + delta + filtered.length) % filtered.length;
-      return filtered[next].id;
+      return filtered[next].goal.id;
     });
   };
 
@@ -124,7 +124,7 @@ export function GoalPickerList({
               : "No goals to file under yet."}
           </div>
         ) : (
-          filtered.map((g) => {
+          filtered.map(({ goal: g, completed }) => {
             const isSelected = g.id === selectedId;
             return (
               <button
@@ -132,13 +132,20 @@ export function GoalPickerList({
                 type="button"
                 role="option"
                 aria-selected={isSelected}
-                className={`${option} ${isSelected ? optionActive : ""}`}
+                className={clsx(
+                  option,
+                  isSelected && optionActive,
+                  completed && optionCompleted,
+                )}
                 onClick={() => setSelectedId(g.id)}
               >
                 <span className={optionIcon} aria-hidden>
                   <Target size={16} strokeWidth={2} />
                 </span>
                 <span className={optionTitle}>{g.title || "Untitled"}</span>
+                {completed && (
+                  <span className={optionCompletedTag}>Completed</span>
+                )}
                 {isSelected && (
                   <Check className={optionCheck} size={15} strokeWidth={2.4} />
                 )}

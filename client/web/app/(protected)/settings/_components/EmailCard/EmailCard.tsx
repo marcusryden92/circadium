@@ -1,26 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Input, PasswordInput } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Input,
+  PasswordInput,
+  StatusLine,
+} from "@/components/ui";
 import { requestEmailChange } from "@/lib/api/auth";
-import { describeApiError } from "@/lib/api/errorMessage";
 import { useServerAction } from "@/hooks/useServerAction";
 import { EmailChangeSchema } from "@/schemas";
-import { StatusLine } from "../StatusLine";
+import { normalizeEmail } from "@/utils/normalizeEmail";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 
 async function sendEmailChange(values: {
   currentPassword: string;
   newEmail: string;
-}): Promise<{ success?: string; error?: string }> {
-  try {
-    await requestEmailChange(values);
-    return {
-      success: `We sent a link to ${values.newEmail}. Your email changes once you open it.`,
-    };
-  } catch (error) {
-    return { error: describeApiError(error) };
-  }
+}): Promise<string> {
+  await requestEmailChange(values);
+  return `We sent a link to ${values.newEmail}. Your email changes once you open it.`;
 }
 
 interface EmailCardProps {
@@ -35,10 +34,10 @@ interface EmailCardProps {
 export function EmailCard({ user }: EmailCardProps) {
   const [email, setEmail] = useState(user.email ?? "");
   const [password, setPassword] = useState("");
-  const { run, status, isPending, setSuccess, setError, clear } =
+  const { runReporting, status, isPending, setError, clear } =
     useServerAction(sendEmailChange);
 
-  const dirty = email.trim().toLowerCase() !== (user.email ?? "").toLowerCase();
+  const dirty = normalizeEmail(email) !== (user.email ?? "").toLowerCase();
   const disabled = !!user.isOAuth;
 
   const onSave = async () => {
@@ -51,14 +50,7 @@ export function EmailCard({ user }: EmailCardProps) {
       setError(parsed.error.issues[0]?.message ?? "Check the details and try again.");
       return;
     }
-    const result = await run(parsed.data);
-    if (!result) return;
-    if (result.error) {
-      setError(result.error);
-    } else if (result.success) {
-      setSuccess(result.success);
-      setPassword("");
-    }
+    if (await runReporting(parsed.data)) setPassword("");
   };
 
   return (

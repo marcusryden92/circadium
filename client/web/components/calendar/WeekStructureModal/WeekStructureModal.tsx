@@ -13,7 +13,8 @@ import {
   useShellOverlay,
 } from "@/components/ui";
 import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarUserId } from "@/context/CalendarProvider";
+import { useCategories, useWeekStartDay } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Category, EventTemplate } from "@/types/prisma";
 import { rangeAllowed } from "@circadium/shared/calendar-core/edit";
@@ -27,7 +28,7 @@ import {
   timeFromDate,
   windowRangeOverlaps,
   type WorkingWindow,
-} from "./timeWindow";
+} from "@circadium/shared/calendar-core/timeWindow";
 import {
   templateToEvent,
   windowToEvent,
@@ -69,6 +70,7 @@ import {
   a11yHiddenTitle,
   discardConfirmBody,
 } from "./WeekStructureModal.css";
+import { pluralize } from "@/utils/pluralize";
 
 type Mode = "templates" | "windows";
 
@@ -92,7 +94,9 @@ export function WeekStructureModal({
   // tabs while clipping to the shell's rounded frame (rendered in place it
   // would only fill mainColumn — absolute inset anchors to the canvas there).
   const portalTarget = useShellPortalTarget();
-  const { userId, categories, weekStartDay } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const categories = useCategories();
+  const weekStartDay = useWeekStartDay();
 
   const [mode, setMode] = useState<Mode>(initialMode);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -452,8 +456,8 @@ export function WeekStructureModal({
           </div>
           <span className={bannerSummary}>
             {mode === "templates"
-              ? `${tplCount} template${tplCount === 1 ? "" : "s"}`
-              : `${winCount} window${winCount === 1 ? "" : "s"}`}
+              ? `${tplCount} ${pluralize(tplCount, "template")}`
+              : `${winCount} ${pluralize(winCount, "window")}`}
           </span>
           <span className={bannerSpacer} />
           <Button
@@ -475,7 +479,7 @@ export function WeekStructureModal({
               ? "Saving…"
               : changeCount === 0
                 ? "Save"
-                : `Save · ${changeCount} change${changeCount === 1 ? "" : "s"}`}
+                : `Save · ${changeCount} ${pluralize(changeCount, "change")}`}
           </Button>
         </div>
 
@@ -579,8 +583,8 @@ export function WeekStructureModal({
           title="Discard unsaved changes?"
           body={
             <p className={discardConfirmBody}>
-              You have {changeCount} unsaved change
-              {changeCount === 1 ? "" : "s"}. Closing now will lose them.
+              You have {changeCount} unsaved{" "}
+              {pluralize(changeCount, "change")}. Closing now will lose them.
             </p>
           }
           confirmLabel="Discard"

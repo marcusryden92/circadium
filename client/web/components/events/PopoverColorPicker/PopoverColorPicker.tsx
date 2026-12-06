@@ -6,7 +6,7 @@ import * as Popover from "@radix-ui/react-popover";
 import {
   CALENDAR_COLOR_GROUPS,
   type CalendarColorGroup,
-} from "@/data/calendarColors";
+} from "@circadium/shared/domain/calendarColors";
 import { vars, popover as popoverRecipe } from "@/lib/theme";
 import {
   trigger,

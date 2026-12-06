@@ -51,3 +51,15 @@ export function insertKeyAt(
   });
   return { key: (index + 1) * SORT_ORDER_STEP, reindexed };
 }
+
+// Sibling order for rows that carry creation metadata: sortOrder, then
+// createdAt, then id as a stable tiebreak.
+export function compareBySortOrder<
+  T extends { sortOrder: number; createdAt: string; id: string },
+>(a: T, b: T): number {
+  return (
+    a.sortOrder - b.sortOrder ||
+    a.createdAt.localeCompare(b.createdAt) ||
+    a.id.localeCompare(b.id)
+  );
+}

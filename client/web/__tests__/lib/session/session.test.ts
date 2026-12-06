@@ -108,7 +108,7 @@ describe("getSession", () => {
             isOAuth: true,
             signInProviders: ["google", "apple"],
             onboardedAt: "2026-01-02T03:04:05Z",
-            aiMode: "BYOK",
+            aiMode: "MANAGED",
           },
           twoFactorVerified: true,
         }),
@@ -121,7 +121,7 @@ describe("getSession", () => {
         isOAuth: true,
         signInProviders: ["google", "apple"],
         onboardedAt: "2026-01-02T03:04:05Z",
-        aiMode: "BYOK",
+        aiMode: "MANAGED",
       },
       twoFactorVerified: true,
     });

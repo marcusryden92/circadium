@@ -2,14 +2,14 @@
 
 import { MapPin } from "lucide-react";
 import { useMemo } from "react";
-import { Caption, Combobox, Switch } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { Combobox, Switch } from "@/components/ui";
+import { useLocations } from "@/hooks/useCalendarData";
+import { locationComboboxOptions } from "./locationComboboxOptions";
 import {
   root,
   overrideRow,
   overrideLabel,
   comboWrap,
-  optionLabel,
   valueWrap,
   valueIcon,
   valueText,
@@ -38,26 +38,12 @@ export function PopoverLocationPicker({
   inheritedLocationName,
   inheritedFromLabel,
 }: Props) {
-  const { locations } = useCalendarProvider();
+  const locations = useLocations();
 
   const hasOverrideControls = !!onToggleOverride;
   const isInheriting = hasOverrideControls && !isOverridden;
 
-  const options = useMemo(
-    () => [
-      { value: null, label: <Caption>Anywhere</Caption> },
-      ...locations.map((l) => ({
-        value: l.id,
-        label: (
-          <span className={optionLabel}>
-            <MapPin size={12} strokeWidth={2} />
-            <span>{l.name}</span>
-          </span>
-        ),
-      })),
-    ],
-    [locations],
-  );
+  const options = useMemo(() => locationComboboxOptions(locations), [locations]);
 
   const currentLocation = locations.find((l) => l.id === value);
   const displayName = isInheriting

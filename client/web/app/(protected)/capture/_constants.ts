@@ -1,6 +1,4 @@
-export type TriageType = "task" | "plan" | "goal";
-
-export const DEFAULT_DRAFT_DURATION_MIN = 30;
+import type { TriageType } from "@circadium/shared/domain/plannerFactory";
 
 export const TYPE_OPTIONS: ReadonlyArray<{
   key: TriageType;

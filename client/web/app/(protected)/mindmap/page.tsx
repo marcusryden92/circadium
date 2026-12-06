@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { ArrowLeft, Sliders } from "lucide-react";
@@ -9,27 +9,33 @@ import {
   Button,
   Kbd,
   Loader,
-  Switch,
   usePreviousPathname,
   useTheme,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useIsCalendarLoaded,
+  usePlanner,
+  useCategories,
+} from "@/hooks/useCalendarData";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { useViewStatePersistence } from "@/hooks/useViewStatePersistence";
-import type { RootState } from "@/redux/store";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
+import {
+  logSliderToValue,
+  valueToLogSlider,
+} from "@/utils/logScale";
+import { pluralize } from "@/utils/pluralize";
+import { clamp } from "@/utils/clamp";
+import type { RootState } from "@circadium/shared/state/store";
 import {
   buildMindmapTree,
   layoutMindmap,
-  mindmapZoomToScale,
-  mindmapScaleToZoom,
   MINDMAP_ZOOM_MIN_SCALE,
-  MINDMAP_LAYOUT_DEFAULTS,
-  type MindmapLayoutOptions,
+  MINDMAP_ZOOM_MAX_SCALE,
 } from "./_lib/mindmapModel";
+import { useMindmapViewSettings } from "./_hooks/useMindmapViewSettings";
 import { MindmapCanvas } from "./_components/MindmapCanvas";
+import { MindmapViewToggles } from "./_components/MindmapViewToggles";
 import {
   MindmapControls,
   MindmapControlsBody,
@@ -41,36 +47,24 @@ import {
   pageTitle,
   titleSummary,
   headerControls,
-  controlGroup,
-  controlLabel,
   backButton,
   settingsButton,
-  zoomTrack,
-  zoomTrackBar,
-  zoomFill,
-  zoomSlider,
   legendRow,
   legendKeys,
   canvasCard,
   emptyMain,
   mobileSettingsButton,
   sheetSection,
-  sheetRow,
-  sheetRowLabel,
-  sheetZoomTrack,
   sheetHint,
   sheetColumns,
   sheetColumn,
 } from "./page.css";
-
-const DEFAULT_ZOOM = 46;
-
-// Must match SLIDER_THUMB in page.css.ts: nudges the fill's right edge so it
-// stays centred under the thumb across the whole track.
-const SLIDER_THUMB_PX = 13;
+import { sheetRow } from "./_components/MindmapViewToggles/MindmapViewToggles.css";
 
 export default function MindmapPage() {
-  const { isLoaded, planner, categories } = useCalendarProvider();
+  const isLoaded = useIsCalendarLoaded();
+  const planner = usePlanner();
+  const categories = useCategories();
   const user = useSelector((state: RootState) => state.user.user);
   const { dark } = useTheme();
   const { modKey } = usePlatform();
@@ -81,78 +75,26 @@ export default function MindmapPage() {
 
   const goBack = () => router.push(previousPathname ?? "/dashboard");
 
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [showCompleted, setShowCompleted] = useState(false);
-  const [hideEmpty, setHideEmpty] = useState(false);
-  const [showLeaves, setShowLeaves] = useState(false);
-  const [layoutOptions, setLayoutOptions] = useState<MindmapLayoutOptions>(
-    MINDMAP_LAYOUT_DEFAULTS,
+  const {
+    zoom,
+    setZoom,
+    showCompleted,
+    setShowCompleted,
+    hideEmpty,
+    setHideEmpty,
+    showLeaves,
+    setShowLeaves,
+    layoutOptions,
+    patchLayoutOptions,
+    resetView,
+  } = useMindmapViewSettings(user?.id);
+  const scale = logSliderToValue(
+    zoom,
+    MINDMAP_ZOOM_MIN_SCALE,
+    MINDMAP_ZOOM_MAX_SCALE,
   );
-  const scale = mindmapZoomToScale(zoom);
 
-  // Legacy localStorage layout blob: read once as the pre-DB seed (the DB
-  // view state below overrides it when present, and now owns all saves).
-  const storageKey = user?.id ? `circadium.mindmap.layout.${user.id}` : null;
-  const settingsLoadedRef = useRef(false);
-  useEffect(() => {
-    if (settingsLoadedRef.current || !storageKey) return;
-    settingsLoadedRef.current = true;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<MindmapLayoutOptions>;
-        setLayoutOptions({ ...MINDMAP_LAYOUT_DEFAULTS, ...parsed });
-      }
-    } catch {
-      // ignore malformed stored settings
-    }
-  }, [storageKey]);
-
-  // Zoom is deliberately not persisted: the canvas re-fits on mount and on
-  // layout-mode switches, so a restored zoom would just be yanked away.
-  const viewSnapshot = useMemo(
-    () =>
-      JSON.stringify({ showCompleted, hideEmpty, showLeaves, layoutOptions }),
-    [showCompleted, hideEmpty, showLeaves, layoutOptions],
-  );
-  useViewStatePersistence("mindmap", viewSnapshot, (raw) => {
-    try {
-      const saved = JSON.parse(raw) as Record<string, unknown>;
-      if (typeof saved.showCompleted === "boolean")
-        setShowCompleted(saved.showCompleted);
-      if (typeof saved.hideEmpty === "boolean") setHideEmpty(saved.hideEmpty);
-      if (typeof saved.showLeaves === "boolean")
-        setShowLeaves(saved.showLeaves);
-      if (saved.layoutOptions && typeof saved.layoutOptions === "object") {
-        setLayoutOptions({
-          ...MINDMAP_LAYOUT_DEFAULTS,
-          ...(saved.layoutOptions as Partial<MindmapLayoutOptions>),
-        });
-      }
-    } catch {
-      // Malformed blob: keep defaults.
-    }
-  });
-
-  const resetView = () => {
-    setZoom(DEFAULT_ZOOM);
-    setShowCompleted(false);
-    setHideEmpty(false);
-    setShowLeaves(false);
-    setLayoutOptions(MINDMAP_LAYOUT_DEFAULTS);
-    if (storageKey) {
-      try {
-        localStorage.removeItem(storageKey);
-      } catch {
-        // ignore privacy-mode failures
-      }
-    }
-  };
-
-  const patchLayoutOptions = useCallback((patch: Partial<MindmapLayoutOptions>) => {
-    setLayoutOptions((prev) => ({ ...prev, ...patch }));
-  }, []);
 
   const tree = useMemo(
     () =>
@@ -176,20 +118,10 @@ export default function MindmapPage() {
     () => categories.filter((c) => !c.parentId).length,
     [categories],
   );
-  const itemsCount = useMemo(
-    () =>
-      planner.filter(
-        (p) =>
-          p.parentId == null &&
-          p.isTriaged &&
-          (p.plannerType === "task" || p.plannerType === "goal") &&
-          (showCompleted || !plannerIsCompleted(p)),
-      ).length,
-    [planner, showCompleted],
-  );
+  const itemsCount = tree.itemCount;
 
   const handleZoomDelta = useCallback((delta: number) => {
-    setZoom((prev) => Math.max(0, Math.min(100, prev + delta)));
+    setZoom((prev) => clamp(prev + delta, 0, 100));
   }, []);
 
   const layoutRef = useRef(layout);
@@ -204,12 +136,24 @@ export default function MindmapPage() {
         viewportWidth / current.width,
         viewportHeight / current.height,
       ) * 0.92;
-    const clamped = Math.max(MINDMAP_ZOOM_MIN_SCALE, Math.min(1.1, fit));
-    setZoom(mindmapScaleToZoom(clamped));
+    const clamped = clamp(fit, MINDMAP_ZOOM_MIN_SCALE, 1.1);
+    setZoom(
+      valueToLogSlider(clamped, MINDMAP_ZOOM_MIN_SCALE, MINDMAP_ZOOM_MAX_SCALE),
+    );
   }, []);
 
   // Gate on what the tree actually renders, not raw counts — Hide-empty can
   // prune every branch down to a lone "Me", which should read as empty.
+  const viewToggleProps = {
+    showLeaves,
+    onShowLeavesChange: setShowLeaves,
+    hideEmpty,
+    onHideEmptyChange: setHideEmpty,
+    showCompleted,
+    onShowCompletedChange: setShowCompleted,
+    zoom,
+    onZoomChange: setZoom,
+  };
   const hasAnything = tree.children.length > 0;
   const hiddenByToggle =
     !hasAnything && hideEmpty && (rolesCount > 0 || itemsCount > 0);
@@ -230,8 +174,8 @@ export default function MindmapPage() {
         <div className={titleGroup}>
           <h1 className={pageTitle}>Mindmap</h1>
           <span className={titleSummary}>
-            {rolesCount} role{rolesCount === 1 ? "" : "s"} · {itemsCount} item
-            {itemsCount === 1 ? "" : "s"}
+            {rolesCount} {pluralize(rolesCount, "role")} · {itemsCount}{" "}
+            {pluralize(itemsCount, "item")}
           </span>
         </div>
         {isMobile ? (
@@ -245,52 +189,7 @@ export default function MindmapPage() {
           </button>
         ) : (
           <div className={headerControls}>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Leaf tasks</span>
-              <Switch
-                checked={showLeaves}
-                onCheckedChange={setShowLeaves}
-                aria-label="Branch each goal out into its leaf tasks"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Hide empty</span>
-              <Switch
-                checked={hideEmpty}
-                onCheckedChange={setHideEmpty}
-                aria-label="Hide roles and categories with no items"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Show completed</span>
-              <Switch
-                checked={showCompleted}
-                onCheckedChange={setShowCompleted}
-                aria-label="Show completed items"
-              />
-            </div>
-            <div className={controlGroup}>
-              <span className={controlLabel}>Zoom</span>
-              <div className={zoomTrack}>
-                <div className={zoomTrackBar} />
-                <div
-                  className={zoomFill}
-                  style={{
-                    width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                  }}
-                />
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                  className={zoomSlider}
-                  aria-label="Zoom mindmap"
-                />
-              </div>
-            </div>
+            <MindmapViewToggles variant="header" {...viewToggleProps} />
             <Button variant="ghost" size="sm" onClick={resetView}>
               Reset view
             </Button>
@@ -378,52 +277,7 @@ export default function MindmapPage() {
           <div className={sheetColumns}>
             <div className={sheetColumn}>
               <span className={sheetSection}>View</span>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Leaf tasks</span>
-                <Switch
-                  checked={showLeaves}
-                  onCheckedChange={setShowLeaves}
-                  aria-label="Branch each goal out into its leaf tasks"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Hide empty</span>
-                <Switch
-                  checked={hideEmpty}
-                  onCheckedChange={setHideEmpty}
-                  aria-label="Hide roles and categories with no items"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Show completed</span>
-                <Switch
-                  checked={showCompleted}
-                  onCheckedChange={setShowCompleted}
-                  aria-label="Show completed items"
-                />
-              </div>
-              <div className={sheetRow}>
-                <span className={sheetRowLabel}>Zoom</span>
-                <div className={sheetZoomTrack}>
-                  <div className={zoomTrackBar} />
-                  <div
-                    className={zoomFill}
-                    style={{
-                      width: `calc(${zoom}% + ${(SLIDER_THUMB_PX * (50 - zoom)) / 100}px)`,
-                    }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                    className={zoomSlider}
-                    aria-label="Zoom mindmap"
-                  />
-                </div>
-              </div>
+              <MindmapViewToggles variant="sheet" {...viewToggleProps} />
             </div>
             <div className={sheetColumn}>
               <span className={sheetSection}>Layout</span>

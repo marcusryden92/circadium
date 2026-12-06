@@ -15,8 +15,8 @@ import {
   upsertDeletedException,
   upsertMovedException,
   PlanOccurrenceException,
-} from "@/utils/planRecurrence";
-import { upcomingWindowOccurrences } from "@/utils/windowOccurrences";
+} from "@circadium/shared/domain/planRecurrence";
+import { upcomingWindowOccurrences } from "@circadium/shared/calendar-core/windowOccurrences";
 import {
   container,
   formStack,

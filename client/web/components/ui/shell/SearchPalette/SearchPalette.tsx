@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   useEffect,
@@ -9,6 +11,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useRouter } from "next/navigation";
+import { format, isValid } from "date-fns";
 import {
   Search,
   Target,
@@ -19,10 +22,18 @@ import {
   CornerDownLeft,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import clsx from "clsx";
 import { useSearch } from "../SearchContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { getRootParentId } from "@/utils/goalPageHandlers";
+import {
+  usePlanner,
+  useCategories,
+  useLocations,
+} from "@/hooks/useCalendarData";
+import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { matchScore, rankByMatch } from "@/utils/matchScore";
+import { capitalize } from "@/utils/renderEngineMessage";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { Planner, Category, Location } from "@/types/prisma";
 import { Input, Kbd } from "@/components/ui";
 import { BottomSheet } from "../../BottomSheet";
@@ -66,46 +77,34 @@ const PLANNER_ICONS: Record<Planner["plannerType"], LucideIcon> = {
 };
 
 function plannerSub(p: Planner): string {
-  const type = p.plannerType.charAt(0).toUpperCase() + p.plannerType.slice(1);
-  if (p.plannerType === "task" && p.duration) return `${type} · ${p.duration}m`;
+  const type = capitalize(p.plannerType);
+  if (p.plannerType === "task" && p.duration)
+    return `${type} · ${formatDurationWithZero(p.duration)}`;
   if (p.plannerType === "plan" && p.starts) {
     const d = new Date(p.starts);
-    return `${type} · ${d.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+    if (isValid(d)) return `${type} · ${format(d, "MMM d")}`;
   }
   return type;
-}
-
-function matchScore(haystack: string, needle: string): number {
-  const h = haystack.toLowerCase();
-  const n = needle.toLowerCase();
-  if (!n) return 0;
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  const idx = h.indexOf(n);
-  if (idx >= 0) return 60 - Math.min(idx, 40);
-  return 0;
 }
 
 export function SearchPalette() {
   const { open, setOpen } = useSearch();
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { planner, categories, locations: providerLocations } =
-    useCalendarProvider();
-  const locations = providerLocations as Location[];
+  const planner = usePlanner();
+  const categories = useCategories();
+  const locations = useLocations() as Location[];
 
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
+    if (open) return;
     setQuery("");
     setActiveIndex(0);
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -115,65 +114,63 @@ export function SearchPalette() {
     const q = query.trim();
 
     const itemResults: SearchResult[] = q
-      ? planner
-          .map((p) => ({ p, score: matchScore(p.title ?? "", q) }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ p }) => {
-            // Sub-items open in their goal's subtasks view with the edit
-            // drawer focused, matching the calendar popover's deep link.
-            const rootId = p.parentId ? getRootParentId(planner, p.id) : null;
-            return {
-              kind: "item" as const,
-              id: p.id,
-              title: p.title || "Untitled",
-              sub: plannerSub(p),
-              icon: PLANNER_ICONS[p.plannerType] ?? CheckSquare,
-              href:
-                rootId && rootId !== p.id
-                  ? `/items/${rootId}/subtasks?focus=${p.id}`
-                  : `/items/${p.id}`,
-            };
-          })
+      ? rankByMatch(
+          planner,
+          q,
+          (p, needle) => matchScore(p.title ?? "", needle),
+          MAX_PER_GROUP,
+        ).map((p) => {
+          // Sub-items open in their goal's subtasks view with the edit
+          // drawer focused, matching the calendar popover's deep link.
+          const rootId = p.parentId ? getRootParentId(planner, p.id) : null;
+          return {
+            kind: "item" as const,
+            id: p.id,
+            title: p.title || "Untitled",
+            sub: plannerSub(p),
+            icon: PLANNER_ICONS[p.plannerType] ?? CheckSquare,
+            href:
+              rootId && rootId !== p.id
+                ? `/items/${rootId}/subtasks?focus=${p.id}`
+                : `/items/${p.id}`,
+          };
+        })
       : [];
 
     const categoryResults: SearchResult[] = q
-      ? categories
-          .map((c: Category) => ({ c, score: matchScore(c.name ?? "", q) }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ c }) => ({
-            kind: "category" as const,
-            id: c.id,
-            title: c.name,
-            sub: "Category",
-            icon: Layers,
-            href: `/categories`,
-          }))
+      ? rankByMatch(
+          categories,
+          q,
+          (c: Category, needle) => matchScore(c.name ?? "", needle),
+          MAX_PER_GROUP,
+        ).map((c) => ({
+          kind: "category" as const,
+          id: c.id,
+          title: c.name,
+          sub: "Category",
+          icon: Layers,
+          href: `/categories`,
+        }))
       : [];
 
     const locationResults: SearchResult[] = q
-      ? locations
-          .map((l) => ({
-            l,
-            score: Math.max(
-              matchScore(l.name ?? "", q),
-              matchScore(l.address ?? "", q) * 0.7,
+      ? rankByMatch(
+          locations,
+          q,
+          (l, needle) =>
+            Math.max(
+              matchScore(l.name ?? "", needle),
+              matchScore(l.address ?? "", needle) * 0.7,
             ),
-          }))
-          .filter((x) => x.score > 0)
-          .sort((a, b) => b.score - a.score)
-          .slice(0, MAX_PER_GROUP)
-          .map(({ l }) => ({
-            kind: "location" as const,
-            id: l.id,
-            title: l.name,
-            sub: l.address || "",
-            icon: MapPin,
-            href: `/locations`,
-          }))
+          MAX_PER_GROUP,
+        ).map((l) => ({
+          kind: "location" as const,
+          id: l.id,
+          title: l.name,
+          sub: l.address || "",
+          icon: MapPin,
+          href: `/locations`,
+        }))
       : [];
 
     const grouped: { label: string; results: SearchResult[] }[] = [];
@@ -262,7 +259,7 @@ export function SearchPalette() {
                   <button
                     key={`${r.kind}-${r.id}`}
                     type="button"
-                    className={`${item} ${isActive ? itemActive : ""}`}
+                    className={clsx(item, isActive && itemActive)}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => activate(r)}
                   >
@@ -319,7 +316,7 @@ export function SearchPalette() {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Search
           </Dialog.Title>
           {content}

@@ -1,8 +1,3 @@
-export {
-  fallbackCalendarColor,
-  isHexColor,
-} from "@circadium/shared/domain/calendarColors";
-
 // Threshold against perceivedBrightness — below this the fill reads as dark
 // and wants a lighter stroke; above, the fill reads as light and wants a
 // darker stroke. 140 is the YIQ midpoint that sorts saturated mid-tones
@@ -20,7 +15,7 @@ const TEMPLATE_BORDER_DARKEN = 0.3;
 // YIQ luminance — perceived brightness from 0 to 255. Used to pick text color
 // contrast against a colored background, and to choose lighten vs. darken
 // when computing a derived stroke.
-export function perceivedBrightness(hex: string | undefined | null): number {
+function perceivedBrightness(hex: string | undefined | null): number {
   if (!hex) return 0;
   let s = hex.trim();
   if (s.startsWith("#")) s = s.slice(1);

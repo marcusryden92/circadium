@@ -2,14 +2,14 @@
 
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
 import type {
   DraftHabitBucketDiff,
   DraftHabitDiff,
   DraftHabitsDiff,
-} from "@/utils/draft/diffDraftHabits";
+} from "@circadium/shared/draft/diffDraftHabits";
 import {
   wrap,
   empty,
@@ -32,15 +32,6 @@ interface HabitsViewProps {
   // Top-level item id -> title, built from the working + canonical forests so
   // draft items and deleted items both resolve.
   titleById: ReadonlyMap<string, string>;
-}
-
-function StatusBadgeFor({ status }: { status: DraftHabitDiff["status"] }) {
-  if (status === "unchanged") return null;
-  return (
-    <span className={statusBadge[status]}>
-      {status === "added" ? "new" : status === "modified" ? "edit" : "gone"}
-    </span>
-  );
 }
 
 function HabitEntry({
@@ -66,7 +57,7 @@ function HabitEntry({
               {entry.changedFields.join(", ")}
             </span>
           )}
-          <StatusBadgeFor status={entry.status} />
+          <DiffStatusBadge status={entry.status} />
         </span>
       </div>
       {entry.items.length === 0 ? (
@@ -86,11 +77,7 @@ function HabitEntry({
             </span>
             <span className={rowSpacer} />
             <span className={metaCluster}>
-              {item.status !== "unchanged" && (
-                <span className={statusBadge[item.status]}>
-                  {item.status === "added" ? "new" : "gone"}
-                </span>
-              )}
+              <DiffStatusBadge status={item.status} />
             </span>
           </div>
         ))
@@ -118,7 +105,7 @@ function BucketHeading({ entry }: { entry: DraftHabitBucketDiff }) {
             {entry.changedFields.join(", ")}
           </span>
         )}
-        <StatusBadgeFor status={entry.status} />
+        <DiffStatusBadge status={entry.status} />
       </span>
     </div>
   );

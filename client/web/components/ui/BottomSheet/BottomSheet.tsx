@@ -3,13 +3,13 @@
 import {
   useRef,
   type ComponentProps,
-  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { space } from "@/lib/theme";
+import clsx from "clsx";
+import { srOnly } from "../srOnly";
 import {
   sheetOverlay,
   sheet,
@@ -38,18 +38,6 @@ type BottomSheetProps = {
     typeof Dialog.Content
   >["onInteractOutside"];
   children: ReactNode;
-};
-
-const srOnly: CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: `-${space["px"]}`,
-  overflow: "hidden",
-  clip: "rect(0, 0, 0, 0)",
-  whiteSpace: "nowrap",
-  border: 0,
 };
 
 const DRAG_ACTIVATE_PX = 12;
@@ -179,7 +167,7 @@ export function BottomSheet({
         <Dialog.Overlay className={sheetOverlay} />
         <Dialog.Content
           ref={contentRef}
-          className={`${sheet} ${flush ? sheetFlush : ""}`}
+          className={clsx(sheet, flush && sheetFlush)}
           aria-describedby={undefined}
           onOpenAutoFocus={onOpenAutoFocus}
           onEscapeKeyDown={onEscapeKeyDown}

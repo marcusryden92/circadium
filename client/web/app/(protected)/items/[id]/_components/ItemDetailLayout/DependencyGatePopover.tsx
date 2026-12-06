@@ -17,6 +17,27 @@ export type GateEntry = {
   viaNode?: Planner;
 };
 
+const titleOrUntitled = (planner: Planner) => planner.title || "Untitled";
+
+export const quotedTitle = (planner: Planner) =>
+  `"${titleOrUntitled(planner)}"`;
+
+// "row" is the popover list form; "message" is the inline form used in the
+// ready-button hint.
+export function gateEntryLabel(
+  entry: GateEntry,
+  style: "row" | "message",
+): string {
+  if (!entry.viaNode) {
+    return style === "row"
+      ? titleOrUntitled(entry.goal)
+      : quotedTitle(entry.goal);
+  }
+  return style === "row"
+    ? `${titleOrUntitled(entry.viaNode)} — part of ${quotedTitle(entry.goal)}`
+    : `${quotedTitle(entry.viaNode)} (part of ${quotedTitle(entry.goal)})`;
+}
+
 type DependencyGatePopoverProps = {
   // "ready" lists blockers with a Ready shortcut; "unready" lists ready
   // dependents with an Un-ready shortcut.
@@ -109,9 +130,7 @@ export function DependencyGatePopover({
                       color: vars.ink,
                     }}
                   >
-                    {entry.viaNode
-                      ? `${entry.viaNode.title || "Untitled"} — part of "${entry.goal.title || "Untitled"}"`
-                      : entry.goal.title || "Untitled"}
+                    {gateEntryLabel(entry, "row")}
                   </span>
                   {!entry.viaNode && (
                     <Button

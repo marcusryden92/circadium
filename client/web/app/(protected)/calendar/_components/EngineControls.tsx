@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   setBufferTimeMinutes as setBufferTimeMinutesAction,
   setLocationGroupingPenalties,
   setStrategyWeights,
-} from "@/redux/slices/schedulingSettingsSlice";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { DEFAULT_LOCATION_GROUPING_PENALTIES } from "@circadium/shared/engine/strategies/defaultStrategy";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   engineControls,
   engineControlsTitle,
@@ -20,6 +20,7 @@ import {
   controlValue,
   controlSlider,
 } from "../page.css";
+import { clamp } from "@/utils/clamp";
 
 const BUFFER_MIN = 0;
 const BUFFER_MAX = 30;
@@ -30,7 +31,7 @@ const PERSIST_DEBOUNCE_MS = 400;
 
 export function EngineControls() {
   const dispatch = useDispatch<AppDispatch>();
-  const { manuallyRefreshCalendar } = useCalendarProvider();
+  const { manuallyRefreshCalendar } = useCalendarActions();
   const reduxBuffer = useSelector(
     (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
   );
@@ -72,7 +73,7 @@ export function EngineControls() {
       setBufferDraft(String(reduxBuffer));
       return;
     }
-    const clamped = Math.max(BUFFER_MIN, Math.min(BUFFER_MAX, parsed));
+    const clamped = clamp(parsed, BUFFER_MIN, BUFFER_MAX);
     setBufferDraft(String(clamped));
     if (clamped === reduxBuffer) return;
     dispatch(setBufferTimeMinutesAction(clamped));

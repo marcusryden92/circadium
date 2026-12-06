@@ -1,5 +1,6 @@
 import { TravelTimeEntry } from "../../models/SchedulingModels";
 import { LOCATION_CONFIG } from "../../constants";
+import { travelPairKey } from "../../../domain/travelTime";
 
 // Single source of truth for the time-of-day bucket. The reservation path
 // (getTravelTime) and the scoring path (LocationGroupingStrategy) previously
@@ -43,7 +44,7 @@ export function getTravelTime(
     return 0;
   }
 
-  const travelKey = `${fromLocationId}->${toLocationId}`;
+  const travelKey = travelPairKey(fromLocationId, toLocationId);
   const entry = travelTimeMatrix.get(travelKey);
 
   // Absent covers never-fetched AND negative-cached unroutable pairs (dropped

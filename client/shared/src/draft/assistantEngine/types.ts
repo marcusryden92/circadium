@@ -112,22 +112,15 @@ export interface StreamDraftArgs {
   onError: (message: string) => void;
 }
 
-// The host supplies the Anthropic client (web: the browser BYOK client with
-// dangerouslyAllowBrowser; mobile later: an expo/fetch-backed one). The loop
-// only ever calls `.messages.stream`, so the host owns transport and auth.
-export type AnthropicClientFactory = (
-  apiKey: string,
-  baseURL?: string,
-) => Anthropic;
+// The host supplies the Anthropic client, whose transport is the Circadium API
+// (it authenticates the user and holds the Anthropic key). The loop only ever
+// calls `.messages.stream`, so the host owns transport and auth.
+export type AnthropicClientFactory = () => Anthropic;
 
 export type RunAssistantTurnArgs = StreamDraftArgs & {
-  // The user's own Anthropic API key, freshly read from the device vault.
-  apiKey: string;
-  baseURL?: string;
   // The user's chosen assistant model (id from assistantEngine/aiModels). Unset
   // or unknown falls back to the engine default.
   model?: string;
-  // Host-injected Anthropic client factory (the managed-mode seam rides on its
-  // baseURL argument).
+  // Host-injected Anthropic client factory.
   createClient: AnthropicClientFactory;
 };

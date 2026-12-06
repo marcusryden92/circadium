@@ -1,11 +1,7 @@
-import { space, progressTrack } from "@/lib/theme";
-import {
-  Caption,
-  CategoryDot,
-  Glass,
-  Loader,
-  categoryColor as resolveCategoryColor,
-} from "@/components/ui";
+import { space, progressTrack, vars } from "@/lib/theme";
+import { Caption, CategoryDot, Glass, Loader } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import type { DashboardGoal } from "../../_data/types";
 import {
   goalsCard,
@@ -29,6 +25,7 @@ type Props = {
 };
 
 export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
+  const resolveCategoryColor = useCategoryColorResolver();
   return (
     <Glass radius="lg" className={goalsCard}>
       <div className={goalsHeader}>
@@ -60,12 +57,7 @@ export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
               role="button"
               tabIndex={0}
               onClick={() => onOpenGoal(g.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onOpenGoal(g.id);
-                }
-              }}
+              onKeyDown={activateOnEnterOrSpace(() => onOpenGoal(g.id))}
             >
               <div className={goalHead}>
                 <CategoryDot color={color} size={9} />
@@ -77,7 +69,7 @@ export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
                   className={goalFill}
                   style={{
                     width: `${g.pct}%`,
-                    background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
+                    background: vars.status.success,
                   }}
                 />
               </div>

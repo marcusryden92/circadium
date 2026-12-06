@@ -1,7 +1,7 @@
 "use client";
 
 import { DurationField, FieldStack, FieldValue } from "@/components/ui";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { useItem } from "../../ItemContext";
 
 export function DurationSection() {
@@ -11,7 +11,7 @@ export function DurationSection() {
   return (
     <FieldStack label={isGoal ? "Total duration" : "Duration"}>
       {isGoal ? (
-        <FieldValue>{formatMinutesToHours(totalDuration)}</FieldValue>
+        <FieldValue>{formatDurationWithZero(totalDuration)}</FieldValue>
       ) : (
         <DurationField
           minutes={item.duration}

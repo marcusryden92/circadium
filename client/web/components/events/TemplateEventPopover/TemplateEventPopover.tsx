@@ -4,19 +4,21 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
 import { Copy, Repeat, RotateCcw, Trash2 } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useTemplate } from "@/hooks/useCalendarData";
 import { Button, CategoryBadge, FieldStack, TypeBadge } from "@/components/ui";
 import {
   occurrenceKeyFromEventId,
   hasMovedException,
-} from "@/utils/planRecurrence";
-import { applyTemplateOccurrenceRestore } from "@/utils/calendarEventHandlers";
-import { historyMessages } from "@/utils/historyMessages";
+} from "@circadium/shared/domain/planRecurrence";
+import { applyTemplateOccurrenceRestore } from "@circadium/shared/calendar-core/eventHandlers";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
 import { PopoverColorPicker } from "../PopoverColorPicker";
-import { timeOnDate } from "@/utils/calendarUtils";
-import { calendarColors } from "@/data/calendarColors";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { vars } from "@/lib/theme";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import { CalendarPopover } from "../CalendarPopover";
 import {
   POPOVER_WIDTH,
@@ -55,7 +57,8 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
   onDelete,
   onEditTimes,
 }) => {
-  const { template, updateTemplateArray } = useCalendarProvider();
+  const template = useTemplate();
+  const { updateTemplateArray } = useCalendarActions();
   const titleInputRef = useRef<HTMLInputElement>(null);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [titleValue, setTitleValue] = useState<string>(event.title || "");
@@ -139,14 +142,9 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
 
   const durationMinutes = Math.max(
     0,
-    Math.round((endTime.getTime() - startTime.getTime()) / 60000),
+    dateTimeService.getDuration(startTime, endTime),
   );
-  const durationLabel = (() => {
-    if (durationMinutes < 60) return `${durationMinutes}m`;
-    const h = Math.floor(durationMinutes / 60);
-    const m = durationMinutes % 60;
-    return m === 0 ? `${h}h` : `${h}h ${m}m`;
-  })();
+  const durationLabel = formatDurationWithZero(durationMinutes);
 
   return (
     <CalendarPopover
@@ -220,7 +218,10 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                   onChange: (next) => {
                     // The end stays fixed — a form start edit is the top-edge
                     // resize. An end at or before it wraps to the next morning.
-                    const newStart = timeOnDate(startTime, next);
+                    const newStart = dateTimeService.setTimeOnDate(
+                      startTime,
+                      next,
+                    );
                     if (newStart.getTime() === startTime.getTime()) return;
                     const newEnd =
                       endTime <= newStart
@@ -233,7 +234,7 @@ const TemplateEventPopover: React.FC<TemplateEventPopoverProps> = ({
                   value: format(endTime, "HH:mm"),
                   onChange: (next) => {
                     // End at or before start wraps to the next morning.
-                    let newEnd = timeOnDate(startTime, next);
+                    let newEnd = dateTimeService.setTimeOnDate(startTime, next);
                     if (newEnd <= startTime) {
                       newEnd = addDays(newEnd, 1);
                     }

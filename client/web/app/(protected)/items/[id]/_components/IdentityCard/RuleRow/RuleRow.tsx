@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { SlidersHorizontal } from "lucide-react";
+import clsx from "clsx";
 import { Switch } from "@/components/ui";
 import { popover as popoverRecipe } from "@/lib/theme";
 import {
@@ -59,7 +60,7 @@ export function RuleRow({
             }}
           >
             <span className={rowLabel}>{label}</span>
-            <span className={`${rowSummary} ${enabled ? rowSummaryOn : ""}`}>
+            <span className={clsx(rowSummary, enabled && rowSummaryOn)}>
               {summary}
             </span>
             <SlidersHorizontal size={12} strokeWidth={2.2} className={rowIcon} />

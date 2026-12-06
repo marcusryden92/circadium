@@ -1,25 +1,25 @@
 "use client";
 
 import { useReducer, useState } from "react";
-import { RefreshCw, Table2 } from "lucide-react";
+import { Table2 } from "lucide-react";
 import {
   Button,
   ConfirmModal,
   Loader,
   PageHeader,
-  ResponsiveSegmentedControl,
 } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import type { TransportMode } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import { transportModeLabel } from "@/utils/locations/transportModes";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import { LocationsRail } from "./_components/LocationsRail";
+import { TravelMatrixControls } from "./_components/TravelMatrixControls";
 import { TravelMatrixPane } from "./_components/TravelMatrixPane";
 import { TravelMatrixModal } from "./_components/TravelMatrixModal";
 import { AddLocationModal } from "./_components/AddLocationModal";
 import { EditTravelTimeModal } from "./_components/EditTravelTimeModal";
 import { EditLocationModal } from "./_components/EditLocationModal";
 import { useLocationsPageState } from "./_hooks/useLocationsPageState";
-import { TRANSPORT_MODE_OPTIONS } from "./_constants";
 import {
   page,
   loadingWrap,
@@ -98,6 +98,8 @@ export default function LocationsPage() {
   const deletingId = modal.kind === "confirmDelete" ? modal.locationId : null;
   const confirmClearAll = modal.kind === "confirmClearAll";
 
+  const enoughLocations = hasEnoughLocationsForTravel(locations.length);
+
   const selectedTravelTime = editPair
     ? (travelTimes.find(
         (tt) =>
@@ -105,12 +107,10 @@ export default function LocationsPage() {
           tt.toLocationId === editPair.to,
       ) ?? null)
     : null;
-  const editFromLocation = editPair
-    ? (locations.find((l) => l.id === editPair.from) ?? null)
-    : null;
-  const editToLocation = editPair
-    ? (locations.find((l) => l.id === editPair.to) ?? null)
-    : null;
+  const findLocation = (id: string | undefined) =>
+    locations.find((l) => l.id === id) ?? null;
+  const editFromLocation = findLocation(editPair?.from);
+  const editToLocation = findLocation(editPair?.to);
 
   const statusBanners = (
     <>
@@ -138,21 +138,13 @@ export default function LocationsPage() {
         {statusBanners}
         {!isMobile && (
           <div className={headActions}>
-            <ResponsiveSegmentedControl<TransportMode>
-              value={transportMode}
-              onChange={changeTransportMode}
-              options={TRANSPORT_MODE_OPTIONS}
-              ariaLabel="Travel mode"
+            <TravelMatrixControls
+              transportMode={transportMode}
+              onTransportChange={changeTransportMode}
+              locationCount={locations.length}
+              working={working}
+              onFetchMissing={fetchMissingTravelTimes}
             />
-            <Button
-              variant="glass"
-              size="sm"
-              onClick={fetchMissingTravelTimes}
-              disabled={working || locations.length < 2}
-            >
-              <RefreshCw size={12} strokeWidth={2.2} />
-              Fetch missing
-            </Button>
           </div>
         )}
       </PageHeader>
@@ -164,16 +156,16 @@ export default function LocationsPage() {
           <section className={matrixLauncher}>
             <div className={matrixLauncherTitle}>Travel matrix</div>
             <span className={matrixLauncherNote}>
-              {locations.length < 2
+              {!enoughLocations
                 ? "Add at least 2 locations to build the travel matrix."
-                : `${locations.length} locations · ${transportMode.toLowerCase()}`}
+                : `${locations.length} locations · ${transportModeLabel(transportMode).toLowerCase()}`}
             </span>
             <Button
               variant="solid"
               size="sm"
               className={matrixLauncherButton}
               onClick={() => setMatrixOpen(true)}
-              disabled={locations.length < 2}
+              disabled={!enoughLocations}
             >
               <Table2 size={13} strokeWidth={2.2} />
               Open travel matrix
@@ -267,8 +259,7 @@ export default function LocationsPage() {
         body={
           <p style={{ margin: 0 }}>
             Delete &ldquo;
-            {locations.find((l) => l.id === deletingId)?.name ??
-              "this location"}
+            {findLocation(deletingId ?? undefined)?.name ?? "this location"}
             &rdquo;? This will also remove all travel times to and from it.
             Items and categories that point at it will fall back to
             &ldquo;Anywhere&rdquo;.

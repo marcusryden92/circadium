@@ -1,15 +1,22 @@
 "use client";
 
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   groupTemplatesByDay,
   type DiffTemplate,
-} from "@/utils/draft/diffDraftTemplates";
+} from "@circadium/shared/draft/diffDraftTemplates";
+import {
+  addMinutesToHHMM,
+  timeToMinutes,
+} from "@circadium/shared/calendar-core/timeWindow";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
+import { formatDurationWithZero } from "@/utils/timeFormatting";
 import {
   row,
-  statusBadge,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
   wrap,
   empty,
@@ -25,16 +32,6 @@ import {
   metaSep,
 } from "./TemplateWeekView.css";
 
-const DAY_LABELS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
-
 interface TemplateWeekViewProps {
   templates: DiffTemplate[];
   locations: { id: string; name: string }[];
@@ -44,7 +41,7 @@ export function TemplateWeekView({
   templates,
   locations,
 }: TemplateWeekViewProps) {
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   if (templates.length === 0) {
     return (
@@ -63,7 +60,7 @@ export function TemplateWeekView({
     <div className={wrap}>
       {groups.map((group) => (
         <div key={group.day} className={dayGroup}>
-          <div className={dayLabel}>{DAY_LABELS[group.day]}</div>
+          <div className={dayLabel}>{WEEKDAY_LONG_LABELS[group.day]}</div>
           {group.rows.map((template) => (
             <TemplateRow
               key={template.id}
@@ -112,17 +109,15 @@ function TemplateRow({
         {template.status === "modified" &&
           template.changedFields.length > 0 && (
             <span className={changedFieldsStyle}>
-              {formatChangedFields(template.changedFields)}
+              {formatChangedFields(template.changedFields, FIELD_LABELS)}
             </span>
           )}
-        {template.status !== "unchanged" && (
-          <span className={statusBadge[template.status]}>
-            {statusLabel(template.status)}
-          </span>
-        )}
+        <DiffStatusBadge status={template.status} />
         <span className={metaText}>{locationName}</span>
         <span className={metaSep}>·</span>
-        <span className={metaText}>{formatDuration(template.duration)}</span>
+        <span className={metaText}>
+          {formatDurationWithZero(template.duration)}
+        </span>
       </span>
     </div>
   );
@@ -132,18 +127,11 @@ function endOf(template: DiffTemplate): {
   end: string;
   crossesMidnight: boolean;
 } {
-  const [h, m] = template.startTime.split(":").map(Number);
-  const total = h * 60 + m + template.duration;
-  const end = total % (24 * 60);
-  const hh = String(Math.floor(end / 60)).padStart(2, "0");
-  const mm = String(end % 60).padStart(2, "0");
-  return { end: `${hh}:${mm}`, crossesMidnight: total >= 24 * 60 };
-}
-
-function statusLabel(status: DiffTemplate["status"]): string {
-  if (status === "added") return "new";
-  if (status === "modified") return "edit";
-  return "gone";
+  const total = timeToMinutes(template.startTime) + template.duration;
+  return {
+    end: addMinutesToHHMM(template.startTime, template.duration),
+    crossesMidnight: total >= 24 * 60,
+  };
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -153,14 +141,3 @@ const FIELD_LABELS: Record<string, string> = {
   locationId: "location",
   exceptions: "one-off occurrences",
 };
-
-function formatChangedFields(fields: string[]): string {
-  return fields.map((f) => FIELD_LABELS[f] ?? f).join(", ");
-}
-
-function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
-}

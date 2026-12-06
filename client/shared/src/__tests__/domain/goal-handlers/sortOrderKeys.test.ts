@@ -231,4 +231,29 @@ describe("moveItem", () => {
     });
     expect(called).toBe(false);
   });
+
+  it("computed on every row, a move keeps hidden rows and lands relative to a hidden sibling", () => {
+    const trashedSibling = row({
+      id: "hidden",
+      parentId: "parent",
+      sortOrder: 2560,
+      lifecycleState: "TRASHED",
+    });
+    const paused = row({ id: "paused", lifecycleState: "PAUSED" });
+    const planner = [...makePlanner(), trashedSibling, paused];
+    const result = run((update) =>
+      moveToEdge({
+        planner,
+        updatePlannerArray: update,
+        currentlyClickedItem: clicked("a"),
+        targetId: "b",
+        mouseLocationInItem: "bottom",
+      }),
+    );
+    const moved = result.find((t) => t.id === "a")!;
+    expect(moved.sortOrder).toBeGreaterThan(2048);
+    expect(moved.sortOrder).toBeLessThan(2560);
+    expect(result.find((t) => t.id === "hidden")).toBe(trashedSibling);
+    expect(result.find((t) => t.id === "paused")).toBe(paused);
+  });
 });

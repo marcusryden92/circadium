@@ -2,11 +2,11 @@
 
 import { Undo2, Redo2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import {
   undoCalendarState,
   redoCalendarState,
-} from "@/redux/thunks/calendarThunks";
+} from "@circadium/shared/state/thunks/calendarThunks";
 import { usePlatform } from "@/hooks/usePlatform";
 import { Button } from "@/components/ui/Button";
 import { group } from "./UndoRedoControls.css";

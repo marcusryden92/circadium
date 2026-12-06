@@ -14,8 +14,8 @@ import { CategoryDot } from "@/components/ui";
 import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
-import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
-import { PRIORITY_LEVELS } from "@/utils/plannerPriority";
+import { categoryOptions } from "@/utils/categoryUtils";
+import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import type { Category } from "@/types/prisma";
 import {
   bar,
@@ -33,17 +33,6 @@ import {
 } from "./BulkActionBar.css";
 
 type MenuKey = "category" | "priority";
-
-function flattenTree(
-  nodes: CategoryNode[],
-  depth: number,
-  out: Array<{ category: Category; depth: number }>,
-) {
-  for (const node of nodes) {
-    out.push({ category: node, depth });
-    flattenTree(node.children, depth + 1, out);
-  }
-}
 
 export function BulkActionBar({
   count,
@@ -79,11 +68,7 @@ export function BulkActionBar({
   // hidden anyway.
   useShellOverlay(true);
 
-  const flatCategories = useMemo(() => {
-    const out: Array<{ category: Category; depth: number }> = [];
-    flattenTree(buildCategoryTree(categories), 0, out);
-    return out;
-  }, [categories]);
+  const categoryRows = useMemo(() => categoryOptions(categories), [categories]);
 
   const menuProps = (key: MenuKey) => ({
     open: openMenu === key,
@@ -120,33 +105,41 @@ export function BulkActionBar({
             {...contentProps}
           >
             <div className={menu}>
-              <button
-                type="button"
-                className={`${menuItem} ${menuItemMuted}`}
-                onClick={() => {
-                  onAssignCategory(null);
-                  setOpenMenu(null);
-                }}
-              >
-                No category
-              </button>
-              {flatCategories.map(({ category, depth }) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  className={menuItem}
-                  style={{ paddingLeft: 8 + depth * 14 }}
-                  onClick={() => {
-                    onAssignCategory(category.id);
-                    setOpenMenu(null);
-                  }}
-                >
-                  {category.color && (
-                    <CategoryDot color={category.color} size={8} glow={false} />
-                  )}
-                  {category.name}
-                </button>
-              ))}
+              {categoryRows.map((category) =>
+                category.id === null ? (
+                  <button
+                    key="none"
+                    type="button"
+                    className={`${menuItem} ${menuItemMuted}`}
+                    onClick={() => {
+                      onAssignCategory(null);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    {category.name}
+                  </button>
+                ) : (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={menuItem}
+                    style={{ paddingLeft: 8 + category.depth * 14 }}
+                    onClick={() => {
+                      onAssignCategory(category.id);
+                      setOpenMenu(null);
+                    }}
+                  >
+                    {category.color && (
+                      <CategoryDot
+                        color={category.color}
+                        size={8}
+                        glow={false}
+                      />
+                    )}
+                    {category.name}
+                  </button>
+                ),
+              )}
             </div>
           </Popover.Content>
         </Popover.Portal>
@@ -215,10 +208,10 @@ export function BulkActionBar({
         type="button"
         className={pillBtn({ variant: "danger", size: "sm" })}
         onClick={onDelete}
-        aria-label="Delete selected"
+        aria-label="Move selected to Trash"
       >
         <Trash2 size={13} strokeWidth={2} aria-hidden />
-        <span className={btnLabel}>Delete</span>
+        <span className={btnLabel}>Trash</span>
       </button>
 
       <span className={barDivider} aria-hidden />

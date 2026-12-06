@@ -2,21 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
+import { markCalendarLoaded } from "@circadium/shared/state/slices/calendarSourceSlice";
 import {
-  hydrateSource,
-  markCalendarLoaded,
-} from "@/redux/slices/calendarSourceSlice";
-import { hydrateEngineOutput } from "@/redux/slices/engineOutputSlice";
-import {
-  setSchedulingSettings,
-  setDefaultTransportMode,
-  setLocations,
-  setAllTravelTimes,
-} from "@/redux/slices/schedulingSettingsSlice";
-import { hydrateExternalCalendar } from "@/redux/slices/externalCalendarSlice";
-import { hydrateOccurrenceCompletions } from "@/redux/slices/occurrenceCompletionsSlice";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
+  hydrateSchedulingPreferences,
+  hydrateSyncSnapshot,
+} from "@circadium/shared/state/hydrateSnapshot";
+import { hydrateExternalCalendar } from "@circadium/shared/state/slices/externalCalendarSlice";
+import { hydrateOccurrenceCompletions } from "@circadium/shared/state/slices/occurrenceCompletionsSlice";
+import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { getFeedbackReportSnapshot } from "@/lib/api/adminFeedback";
 import {
   exitInspection,
@@ -45,35 +39,9 @@ export function useInspectionData(target: InspectionTarget | null) {
         const data = snapshotToInspectionData(blob);
 
         if (data.preferences) {
-          dispatch(
-            setSchedulingSettings({
-              bufferTimeMinutes: data.preferences.bufferTimeMinutes,
-              weekStartDay: data.preferences.weekStartDay,
-            }),
-          );
-          dispatch(
-            setDefaultTransportMode(data.preferences.defaultTransportMode),
-          );
+          hydrateSchedulingPreferences(dispatch, data.preferences);
         }
-        dispatch(setLocations(data.locations));
-        dispatch(setAllTravelTimes(data.travelTimes));
-        dispatch(
-          hydrateSource({
-            planner: data.planner,
-            template: data.template,
-            categories: data.categories,
-            queues: data.queues,
-            dependencies: data.dependencies,
-          }),
-        );
-        dispatch(
-          hydrateEngineOutput({
-            calendar: data.calendar,
-            categoryEvents: data.categoryEvents,
-            travelEvents: data.travelEvents,
-            engineMessages: data.engineMessages,
-          }),
-        );
+        hydrateSyncSnapshot(dispatch, data);
         dispatch(
           hydrateExternalCalendar({
             sources: data.externalSources,

@@ -1,4 +1,4 @@
-import { globalStyle, style } from "@vanilla-extract/css";
+import { createVar, fallbackVar, globalStyle, style } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { themeTransition } from "@/lib/theme/transitions";
 
@@ -28,13 +28,26 @@ export const scroller = style({
   },
 });
 
+// The sticky header must be opaque because the body scrolls under it, so it
+// paints the surface its host sits on: paper by default (the WeekStructure
+// modal); a host on another surface sets this var.
+export const headerSurfaceVar = createVar();
+
+// The sidebar draws the line between the menu and the content as a shadow
+// that falls on the content's first pixel column, and an opaque header paints
+// over it. A host sitting on that edge names the line's color here so the
+// header redraws it; elsewhere it stays transparent.
+export const headerEdgeVar = createVar();
+
 export const headerRow = style({
   position: "sticky",
   top: 0,
   zIndex: 6,
   display: "flex",
-  background: vars.paper,
+  background: fallbackVar(headerSurfaceVar, vars.paper),
   borderBottom: `1px solid ${vars.rule}`,
+  boxShadow: `inset 1px 0 0 ${fallbackVar(headerEdgeVar, "transparent")}`,
+  transition: themeTransition,
 });
 
 export const headerCorner = style({
@@ -49,6 +62,7 @@ export const headerCell = style({
   justifyContent: "center",
   padding: "2px 4px",
   borderLeft: `1px solid ${vars.rule}`,
+  transition: themeTransition,
   selectors: {
     "&[data-today]": { background: todayTint },
   },

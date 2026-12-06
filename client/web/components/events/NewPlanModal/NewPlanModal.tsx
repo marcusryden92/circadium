@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import { space } from "@/lib/theme";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -32,12 +34,9 @@ export function NewPlanModal({
   const [value, setValue] = useState("");
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    setValue("");
+    if (!open) setValue("");
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   const submit = () => {
     const trimmed = value.trim();
@@ -75,7 +74,7 @@ export function NewPlanModal({
           <div className={header}>
             <Caption>{timeRange ? `new plan · ${timeRange}` : "new plan"}</Caption>
           </div>
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             New plan
           </Dialog.Title>
           <Input

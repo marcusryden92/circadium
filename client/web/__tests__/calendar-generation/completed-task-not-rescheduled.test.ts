@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { getPlannerAndCalendarForCompletedTask } from "@/utils/taskHelpers";
+import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
 import { generateCalendar } from "@circadium/shared/engine/calendarGeneration";
 import type {
   Planner,

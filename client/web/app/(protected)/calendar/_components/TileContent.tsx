@@ -5,12 +5,11 @@ import TemplateEventContent from "@/components/events/TemplateEventContent";
 import TravelEventContent from "@/components/events/TravelEventContent";
 import ExternalEventContent from "@/components/events/ExternalEventContent";
 import { CategoryWrapperEvent } from "@/components/events/CategoryWrapperEvent";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { getDuration } from "@/utils/calendarUtils";
 import {
-  applyTemplateOccurrenceDelete,
-  applyTemplateOccurrenceResize,
-} from "@/utils/calendarEventHandlers";
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   handleTemplateEventCopy,
   handleTemplateEventEdit,
@@ -24,6 +23,7 @@ import {
 import type { CalendarEvent } from "@circadium/shared/calendar-core/model";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import type { PendingTemplateScope } from "./ScopeModals";
+import { routeTemplateEdit } from "./editRouting";
 
 // decideEdit only reads the kind, id, start and editable flag; the stub
 // carries no more than the tile event knows.
@@ -62,7 +62,8 @@ export function TileContent({
   getEditContext,
   onTemplateScope,
 }: TileContentProps) {
-  const { updateTemplateArray, userId } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updateTemplateArray } = useCalendarActions();
   const eventType = (
     event.extendedProps as RuntimeEventExtendedProps | undefined
   )?.eventType;
@@ -111,23 +112,12 @@ export function TileContent({
           if (!event.start || !event.end) return;
           const stub = templateEditStub(event.id, event.start, event.end);
           const decision = decideEdit(stub, "delete", getEditContext(), event.start);
-          if (decision.action === "reject") return;
-          if (decision.action === "apply" && decision.scope === "single") {
-            applyTemplateOccurrenceDelete(
-              updateTemplateArray,
-              decision.entityId,
-              decision.occurrenceKey,
-            );
-            return;
-          }
-          if (decision.action === "askScope") {
-            onTemplateScope({
-              mode: "delete",
-              templateId: decision.entityId,
-              templateTitle: decision.entityTitle,
-              occurrenceKey: decision.occurrenceKey,
-            });
-          }
+          routeTemplateEdit(
+            decision,
+            { mode: "delete" },
+            updateTemplateArray,
+            onTemplateScope,
+          );
         }}
         hideHoverButtons
         scopedDelete
@@ -135,29 +125,17 @@ export function TileContent({
           if (!event.start || !event.end) return;
           const stub = templateEditStub(event.id, event.start, event.end);
           const decision = decideEdit(stub, "resize", getEditContext(), event.start);
-          if (decision.action === "reject") return;
-          const newDurationMinutes = getDuration(newStart, newEnd);
-          if (decision.action === "apply" && decision.scope === "single") {
-            applyTemplateOccurrenceResize(
-              updateTemplateArray,
-              decision.entityId,
-              decision.occurrenceKey,
-              newStart,
-              newDurationMinutes,
-            );
-            return;
-          }
-          if (decision.action === "askScope") {
-            onTemplateScope({
+          routeTemplateEdit(
+            decision,
+            {
               mode: "resize",
-              templateId: decision.entityId,
-              templateTitle: decision.entityTitle,
-              occurrenceKey: decision.occurrenceKey,
               newStart,
-              newDurationMinutes,
+              newDurationMinutes: dateTimeService.getDuration(newStart, newEnd),
               revert: () => {},
-            });
-          }
+            },
+            updateTemplateArray,
+            onTemplateScope,
+          );
         }}
       />
     );

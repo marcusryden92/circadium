@@ -6,13 +6,13 @@ import type { EventTemplate } from "@/types/prisma";
 import { PopoverLocationPicker } from "@/components/events/PopoverLocationPicker";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
 import { RecurrenceExceptionList } from "@/components/events/RecurrenceExceptionList";
-import { calendarColors } from "@/data/calendarColors";
+import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
   removeException,
-} from "@/utils/planRecurrence";
-import { addMinutesToHHMM, timeToMinutes } from "../timeWindow";
+} from "@circadium/shared/domain/planRecurrence";
+import { addMinutesToHHMM, timeToMinutes } from "@circadium/shared/calendar-core/timeWindow";
 import {
   selectedPanel,
   selectedHeaderRow,

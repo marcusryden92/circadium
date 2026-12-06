@@ -5,19 +5,35 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown } from "lucide-react";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
 import { v4 as uuidv4 } from "uuid";
-import { format } from "date-fns";
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "@/redux/store";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import {
   Button,
   Grain,
   ConfirmModal,
   SegmentedControl,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { plannerForestToJson } from "@/utils/draft/plannerForestToJson";
-import { historyMessages } from "@/utils/historyMessages";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useAllPlanner,
+  useCategories,
+  useTemplate,
+  useLocations,
+  useQueues,
+  useDependencies,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
+import { plannerForestToJson } from "@circadium/shared/draft/plannerForestToJson";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
+import { joinWithAnd } from "@/utils/joinList";
+import { pluralize } from "@/utils/pluralize";
+import { clamp } from "@/utils/clamp";
 import { JsonForestView } from "@/components/draft/JsonTreeView";
 import { TemplateWeekView } from "@/components/draft/TemplateWeekView";
 import { ChatPane } from "@/components/draft/ChatPane";
@@ -27,65 +43,62 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import type { DraftConversationMessage } from "@/lib/api/draftConversations";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { useAiAccess } from "@/components/ui";
-import { AI_MODELS, type AiModelId } from "@/lib/aiModels";
+import { AI_MODELS, type AiModelId } from "@circadium/shared/draft/assistantEngine/aiModels";
 import type {
   StreamChatMessage,
   StreamDraftFocus,
-} from "@/utils/draft/assistantEngine";
+} from "@circadium/shared/draft/assistantEngine";
 import {
   normalizeDraftForest,
   type DraftForestProposal,
-} from "@/utils/draft/normalizeDraftForest";
-import { foldDraftProposals } from "@/utils/draft/mergeDraftForest";
-import {
-  applyDraftForestToPlanner,
-  clampReadinessAgainstDependencies,
-} from "@/utils/draft/applyDraftForestToPlanner";
-import { applyDraftTemplates } from "@/utils/draft/applyDraftTemplates";
-import { applyDraftWindows } from "@/utils/draft/applyDraftWindows";
-import { applyDraftPrecedence } from "@/utils/draft/applyDraftPrecedence";
-import { applyDraftDetours } from "@/utils/draft/applyDraftDetours";
-import {
-  replayDraftRelocations,
-  revertFailedRelocations,
-} from "@/utils/draft/draftRelocations";
-import type { DraftSchedulingSettings } from "@/utils/draft/draftSettings";
+} from "@circadium/shared/draft/normalizeDraftForest";
+import { foldDraftProposals } from "@circadium/shared/draft/mergeDraftForest";
+import { applyDraftPlannerSave } from "@circadium/shared/draft/applyDraftPlannerSave";
+import { applyDraftTemplates } from "@circadium/shared/draft/applyDraftTemplates";
+import { applyDraftWindows } from "@circadium/shared/draft/applyDraftWindows";
+import type { DraftSchedulingSettings } from "@circadium/shared/draft/draftSettings";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
   setBufferTimeMinutes,
   setDefaultTransportMode,
   setWeekStartDay,
-} from "@/redux/slices/schedulingSettingsSlice";
-import { templatesToDraft } from "@/utils/draft/draftTemplates";
-import { categoriesToDraftWindows } from "@/utils/draft/draftWindows";
-import { precedenceToDraft } from "@/utils/draft/draftPrecedence";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { templatesToDraft } from "@circadium/shared/draft/draftTemplates";
+import { categoriesToDraftWindows } from "@circadium/shared/draft/draftWindows";
+import { precedenceToDraft } from "@circadium/shared/draft/draftPrecedence";
 import {
   countTemplateChanges,
   diffDraftTemplates,
-} from "@/utils/draft/diffDraftTemplates";
+} from "@circadium/shared/draft/diffDraftTemplates";
 import {
   countWindowChanges,
   diffDraftWindows,
-} from "@/utils/draft/diffDraftWindows";
+} from "@circadium/shared/draft/diffDraftWindows";
 import {
   countPrecedenceChanges,
   diffDraftPrecedence,
-} from "@/utils/draft/diffDraftPrecedence";
-import { habitsToDraftState } from "@/utils/draft/draftHabits";
-import { parsePlanRecurrence } from "@/utils/planRecurrence";
+} from "@circadium/shared/draft/diffDraftPrecedence";
+import { habitsToDraftState } from "@circadium/shared/draft/draftHabits";
+import {
+  hiddenPlannerIds,
+  withoutDraftHabitRefs,
+  withoutHiddenHabitItems,
+  withoutHiddenPrecedence,
+} from "@circadium/shared/draft/hiddenScope";
+import { parsePlanRecurrence } from "@circadium/shared/domain/planRecurrence";
 import {
   countHabitChanges,
   diffDraftHabits,
-} from "@/utils/draft/diffDraftHabits";
-import { buildHabitChangeSet } from "@/utils/draft/applyDraftHabits";
+} from "@circadium/shared/draft/diffDraftHabits";
+import { buildHabitChangeSet } from "@circadium/shared/draft/applyDraftHabits";
 import { applyHabitChanges } from "@/lib/api/habits";
-import { hydrateHabits } from "@/redux/slices/habitsSlice";
+import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { WindowsView } from "@/components/draft/WindowsView";
 import { PrecedenceView } from "@/components/draft/PrecedenceView";
 import { HabitsView } from "@/components/draft/HabitsView/HabitsView";
 import { AssistantGate } from "@/components/draft/AssistantGate";
-import { diffDraftForest } from "@/utils/draft/diffDraftForest";
-import { diffSubtreeHasChanges } from "@/utils/draft/diffDraftTree";
+import { diffDraftForest } from "@circadium/shared/draft/diffDraftForest";
+import { diffSubtreeHasChanges } from "@circadium/shared/draft/diffDraftTree";
 
 import {
   overlay,
@@ -145,8 +158,7 @@ function formatDirtyDomains(
     habits ? "habits" : null,
     settings ? "scheduling settings" : null,
   ].filter((p): p is string => p !== null);
-  if (parts.length <= 1) return parts[0] ?? "plan";
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return joinWithAnd(parts) || "plan";
 }
 
 interface AIDraftModalProps {
@@ -173,6 +185,9 @@ interface AIDraftModalProps {
   resumeConversationId?: string | null;
   // Reports the active conversation id so the host can persist it for resume.
   onConversationIdChange?: (id: string) => void;
+  // Told when a turn ends in an error (daily budget spent, Anthropic
+  // unreachable), so a host with its own non-assistant path can offer it.
+  onTurnError?: (message: string) => void;
 }
 
 export function AIDraftModal({
@@ -186,19 +201,21 @@ export function AIDraftModal({
   onStateChange,
   resumeConversationId = null,
   onConversationIdChange,
+  onTurnError,
 }: AIDraftModalProps) {
-  const {
-    planner,
-    categories,
-    template,
-    locations,
-    queues,
-    dependencies,
-    updateAll,
-    userId,
-    isLoaded,
-  } = useCalendarProvider();
-  const { status: aiStatus, getApiKey, model, setModel } = useAiAccess();
+  const userId = useCalendarUserId();
+  // The assistant sees and edits the active items only; the full array is
+  // what a save merges its result back into, so hidden items survive it.
+  const planner = usePlanner();
+  const allPlanner = useAllPlanner();
+  const categories = useCategories();
+  const template = useTemplate();
+  const locations = useLocations();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const isLoaded = useIsCalendarLoaded();
+  const { updateAll } = useCalendarActions();
+  const { status: aiStatus, model, setModel } = useAiAccess();
   const dispatch = useDispatch<AppDispatch>();
   // Habit trackers live outside the OCC sync (their own slice, direct
   // actions), so the modal reads them straight from Redux rather than the
@@ -250,7 +267,7 @@ export function AIDraftModal({
         const deltaX = ev.clientX - startX;
         const deltaPct = (deltaX / bodyWidth) * 100;
         // Clamp to keep both panes usable; matches the CSS minWidth on each.
-        setChatBasisPct(Math.max(20, Math.min(80, startPct + deltaPct)));
+        setChatBasisPct(clamp(startPct + deltaPct, 20, 80));
       };
       const onUp = () => {
         setIsDraggingDivider(false);
@@ -269,7 +286,7 @@ export function AIDraftModal({
     const step = e.key === "ArrowLeft" ? -4 : e.key === "ArrowRight" ? 4 : null;
     if (step === null) return;
     e.preventDefault();
-    setChatBasisPct((prev) => Math.max(20, Math.min(80, prev + step)));
+    setChatBasisPct((prev) => clamp(prev + step, 20, 80));
   }, []);
 
   const canonical = useMemo(() => plannerForestToJson(planner), [planner]);
@@ -281,13 +298,28 @@ export function AIDraftModal({
     () => categoriesToDraftWindows(categories),
     [categories],
   );
-  const canonicalPrecedence = useMemo(
-    () => precedenceToDraft(queues, dependencies),
-    [queues, dependencies],
+  // Keyed on the hidden ids so an edit to an active item does not rebuild
+  // the canonical states below.
+  const hiddenKey = useMemo(
+    () => [...hiddenPlannerIds(allPlanner)].sort().join("|"),
+    [allPlanner],
   );
+  const hiddenIds = useMemo(
+    () => new Set(hiddenKey ? hiddenKey.split("|") : []),
+    [hiddenKey],
+  );
+  const canonicalPrecedence = useMemo(() => {
+    const visible = withoutHiddenPrecedence(queues, dependencies, hiddenIds);
+    return precedenceToDraft(visible.queues, visible.dependencies);
+  }, [queues, dependencies, hiddenIds]);
   const canonicalHabits = useMemo(
-    () => habitsToDraftState(habitBucketRows, habitRows, habitItemRows),
-    [habitBucketRows, habitRows, habitItemRows],
+    () =>
+      habitsToDraftState(
+        habitBucketRows,
+        habitRows,
+        withoutHiddenHabitItems(habitItemRows, hiddenIds),
+      ),
+    [habitBucketRows, habitRows, habitItemRows, hiddenIds],
   );
   // Habit items must repeat; plan recurrence lives outside the forest
   // contract, so recurring plans are identified for the engine by id. Static
@@ -603,32 +635,18 @@ export function AIDraftModal({
       // drafts (created categories, renames, moved windows, flag changes)
       // must be visible to the model on the next turn.
       const windowsState = workingWindowsRef.current;
-      // The key lives encrypted on this device only; read it per send and
-      // hand it straight to the engine — never into React state.
-      const apiKey = await getApiKey();
-      if (!apiKey) {
-        setStreamStatus(null);
-        updateMessage(assistantMessageId, {
-          content:
-            "[Error: Your API key isn't on this device — add it under Settings → AI assistant.]",
-          streaming: false,
-        });
-        if (abortRef.current === controller) abortRef.current = null;
-        return;
-      }
       // Dynamic import keeps the Anthropic SDK + tool-loop out of the shell
-      // bundle until the first send. The browser BYOK client is the web host's
+      // bundle until the first send. The Circadium-API client is the web host's
       // injected transport (the loop lives in @circadium/shared and never
       // imports a client of its own).
-      const [{ runAssistantTurn }, { createBrowserAnthropicClient }] =
+      const [{ runAssistantTurn }, { createAssistantAnthropicClient }] =
         await Promise.all([
-          import("@/utils/draft/assistantEngine"),
+          import("@circadium/shared/draft/assistantEngine"),
           import("@/utils/draft/assistantEngine/anthropicClient"),
         ]);
       await runAssistantTurn({
-        apiKey,
         model,
-        createClient: createBrowserAnthropicClient,
+        createClient: createAssistantAnthropicClient,
         currentForest: turnStartForest,
         currentTemplates: workingTemplatesRef.current,
         currentPrecedence: workingPrecedenceRef.current,
@@ -666,7 +684,7 @@ export function AIDraftModal({
             .map((w) => w.id),
         ),
         // Local date, not server UTC — deadlines are user-local decisions.
-        today: format(new Date(), "yyyy-MM-dd"),
+        today: dateTimeService.getDayKey(new Date()),
         intent,
         signal: controller.signal,
         onText: (delta) => {
@@ -763,7 +781,7 @@ export function AIDraftModal({
                                   : tool === "delete_time_windows"
                                     ? `deleting ${count} window${plural}…`
                                     : tool === "update_categories"
-                                      ? `updating ${count} categor${count === 1 ? "y" : "ies"}…`
+                                      ? `updating ${count} ${pluralize(count, "category", "categories")}…`
                                       : tool === "add_queues"
                                         ? `creating ${count} queue${plural}…`
                                         : tool === "update_queues"
@@ -778,10 +796,10 @@ export function AIDraftModal({
                                                     "remove_queue_members"
                                                   ? `unqueueing ${count} item${plural}…`
                                                   : tool === "add_dependencies"
-                                                    ? `linking ${count} dependenc${count === 1 ? "y" : "ies"}…`
+                                                    ? `linking ${count} ${pluralize(count, "dependency", "dependencies")}…`
                                                     : tool ===
                                                         "remove_dependencies"
-                                                      ? `unlinking ${count} dependenc${count === 1 ? "y" : "ies"}…`
+                                                      ? `unlinking ${count} ${pluralize(count, "dependency", "dependencies")}…`
                                                       : tool === "promote_item"
                                                         ? "promoting an item…"
                                                         : tool === "demote_item"
@@ -821,9 +839,7 @@ export function AIDraftModal({
           ].filter((t): t is string => t !== null);
           const fallback =
             touchedTabs.length > 0
-              ? `Proposed changes — review the ${touchedTabs.join(" and ")} tab${
-                  touchedTabs.length === 1 ? "" : "s"
-                }.`
+              ? `Proposed changes — review the ${touchedTabs.join(" and ")} ${pluralize(touchedTabs.length, "tab")}.`
               : sawShow
                 ? "Brought them into view in the items pane."
                 : "Done.";
@@ -852,6 +868,7 @@ export function AIDraftModal({
                 : `[Error: ${message}]`,
             streaming: false,
           });
+          onTurnError?.(message);
         },
       });
 
@@ -883,7 +900,6 @@ export function AIDraftModal({
     [
       isLoaded,
       aiStatus,
-      getApiKey,
       model,
       appendMessage,
       updateMessage,
@@ -903,6 +919,7 @@ export function AIDraftModal({
       recurringPlanIds,
       intent,
       embedded,
+      onTurnError,
     ],
   );
 
@@ -920,7 +937,7 @@ export function AIDraftModal({
     kickoffSentRef.current = true;
     void handleSend(
       canonical.goals.length > 0
-        ? "Please help me sort out the things I wrote down and get them ready to schedule."
+        ? "Please help me sort out the things I wrote down: suggest a few roles to file them under and get them ready to schedule."
         : "I haven't written anything down yet — help me figure out what I should be working on.",
     );
   }, [
@@ -974,27 +991,6 @@ export function AIDraftModal({
     // Clean domains pass undefined so their state keeps identity — one
     // updateAll call means one engine regen and one sync for all domains.
     const now = new Date().toISOString();
-    // Relocations first: sanctioned promote/demote/triage records replay on
-    // the canonical array through the app's own helpers, so the forest apply
-    // then sees every id exactly where the working forest holds it (identity
-    // preserved across the root boundary). A replay refusal (concurrent edit
-    // mid-conversation) reverts that item's working tree to canonical.
-    const relocationReplay = replayDraftRelocations({
-      planner,
-      relocations: workingRelocations,
-      queues,
-      dependencies,
-      now,
-    });
-    const plannerBase = relocationReplay.planner;
-    const forestForApply =
-      relocationReplay.failures.length > 0
-        ? revertFailedRelocations(
-            workingForest,
-            relocationReplay.failures,
-            plannerBase,
-          )
-        : workingForest;
     // Categories first: the forest apply validates goal categoryIds against
     // the SAVED category set, so a goal filed under a category created in
     // this same conversation keeps its assignment instead of being nulled.
@@ -1010,35 +1006,28 @@ export function AIDraftModal({
     const categoriesForForest = nextCategories ?? categories;
     // Forest before precedence: queue members and dependency endpoints may
     // reference goals created this conversation, and their permanent ids only
-    // exist once the forest apply mints them (reported through nodeIdMap —
-    // all levels, so node-level dependency endpoints survive delete+recreate
-    // paths too). Detours apply right after the forest (both sides remap
-    // through nodeIdMap) and before precedence, whose cycle defense contracts
-    // detour components from the planner it receives.
-    const nodeIdMap = new Map<string, string>();
-    const forestDirty = hasForestChanges || workingRelocations.length > 0;
-    const nextPlanner = forestDirty
-      ? applyDraftDetours({
-          planner: applyDraftForestToPlanner({
-            planner: plannerBase,
-            workingForest: forestForApply,
-            userId,
-            validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
-            validLocationIds: new Set(locations.map((l) => l.id)),
-            categoryColorById: new Map(
-              categoriesForForest.map((c) => [c.id, c.color]),
-            ),
-            dependencies,
-            nodeIdMap,
-          }),
-          canonical,
-          working: forestForApply,
-          nodeIdMap,
-          queues,
-          dependencies,
-          now,
-        })
-      : undefined;
+    // exist once the forest apply mints them (reported through nodeIdMap,
+    // all levels). The assistant worked on the active items only; the save
+    // writes the whole store, its deletes going to Trash.
+    const saved = applyDraftPlannerSave({
+      all: allPlanner,
+      queues,
+      dependencies,
+      canonicalForest: canonical,
+      workingForest,
+      relocations: workingRelocations,
+      forestDirty: hasForestChanges || workingRelocations.length > 0,
+      precedence: hasPrecedenceChanges
+        ? { canonical: canonicalPrecedence, working: workingPrecedence }
+        : null,
+      userId,
+      validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
+      validLocationIds: new Set(locations.map((l) => l.id)),
+      categoryColorById: new Map(
+        categoriesForForest.map((c) => [c.id, c.color]),
+      ),
+      now,
+    });
     const nextTemplates = hasTemplateChanges
       ? applyDraftTemplates({
           current: template,
@@ -1048,40 +1037,13 @@ export function AIDraftModal({
           now,
         })
       : undefined;
-    let plannerForSync = nextPlanner;
-    let nextQueues: typeof queues | undefined;
-    let nextDependencies: typeof dependencies | undefined;
-    if (hasPrecedenceChanges) {
-      const applied = applyDraftPrecedence({
-        currentQueues: queues,
-        currentDependencies: dependencies,
-        canonical: canonicalPrecedence,
-        working: workingPrecedence,
-        nodeIdMap,
-        nextPlanner: plannerForSync ?? planner,
-        validCategoryIds: new Set(categoriesForForest.map((c) => c.id)),
-        userId,
-        now,
-      });
-      nextQueues = applied.queues;
-      nextDependencies = applied.dependencies;
-      // Assistant-created dependencies exist only now (with permanent ids),
-      // so the forest apply's readiness clamp could not see them — re-run it
-      // against the final edge set.
-      const clamped = clampReadinessAgainstDependencies(
-        plannerForSync ?? planner,
-        applied.dependencies,
-        now,
-      );
-      if (clamped !== (plannerForSync ?? planner)) plannerForSync = clamped;
-    }
     updateAll(
-      plannerForSync,
+      saved.planner,
       undefined,
       nextTemplates,
       nextCategories,
-      nextQueues,
-      nextDependencies,
+      saved.queues,
+      saved.dependencies,
       { label: historyMessages.assistant.save },
     );
     // Habits are out-of-band (direct actions, never the OCC sync): replay the
@@ -1091,13 +1053,13 @@ export function AIDraftModal({
     // persisted through the normal sync above.
     if (hasHabitChanges) {
       const changes = buildHabitChangeSet({
-        canonical: canonicalHabits,
+        canonical: withoutDraftHabitRefs(canonicalHabits, saved.keptIds),
         working: workingHabits,
         currentBuckets: habitBucketRows,
         currentHabits: habitRows,
         currentItems: habitItemRows,
-        nextPlanner: plannerForSync ?? planner,
-        nodeIdMap,
+        nextPlanner: saved.planner ?? allPlanner,
+        nodeIdMap: saved.nodeIdMap,
       });
       if (changes) {
         void applyHabitChanges(changes)
@@ -1176,7 +1138,7 @@ export function AIDraftModal({
     dispatch,
     userId,
     isLoaded,
-    planner,
+    allPlanner,
     template,
     categories,
     locations,
@@ -1385,8 +1347,8 @@ export function AIDraftModal({
                       className={headerActionButton}
                       onClick={() => setShowAll(true)}
                     >
-                      Show all · {hiddenCount} more item
-                      {hiddenCount === 1 ? "" : "s"}
+                      Show all · {hiddenCount} more{" "}
+                      {pluralize(hiddenCount, "item")}
                     </button>
                   </span>
                 ) : showAll && visibleGoals.length > 0 ? (
@@ -1480,8 +1442,8 @@ export function AIDraftModal({
     </>
   );
 
-  // BYOK gate: when the user opted out, or opted in but this device holds no
-  // key, every entry point lands here instead of the chat UI. The shell
+  // Gate: when the assistant is off, every entry point lands here instead of
+  // the chat UI. The shell
   // chrome (backdrop, banner) stays so the modal still reads as the
   // assistant surface.
   const gateContent = (

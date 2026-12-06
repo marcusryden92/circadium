@@ -8,7 +8,7 @@ import {
   themeTransition,
   interactiveTransition,
 } from "@/lib/theme/transitions";
-import { zIndex } from "@/lib/theme/scales";
+import { MAIN_ACTION_MIN_WIDTH } from "../LifecycleControls/LifecycleControls.css";
 
 export const page = style({
   position: "relative",
@@ -174,7 +174,7 @@ export const headActions = style({
 
 export const readyCluster = style({
   position: "relative",
-  minWidth: 124,
+  minWidth: MAIN_ACTION_MIN_WIDTH,
 });
 
 export const readyHint = style([
@@ -205,21 +205,18 @@ export const tabBodyWrap = style({
   },
 });
 
-// Pinned to the frame bottom on desktop (the height-locked innerWrap plus
-// marginTop auto); flows after the content on mobile's natural page scroll.
-// The negative bottom margin mirrors innerWrap's bottom padding so the dock
-// sits flush with the scrollport edge instead of floating 28px above it.
-export const deleteDock = style({
-  marginTop: "auto",
-  marginBottom: `-${space["7"]}px`,
-  backgroundColor: vars.surface.content,
-  flexShrink: 0,
-  zIndex: zIndex.docked,
-  borderTop: `1px solid ${vars.rule}`,
-  paddingTop: space["2.5"],
-  paddingBottom: space["2.5"],
-  transition: themeTransition,
-  "@media": {
-    [media.mobile]: { marginBottom: `-${space["6"]}px` },
+// A non-active item: its overview stays readable but takes no input until it
+// is restored.
+export const readOnlyNote = style([
+  caption,
+  {
+    color: vars.muted,
+    marginTop: space["3.5"],
   },
+]);
+
+export const readOnlyBody = style({
+  marginTop: space["3.5"],
+  opacity: 0.72,
+  userSelect: "text",
 });

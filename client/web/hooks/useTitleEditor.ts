@@ -1,4 +1,5 @@
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useCalendarEvents } from "@/hooks/useCalendarData";
 import { handleUpdateTitle } from "@/utils/calendarEventHandlers";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { useState, useRef, useEffect } from "react";
@@ -8,7 +9,8 @@ interface UseTitleEditorOptions {
 }
 
 const useTitleEditor = ({ event }: UseTitleEditorOptions) => {
-  const { calendar, updateAll } = useCalendarProvider();
+  const calendar = useCalendarEvents();
+  const { updateAll } = useCalendarActions();
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState<string>(event.title);
   const inputRef = useRef<HTMLInputElement>(null);

@@ -2,7 +2,7 @@ import type { OccurrenceCompletion, Planner } from "@/types/prisma";
 import {
   buildRecurringInstances,
   manualCompletionWindow,
-} from "@/utils/recurringInstances";
+} from "@circadium/shared/domain/recurringInstances";
 
 // Fixed "now" so the createdAt-anchored daily grid is deterministic: an item
 // created Jan 1 has periods Jan 1..Jan 5 (current) at this instant.
@@ -202,6 +202,22 @@ describe("buildRecurringInstances", () => {
     expect(full.completedAt?.toISOString()).toBe("2026-01-03T10:00:00.000Z");
   });
 
+  // The engine never schedules a recurring goal with no subtasks, and habit
+  // stats give it no leaves; a row logged on the goal id must not complete it.
+  it("gives a goal with no subtasks no leaves", () => {
+    const goal = makePlanner("g", { plannerType: "goal" });
+
+    const instances = buildRecurringInstances({
+      item: goal,
+      planners: [goal],
+      completions: [comp("g", K(3), "2026-01-03T09:00:00.000Z")],
+      now: NOW,
+    });
+    const period = instances.find((i) => i.key === K(3))!;
+    expect(period.totalLeaves).toBe(0);
+    expect(period.status).toBe("missed");
+  });
+
   it("returns nothing for a non-recurring item", () => {
     const task = makePlanner("t", { recurrence: null });
     expect(
@@ -236,5 +252,16 @@ describe("manualCompletionWindow", () => {
     expect(new Date(start).getTime()).toBe(
       period.end.getTime() - 45 * 60_000,
     );
+  });
+
+  it("ends at an explicit end when one is given", () => {
+    const period = {
+      start: new Date("2026-01-03T00:00:00"),
+      end: new Date("2026-01-04T00:00:00"),
+    };
+    const picked = new Date("2026-01-03T10:00:00");
+    const { start, end } = manualCompletionWindow(period, 45, NOW, picked);
+    expect(new Date(end).getTime()).toBe(picked.getTime());
+    expect(new Date(start).getTime()).toBe(picked.getTime() - 45 * 60_000);
   });
 });

@@ -2,8 +2,6 @@ import type { Category, Planner } from "@/types/prisma";
 import {
   buildMindmapTree,
   layoutMindmap,
-  mindmapZoomToScale,
-  mindmapScaleToZoom,
   MINDMAP_UNCATEGORIZED_ID,
   MINDMAP_LAYOUT_DEFAULTS,
   type MindmapTreeNode,
@@ -637,14 +635,6 @@ describe("layoutMindmap", () => {
         const overlapY = (a.h + b.h) / 2 - Math.abs(a.y - b.y);
         expect(overlapX <= 1 || overlapY <= 1).toBe(true);
       }
-    }
-  });
-});
-
-describe("mindmap zoom mapping", () => {
-  it("round-trips scale <-> slider position", () => {
-    for (const t of [0, 25, 50, 75, 100]) {
-      expect(mindmapScaleToZoom(mindmapZoomToScale(t))).toBeCloseTo(t, 5);
     }
   });
 });

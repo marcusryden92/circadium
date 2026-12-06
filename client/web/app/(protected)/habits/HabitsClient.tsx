@@ -3,18 +3,26 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { FolderPlus, Pencil, Plus } from "lucide-react";
-import type { RootState } from "@/redux/store";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import type { RootState } from "@circadium/shared/state/store";
+import {
+  useAllPlanner,
+  usePlanner,
+  useIsCalendarLoaded,
+  useCalendarEvents,
+  useWeekStartDay,
+} from "@/hooks/useCalendarData";
 import {
   Button,
   Caption,
   CategoryDot,
   Loader,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
-import { computeHabitTrackerStats } from "@/utils/habits/habitStats";
-import { normalizeWeekStartDay } from "@/utils/calendarUtils";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
+import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
+import { groupBy } from "@circadium/shared/domain/groupBy";
 import type { Habit, HabitBucket } from "@/types/prisma";
+import { habitColor } from "./_utils/habitColor";
 import { HabitCard } from "./_components/HabitCard/HabitCard";
 import { NewHabitModal } from "./_components/NewHabitModal/NewHabitModal";
 import { BucketModal } from "./_components/BucketModal/BucketModal";
@@ -39,12 +47,14 @@ import {
 // linked to it. All tracker writes are direct actions mirrored into the
 // habits slice — no engine involvement.
 export function HabitsClient() {
-  const {
-    planner,
-    isLoaded: isCalendarLoaded,
-    calendar: scheduledEvents,
-    weekStartDay: rawWeekStartDay,
-  } = useCalendarProvider();
+  const resolveCategoryColor = useCategoryColorResolver();
+  // Chips and the picker show active items; the statistics read every row
+  // and pick the ones that count (a goal archived as completed does).
+  const planner = usePlanner();
+  const allPlanner = useAllPlanner();
+  const isCalendarLoaded = useIsCalendarLoaded();
+  const scheduledEvents = useCalendarEvents();
+  const rawWeekStartDay = useWeekStartDay();
   const { buckets, habits, items, isLoaded } = useSelector(
     (s: RootState) => s.habits,
   );
@@ -71,16 +81,9 @@ export function HabitsClient() {
   // Every bucket renders (a fresh one must be visible even before it holds
   // habits); unsorted habits collect in a trailing section.
   const sectionsData = useMemo(() => {
-    const byBucket = new Map<string | null, Habit[]>();
-    for (const habit of habits) {
-      const key =
-        habit.bucketId && bucketById.has(habit.bucketId)
-          ? habit.bucketId
-          : null;
-      const group = byBucket.get(key);
-      if (group) group.push(habit);
-      else byBucket.set(key, [habit]);
-    }
+    const byBucket = groupBy(habits, (habit) =>
+      habit.bucketId && bucketById.has(habit.bucketId) ? habit.bucketId : null,
+    );
     const ordered: { bucket: HabitBucket | null; habits: Habit[] }[] =
       buckets.map((bucket) => ({
         bucket,
@@ -140,7 +143,7 @@ export function HabitsClient() {
               <div className={bucketHeader}>
                 <CategoryDot
                   color={resolveCategoryColor({
-                    color: bucket?.color ?? null,
+                    color: habitColor(null, bucket),
                   })}
                   size={8}
                 />
@@ -189,7 +192,7 @@ export function HabitsClient() {
                       stats={computeHabitTrackerStats({
                         habit,
                         habitItems: items,
-                        planners: planner,
+                        planners: allPlanner,
                         completions,
                         now,
                         scheduledEvents,

@@ -48,7 +48,9 @@ class CorsConfig {
         cors.setAllowedOrigins(properties.allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         cors.setAllowedHeaders(List.of(HttpHeaders.CONTENT_TYPE, CorrelationIdFilter.REQUEST_ID_HEADER));
-        cors.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER, CorrelationIdFilter.REQUEST_ID_HEADER));
+        // The Anthropic SDK in the browser reads the last two to decide whether to retry an assistant call.
+        cors.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER, CorrelationIdFilter.REQUEST_ID_HEADER,
+                "x-should-retry", "retry-after-ms"));
         cors.setAllowCredentials(true);
         cors.setMaxAge(Duration.ofHours(1));
 

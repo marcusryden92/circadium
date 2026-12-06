@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
+import clsx from "clsx";
 import {
   comboboxWrap,
   comboSmallPadding,
@@ -79,7 +80,11 @@ export function Combobox<V extends string | null>({
         <Popover.Trigger asChild>
           <button
             type="button"
-            className={`${comboboxTrigger} ${disabled ? comboboxTriggerDisabled : ""} ${small ? comboSmallPadding : ""}`}
+            className={clsx(
+              comboboxTrigger,
+              disabled && comboboxTriggerDisabled,
+              small && comboSmallPadding,
+            )}
             aria-haspopup="listbox"
             aria-label={ariaLabel}
             aria-disabled={disabled}

@@ -1,21 +1,17 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from "react";
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
+import { srOnly } from "@/components/ui/srOnly";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
+import clsx from "clsx";
 import type { Planner, Queue, PlannerDependency } from "@/types/prisma";
 import { BottomSheet, Input, TypeBadge } from "@/components/ui";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { isValidPrecedenceEndpoint } from "@/utils/precedence/endpoints";
 import { formatDurationCompact } from "@/utils/timeFormatting";
-import { wouldCreateCycleAddingQueueMember } from "@/utils/precedence/findCycle";
+import { findMemberCandidates } from "./_utils/memberCandidates";
 import {
   overlay,
   dialog,
@@ -29,18 +25,6 @@ import {
   itemDuration,
   emptyState,
 } from "./AddMemberModal.css";
-
-// SearchPalette's rank function, reused verbatim for consistent feel.
-function matchScore(haystack: string, needle: string): number {
-  const h = haystack.toLowerCase();
-  const n = needle.toLowerCase();
-  if (!n) return 0;
-  if (h === n) return 100;
-  if (h.startsWith(n)) return 80;
-  const idx = h.indexOf(n);
-  if (idx >= 0) return 60 - Math.min(idx, 40);
-  return 0;
-}
 
 type AddMemberModalProps = {
   open: boolean;
@@ -64,76 +48,36 @@ export function AddMemberModal({
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    setQuery("");
-    setActiveIndex(0);
-  }, [open]);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [query]);
-
-  const candidates = useMemo(() => {
-    const inAnyQueue = new Set(
-      queues.flatMap((q) => q.members.map((m) => m.plannerId)),
-    );
-    const base = planner.filter(
-      (p) =>
-        isValidPrecedenceEndpoint(p) &&
-        !plannerIsCompleted(p) &&
-        !inAnyQueue.has(p.id) &&
-        // Members append to the end; anything that would close a cycle
-        // through an external dependency or detour path is excluded outright.
-        !wouldCreateCycleAddingQueueMember(
-          queues,
-          dependencies,
-          queue.id,
-          p.id,
-          undefined,
-          planner,
-        ),
-    );
-    const q = query.trim();
-    if (!q) {
-      return [...base]
-        .sort((a, b) => (a.title || "").localeCompare(b.title || ""))
-        .slice(0, 30);
-    }
-    return base
-      .map((p) => ({ p, score: matchScore(p.title ?? "", q) }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 30)
-      .map(({ p }) => p);
-  }, [planner, queues, dependencies, queue.id, query]);
+  const candidates = useMemo(
+    () =>
+      findMemberCandidates({
+        planner,
+        queues,
+        dependencies,
+        queueId: queue.id,
+        query,
+      }),
+    [planner, queues, dependencies, queue.id, query],
+  );
 
   const pick = (plannerId: string) => {
     onPick(plannerId);
     onClose();
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      if (candidates.length === 0) return;
-      setActiveIndex((i) => (i + 1) % candidates.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      if (candidates.length === 0) return;
-      setActiveIndex((i) => (i - 1 + candidates.length) % candidates.length);
-    } else if (e.key === "Enter") {
-      const target = candidates[activeIndex];
-      if (!target) return;
-      e.preventDefault();
-      pick(target.id);
-    }
-  };
+  const { activeIndex, setActiveIndex, onKeyDown, containerRef } =
+    useListKeyboardNav(candidates, (p) => pick(p.id), {
+      wrap: true,
+      initialIndex: 0,
+    });
+
+  useEffect(() => {
+    if (open) return;
+    setQuery("");
+    setActiveIndex(0);
+  }, [open, setActiveIndex]);
+  useFocusOnOpen(open, inputRef);
 
   const content = (
     <>
@@ -154,7 +98,7 @@ export function AddMemberModal({
         />
       </div>
 
-      <div className={scrollArea}>
+      <div className={scrollArea} ref={containerRef}>
         {candidates.length === 0 ? (
           <div className={emptyState}>
             {query.trim()
@@ -166,7 +110,8 @@ export function AddMemberModal({
             <button
               key={p.id}
               type="button"
-              className={`${item} ${idx === activeIndex ? itemActive : ""}`}
+              data-knav-index={idx}
+              className={clsx(item, idx === activeIndex && itemActive)}
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => pick(p.id)}
             >
@@ -208,7 +153,7 @@ export function AddMemberModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Add to queue
           </Dialog.Title>
           {content}

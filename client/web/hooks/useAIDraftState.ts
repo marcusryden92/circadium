@@ -15,26 +15,26 @@ import {
   upsertDraftConversation,
   type DraftConversationMessage,
 } from "@/lib/api/draftConversations";
-import type { DraftForest } from "@/utils/draft/plannerForestToJson";
-import { draftForestsEqual } from "@/utils/draft/diffDraftForest";
-import { draftTemplatesEqual, type DraftTemplate } from "@/utils/draft/draftTemplates";
+import type { DraftForest } from "@circadium/shared/draft/plannerForestToJson";
+import { draftForestsEqual } from "@circadium/shared/draft/diffDraftForest";
+import { draftTemplatesEqual, type DraftTemplate } from "@circadium/shared/draft/draftTemplates";
 import {
   draftWindowsStateEqual,
   type DraftWindowsState,
-} from "@/utils/draft/draftWindows";
+} from "@circadium/shared/draft/draftWindows";
 import {
   draftPrecedenceStateEqual,
   type DraftPrecedenceState,
-} from "@/utils/draft/draftPrecedence";
+} from "@circadium/shared/draft/draftPrecedence";
 import {
   draftHabitsStateEqual,
   type DraftHabitsState,
-} from "@/utils/draft/draftHabits";
-import type { DraftRelocation } from "@/utils/draft/draftRelocations";
+} from "@circadium/shared/draft/draftHabits";
+import type { DraftRelocation } from "@circadium/shared/draft/draftRelocations";
 import {
   draftSettingsEqual,
   type DraftSchedulingSettings,
-} from "@/utils/draft/draftSettings";
+} from "@circadium/shared/draft/draftSettings";
 
 export interface ChatMessage {
   id: string;

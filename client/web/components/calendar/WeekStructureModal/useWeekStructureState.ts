@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { v4 as uuidv4 } from "uuid";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useTemplate, useCategories } from "@/hooks/useCalendarData";
 import type { EventTemplate, CategoryTimeWindow } from "@/types/prisma";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   upsertTemplate,
   removeTemplate,
@@ -11,15 +12,15 @@ import {
   upsertTimeWindow,
   removeTimeWindow,
   recordHistory,
-} from "@/redux/slices/calendarSourceSlice";
+} from "@circadium/shared/state/slices/calendarSourceSlice";
 import {
   countWeekStructureChanges,
   categoriesGainingWindows,
   templateUnchanged,
   windowUnchanged,
 } from "@circadium/shared/calendar-core/weekStructure";
-import { historyMessages } from "@/utils/historyMessages";
-import type { WorkingWindow } from "./timeWindow";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 
 interface UseWeekStructureStateArgs {
   open: boolean;
@@ -31,7 +32,9 @@ export function useWeekStructureState({
   onClose,
 }: UseWeekStructureStateArgs) {
   const dispatch = useDispatch<AppDispatch>();
-  const { template, categories, updateAll } = useCalendarProvider();
+  const template = useTemplate();
+  const categories = useCategories();
+  const { updateAll } = useCalendarActions();
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

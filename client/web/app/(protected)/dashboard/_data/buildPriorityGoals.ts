@@ -1,11 +1,15 @@
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import type { Planner, SimpleEvent, Category } from "@/types/prisma";
 import { PlannerType } from "@/types/prisma";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
 import {
   getGoalDurationProgress,
   getGoalLeafCounts,
   getNextScheduledForGoal,
-} from "@/utils/plannerStatus";
+} from "@circadium/shared/domain/plannerStatus";
+import { formatShortDate } from "@/utils/timeFormatting";
 import type { DashboardGoal } from "./types";
 
 export function buildPriorityGoals(args: {
@@ -14,17 +18,31 @@ export function buildPriorityGoals(args: {
   categories: Category[];
   calendar: SimpleEvent[];
   plannerScores: Record<string, number>;
+  queueCategoryByRootId?: Map<string, string>;
   limit?: number;
 }): DashboardGoal[] {
-  const { now, planners, categories, calendar, plannerScores, limit = 3 } =
-    args;
+  const {
+    now,
+    planners,
+    categories,
+    calendar,
+    plannerScores,
+    queueCategoryByRootId,
+    limit = 3,
+  } = args;
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
+  // Paused, parked, archived and trashed goals stay out even when the caller
+  // hands over every row.
   const rootGoals = planners.filter(
     (p) =>
-      p.plannerType === PlannerType.goal && !p.parentId && !p.completedEndTime,
+      p.plannerType === PlannerType.goal &&
+      !p.parentId &&
+      isActive(p) &&
+      !plannerIsCompleted(p),
   );
 
+  const activeRows = planners.filter(isActive);
   const hasScores = Object.keys(plannerScores).length > 0;
   const sorted = [...rootGoals].sort((a, b) => {
     if (hasScores) {
@@ -39,17 +57,22 @@ export function buildPriorityGoals(args: {
   });
 
   return sorted.slice(0, limit).map((goal) => {
-    const pctRaw = getGoalDurationProgress(goal, planners);
+    const pctRaw = getGoalDurationProgress(goal, activeRows);
     const pct = pctRaw == null ? 0 : Math.round(pctRaw * 100);
-    const { done, total } = getGoalLeafCounts(goal, planners);
-    const category = goal.categoryId
-      ? categoryById.get(goal.categoryId)
-      : undefined;
-    const upcoming = getNextScheduledForGoal(goal, planners, calendar, now);
+    const { done, total } = getGoalLeafCounts(goal, activeRows);
+    const category = getEffectiveCategory(
+      planners,
+      goal.id,
+      categoryById,
+      queueCategoryByRootId,
+    );
+    const upcoming = getNextScheduledForGoal(goal, activeRows, calendar, now);
 
-    const nextLabel = upcoming
-      ? `${upcoming.title} · ${format(new Date(upcoming.start), "EEE h:mm a")}`
-      : undefined;
+    const upcomingStart = upcoming ? new Date(upcoming.start) : null;
+    const nextLabel =
+      upcoming && upcomingStart && isValid(upcomingStart)
+        ? `${upcoming.title} · ${format(upcomingStart, "EEE h:mm a")}`
+        : undefined;
 
     return {
       id: goal.id,
@@ -60,7 +83,7 @@ export function buildPriorityGoals(args: {
       categoryColor: category?.color,
       next: nextLabel,
       deadline: goal.deadline
-        ? format(new Date(goal.deadline), "MMM d")
+        ? formatShortDate(goal.deadline, { fallback: undefined })
         : undefined,
     };
   });

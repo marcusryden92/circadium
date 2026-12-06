@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { OccurrenceCompletion } from "../../contracts";
+import type { OccurrenceCompletionInput } from "../../engine/models/SchedulingModels";
 
 // Logged occurrence completions (recurring tasks/goal leaves + plan
 // check-offs). Deliberately OUTSIDE the OCC diff sync (like externalCalendar /
@@ -63,3 +64,17 @@ export const {
   removeOccurrenceCompletion,
 } = occurrenceCompletionsSlice.actions;
 export default occurrenceCompletionsSlice;
+
+// Stored OccurrenceCompletion rows -> the compact shape the engine consumes.
+// Derived fresh per engine run (like deriveExternalBusyEvents) so a just-logged
+// completion takes effect on the next regen with no reload.
+export function deriveOccurrenceCompletions(
+  rows: OccurrenceCompletion[],
+): OccurrenceCompletionInput[] {
+  return rows.map((row) => ({
+    plannerId: row.plannerId,
+    occurrenceKey: row.occurrenceKey,
+    start: row.start,
+    end: row.end,
+  }));
+}

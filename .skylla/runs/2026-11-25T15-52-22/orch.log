@@ -1,0 +1,53 @@
+Ready when you are.
+---
+Let me read the plan and check recent history.
+---
+Let me read the plan file and check what's been done.
+---
+Let me check the 2.4 step file for details.
+---
+Here's where you are:
+
+**Overall: Phase 0 done, Phase 1 done (minus Apple OAuth), Phase 2 is 3/6 committed and 2.4 is mid-flight.**
+
+### 2.4 Group D — what Fable finished, what you need to do now
+
+The server slice and web flip code are written and sitting in your working tree (uncommitted). Two things remain before you can commit and deploy:
+
+**1. Delete the old files** (Fable couldn't run shell commands):
+```powershell
+git rm client/web/actions/feedback.ts client/web/actions/adminFeedback.ts client/web/actions/dataExport.ts client/web/actions/dataImport.ts client/web/actions/onboarding.ts client/web/actions/settings.ts client/web/lib/mail.ts client/web/app/api/admin/route.ts "client/web/__tests__/actions/settings.test.ts"
+```
+
+**2. Run the client gates** (from `client/`):
+```powershell
+pnpm install
+pnpm -r type-check; pnpm -r test; pnpm --filter web build
+```
+
+If those pass, it's ready to commit. Paste any failures and I'll fix them.
+
+**Before deploying**, two things the step file calls out:
+- Download a TS export from prod (Settings > Data) first — that's your parity reference to diff against a Java export afterwards.
+- After deploy, remove `RESEND_API_KEY` from Vercel envs (prod + staging) — all mail now goes through Java.
+
+### What's after 2.4
+
+- **2.5** — Server push (device tokens, push notifications, the TEXT vs timestamp(3) decision for event start/end)
+- **2.6** — Prisma cutover (delete Prisma entirely, Flyway baselines, zero server actions + zero Prisma in the web)
+- Then **Phase C** (own calendar) and **Phases 3-7** (Expo mobile)
+
+Want me to run those deletions and client gates now?
+---
+Fable can run shell commands — the issue was that the user in that session denied the tool call when Fable tried to run `git rm`. Once a tool call is denied, the agent can't retry the exact same command, so Fable handed the commands back to you to run yourself.
+
+Probably a permission-prompt click you dismissed or declined. Nothing systemic — it just means those deletions are waiting for you to run (or approve) now. Want me to go ahead?
+---
+Looks like the same thing that happened to Fable — the `git rm` is getting denied at the permission prompt. You'll need to approve it when the prompt comes up, or run it yourself in your terminal:
+
+```powershell
+git rm client/web/actions/feedback.ts client/web/actions/adminFeedback.ts client/web/actions/dataExport.ts client/web/actions/dataImport.ts client/web/actions/onboarding.ts client/web/actions/settings.ts client/web/lib/mail.ts client/web/app/api/admin/route.ts "client/web/__tests__/actions/settings.test.ts"
+```
+
+Then I can run the client gates (`pnpm install` + type-check/test/build) once the deletions are done. Let me know when you've run it or if you'd like to try approving again.
+---

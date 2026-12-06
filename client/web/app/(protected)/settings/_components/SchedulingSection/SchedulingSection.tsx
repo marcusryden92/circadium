@@ -1,30 +1,32 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import {
-  Bike,
-  Car,
-  Footprints,
-  RefreshCw,
-  Train,
-  type LucideIcon,
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
+import clsx from "clsx";
 import { refreshAllTravelTimes } from "@/lib/api/locations";
 import { updateSchedulingPreferences } from "@/lib/api/scheduling";
 import {
   setAllTravelTimes,
-  setDefaultTransportMode,
   setEnableTravelEvents,
   setWeekStartDay,
-} from "@/redux/slices/schedulingSettingsSlice";
-import type { AppDispatch, RootState } from "@/redux/store";
-import type { TransportMode } from "@/types/prisma";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { WEEKDAY_LONG_LABELS } from "@circadium/shared/domain/weekdays";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
+import { useOptimisticSetting } from "@/hooks/useOptimisticSetting";
 import { useServerAction } from "@/hooks/useServerAction";
-import { Button, ConfirmModal, SegmentedControl } from "@/components/ui";
-import { StatusLine } from "../StatusLine";
+import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
+import { TRANSPORT_MODES } from "@/utils/locations/transportModes";
+import {
+  Button,
+  ConfirmModal,
+  SegmentedControl,
+  StatusLine,
+  Switch,
+} from "@/components/ui";
 import {
   card,
   cardTitle,
@@ -35,83 +37,58 @@ import {
   toggleMain,
   toggleHead,
   toggleBody,
-  toggleSwitch,
-  toggleSwitchOn,
-  toggleKnob,
-  toggleKnobOn,
   transportRow,
   transportBtn,
   transportBtnActive,
   footerRow,
 } from "../../page.css";
 
-const MODES: { value: TransportMode; label: string; Icon: LucideIcon }[] = [
-  { value: "DRIVING", label: "Driving", Icon: Car },
-  { value: "TRANSIT", label: "Transit", Icon: Train },
-  { value: "BICYCLING", label: "Cycling", Icon: Bike },
-  { value: "WALKING", label: "Walking", Icon: Footprints },
-];
-
 type WeekStartKey = "1" | "6" | "0";
 
 const WEEK_START_OPTIONS: { key: WeekStartKey; label: string }[] = [
-  { key: "1", label: "Monday" },
-  { key: "6", label: "Saturday" },
-  { key: "0", label: "Sunday" },
+  { key: "1", label: WEEKDAY_LONG_LABELS[1] },
+  { key: "6", label: WEEKDAY_LONG_LABELS[6] },
+  { key: "0", label: WEEKDAY_LONG_LABELS[0] },
 ];
 
 export function SchedulingSection() {
   const dispatch = useDispatch<AppDispatch>();
-  const transportMode = useSelector(
-    (state: RootState) => state.schedulingSettings.defaultTransportMode,
-  );
+  const {
+    transportMode,
+    changeTransportMode,
+    status: transportStatus,
+    isPending: transportPending,
+  } = useTransportModeSetting({ successMessage: "Transport mode updated." });
   const enableTravelEvents = useSelector(
     (state: RootState) => state.schedulingSettings.enableTravelEvents,
   );
   const bufferTimeMinutes = useSelector(
     (state: RootState) => state.schedulingSettings.bufferTimeMinutes,
   );
-  const { weekStartDay, locations, markSynced } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
+  const locations = useLocations();
+  const { markSynced } = useCalendarActions();
 
-  const saveMode = useCallback(async (mode: TransportMode) => {
-    await updateSchedulingPreferences({ defaultTransportMode: mode });
-    return mode;
-  }, []);
+  const applyWeekStart = useCallback(
+    (day: WeekDayIntegers) => {
+      dispatch(setWeekStartDay(day));
+    },
+    [dispatch],
+  );
+  const saveWeekStart = useCallback(
+    (day: WeekDayIntegers) => updateSchedulingPreferences({ weekStartDay: day }),
+    [],
+  );
 
-  const { run, status, isPending, setSuccess, setError, clear } =
-    useServerAction(saveMode);
+  const weekStart = useOptimisticSetting({
+    value: weekStartDay,
+    apply: applyWeekStart,
+    save: saveWeekStart,
+    successMessage: "Week start day updated.",
+  });
 
-  const setMode = async (mode: TransportMode) => {
-    if (mode === transportMode) return;
-    dispatch(setDefaultTransportMode(mode));
-    clear();
-    const result = await run(mode);
-    if (result === undefined) {
-      setError("Failed to save transport mode.");
-      return;
-    }
-    setSuccess("Transport mode updated.");
-  };
-
-  const saveWeekStart = useCallback(async (day: WeekDayIntegers) => {
-    await updateSchedulingPreferences({ weekStartDay: day });
-    return day;
-  }, []);
-
-  const weekStartAction = useServerAction(saveWeekStart);
-
-  const setWeekStart = async (key: WeekStartKey) => {
-    const day = Number(key) as WeekDayIntegers;
-    if (day === weekStartDay) return;
-    dispatch(setWeekStartDay(day));
-    weekStartAction.clear();
-    const result = await weekStartAction.run(day);
-    if (result === undefined) {
-      weekStartAction.setError("Failed to save week start day.");
-      return;
-    }
-    weekStartAction.setSuccess("Week start day updated.");
-  };
+  const setWeekStart = (key: WeekStartKey) =>
+    weekStart.change(Number(key) as WeekDayIntegers);
 
   const toggleTravelEvents = () => {
     dispatch(setEnableTravelEvents(!enableTravelEvents));
@@ -143,15 +120,15 @@ export function SchedulingSection() {
           locations.
         </span>
         <div className={transportRow}>
-          {MODES.map(({ value, label, Icon }) => {
-            const active = value === transportMode;
+          {TRANSPORT_MODES.map(({ mode, label, Icon }) => {
+            const active = mode === transportMode;
             return (
               <button
-                key={value}
+                key={mode}
                 type="button"
-                className={`${transportBtn} ${active ? transportBtnActive : ""}`}
-                onClick={() => setMode(value)}
-                disabled={isPending}
+                className={clsx(transportBtn, active && transportBtnActive)}
+                onClick={() => changeTransportMode(mode)}
+                disabled={transportPending}
               >
                 <Icon size={16} strokeWidth={2} />
                 {label}
@@ -160,7 +137,7 @@ export function SchedulingSection() {
           })}
         </div>
         <div className={footerRow}>
-          <StatusLine status={status} />
+          <StatusLine status={transportStatus} />
         </div>
       </div>
 
@@ -176,7 +153,7 @@ export function SchedulingSection() {
           onChange={setWeekStart}
         />
         <div className={footerRow}>
-          <StatusLine status={weekStartAction.status} />
+          <StatusLine status={weekStart.status} />
         </div>
       </div>
 
@@ -191,17 +168,11 @@ export function SchedulingSection() {
               surrounding events.
             </div>
           </div>
-          <button
-            type="button"
-            className={`${toggleSwitch} ${enableTravelEvents ? toggleSwitchOn : ""}`}
-            onClick={toggleTravelEvents}
-            aria-pressed={enableTravelEvents}
+          <Switch
+            checked={enableTravelEvents}
+            onCheckedChange={toggleTravelEvents}
             aria-label="Toggle travel events"
-          >
-            <span
-              className={`${toggleKnob} ${enableTravelEvents ? toggleKnobOn : ""}`}
-            />
-          </button>
+          />
         </div>
       </div>
 

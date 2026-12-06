@@ -17,7 +17,8 @@ import type {
   EngineMessage,
   Queue,
 } from "@/types/prisma";
-import type { SerializedLocation } from "@/redux/slices/schedulingSettingsSlice";
+import type { WeekDayIntegers } from "@/types/calendarTypes";
+import type { SerializedLocation } from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type {
   EngineMessagePayload,
   EngineMessageTone,
@@ -25,9 +26,18 @@ import type {
 import { SchedulingFailureReason } from "@circadium/shared/engine/constants";
 import { buildCategoryEligibilityMap } from "@circadium/shared/engine/helpers/CalendarGenerator/buildCategoryEligibilityMap";
 import {
+  ANY_TIME_LABEL,
   type AllowedTimesSettings,
+  describeAllowedTimes,
   parseAllowedTimes,
-} from "./allowedTimes";
+  rangeMinutes,
+} from "@circadium/shared/domain/allowedTimes";
+import { getEffectiveCategory } from "@circadium/shared/domain/goalPageHandlers";
+import { buildQueueCategoryByRootId } from "@circadium/shared/domain/queue-handlers/queueLookups";
+import { WEEKDAY_SHORT_LABELS } from "@circadium/shared/domain/weekdays";
+import { formatDurationWithZero, formatShortDate } from "@/utils/timeFormatting";
+import { joinQuoted } from "@/utils/joinList";
+import { pluralize } from "@/utils/pluralize";
 
 export type RenderedEngineMessage = {
   id: string;
@@ -50,6 +60,7 @@ export type EngineMessageLookups = {
   queueById: Map<string, Queue>;
   categoryById: Map<string, Category>;
   templateById: Map<string, EventTemplate>;
+  weekStartDay: WeekDayIntegers;
 };
 
 export function buildEngineMessageLookups(
@@ -58,6 +69,7 @@ export function buildEngineMessageLookups(
   queues: Queue[] = [],
   categories: Category[] = [],
   templates: EventTemplate[] = [],
+  weekStartDay: WeekDayIntegers = 1,
 ): EngineMessageLookups {
   return {
     plannerById: new Map(planners.map((p) => [p.id, p])),
@@ -65,6 +77,7 @@ export function buildEngineMessageLookups(
     queueById: new Map(queues.map((q) => [q.id, q])),
     categoryById: new Map(categories.map((c) => [c.id, c])),
     templateById: new Map(templates.map((t) => [t.id, t])),
+    weekStartDay,
   };
 }
 
@@ -151,10 +164,10 @@ export function renderEngineMessage(
           : `Couldn't place: "${planner.title}"`
         : `Couldn't place task`;
       const partialNote = isPartial
-        ? `${formatMinutes(payload.remainingMinutes!)} still unplaced${
+        ? `${formatDurationWithZero(payload.remainingMinutes!)} still unplaced${
             typeof payload.placedMinutes === "number" &&
             payload.placedMinutes > 0
-              ? ` (${formatMinutes(payload.placedMinutes)} placed)`
+              ? ` (${formatDurationWithZero(payload.placedMinutes)} placed)`
               : ""
           }.`
         : null;
@@ -176,7 +189,7 @@ export function renderEngineMessage(
     case "SCHEDULED_LATE": {
       const planner = lookups.plannerById.get(payload.plannerId);
       const label = planner?.title ?? "Task";
-      const title = `"${label}" scheduled ${payload.daysLate} day${payload.daysLate === 1 ? "" : "s"} after deadline`;
+      const title = `"${label}" scheduled ${payload.daysLate} ${pluralize(payload.daysLate, "day")} after deadline`;
       const scheduledLabel = formatDateLabel(payload.scheduledStart);
       const dueLabel = formatDateLabel(payload.deadline);
       return {
@@ -184,7 +197,10 @@ export function renderEngineMessage(
         tag: "LATE",
         tone,
         title,
-        body: [`Scheduled ${scheduledLabel}.`, `Deadline was ${dueLabel}.`],
+        body: [
+          ...(scheduledLabel ? [`Scheduled ${scheduledLabel}.`] : []),
+          ...(dueLabel ? [`Deadline was ${dueLabel}.`] : []),
+        ],
         goToDate: payload.scheduledStart,
       };
     }
@@ -194,7 +210,7 @@ export function renderEngineMessage(
       const to = locationLabel(payload.toLocationId, lookups);
       const dayLabel = weekdayLabel(payload.dayOfWeek);
       const title = `Insufficient travel · ${from} → ${to} · ${dayLabel} ${payload.timeOfDay}`;
-      const shortage = `Short by ${formatMinutes(payload.shortageMinutes)} (placed ${formatMinutes(payload.actualMinutes)}, needs ${formatMinutes(payload.requiredMinutes)}).`;
+      const shortage = `Short by ${formatDurationWithZero(payload.shortageMinutes)} (placed ${formatDurationWithZero(payload.actualMinutes)}, needs ${formatDurationWithZero(payload.requiredMinutes)}).`;
       const scale =
         payload.affectedCount > 1
           ? `Recurs ${payload.affectedCount}× in the horizon.`
@@ -259,8 +275,8 @@ export function renderEngineMessage(
         : `${payload.affectedCount} chunks`;
       const body =
         payload.kind === "maxChunk"
-          ? `The remainder couldn't be divided without going below the minimum chunk size, so ${chunkLabel} (${formatMinutes(payload.totalMinutes)}) ${singleChunk ? "exceeds" : "exceed"} the maximum chunk size.`
-          : `There wasn't room within the daily limit, so ${chunkLabel} (${formatMinutes(payload.totalMinutes)}) ${singleChunk ? "was" : "were"} placed past it rather than dropped.`;
+          ? `The remainder couldn't be divided without going below the minimum chunk size, so ${chunkLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${singleChunk ? "exceeds" : "exceed"} the maximum chunk size.`
+          : `There wasn't room within the daily limit, so ${chunkLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${singleChunk ? "was" : "were"} placed past it rather than dropped.`;
       return {
         id: message.id,
         tag: "SPLIT",
@@ -281,8 +297,8 @@ export function renderEngineMessage(
       const placedVerb = singleBlock ? "was" : "were";
       const body =
         payload.kind === "oversizedLeaf"
-          ? `A single work block needs more than the ${formatMinutes(payload.capMinutes)}/day limit, so ${blockLabel} (${formatMinutes(payload.totalMinutes)}) ${placedVerb} placed whole.`
-          : `There wasn't room within the ${formatMinutes(payload.capMinutes)}/day limit before the horizon ran out, so ${blockLabel} (${formatMinutes(payload.totalMinutes)}) ${placedVerb} placed past it rather than dropped.`;
+          ? `A single work block needs more than the ${formatDurationWithZero(payload.capMinutes)}/day limit, so ${blockLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${placedVerb} placed whole.`
+          : `There wasn't room within the ${formatDurationWithZero(payload.capMinutes)}/day limit before the horizon ran out, so ${blockLabel} (${formatDurationWithZero(payload.totalMinutes)}) ${placedVerb} placed past it rather than dropped.`;
       return {
         id: message.id,
         tag: "DAILY LIMIT",
@@ -358,7 +374,7 @@ export function renderEngineMessage(
     }
 
     case "SCHEDULED_OK": {
-      const label = payload.placedCount === 1 ? "item" : "items";
+      const label = pluralize(payload.placedCount, "item");
       const title = `${payload.placedCount} ${label} successfully scheduled!`;
       return {
         id: message.id,
@@ -446,38 +462,13 @@ function locationLabel(
 // and which categories' windows apply are re-resolved here so a rename or
 // re-filing never rots the prose.
 
-function describeDayList(days: number[] | null): string | null {
-  if (!days || days.length === 0 || days.length >= 7) return null;
-  const sorted = [...days].sort((a, b) => a - b);
-  const parts: string[] = [];
-  let runStart = sorted[0];
-  let prev = sorted[0];
-  const flush = () => {
-    if (runStart === prev) parts.push(WEEKDAY_LABELS[runStart]);
-    else if (prev === runStart + 1)
-      parts.push(`${WEEKDAY_LABELS[runStart]}, ${WEEKDAY_LABELS[prev]}`);
-    else parts.push(`${WEEKDAY_LABELS[runStart]}–${WEEKDAY_LABELS[prev]}`);
-  };
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] === prev + 1) {
-      prev = sorted[i];
-      continue;
-    }
-    flush();
-    runStart = sorted[i];
-    prev = sorted[i];
-  }
-  flush();
-  return parts.join(", ");
-}
-
-function describeAllowedSettings(settings: AllowedTimesSettings): string {
-  const days = describeDayList(settings.days);
-  const ranges = settings.ranges
-    ?.map((r) => `${r.startTime}–${r.endTime}`)
-    .join(", ");
-  if (days && ranges) return `${days} ${ranges}`;
-  return days ?? ranges ?? "any time";
+// Mid-sentence the no-restriction phrase reads in lower case.
+function describeAllowedInSentence(
+  settings: AllowedTimesSettings,
+  weekStartDay: WeekDayIntegers,
+): string {
+  const text = describeAllowedTimes(settings, weekStartDay);
+  return text === ANY_TIME_LABEL ? text.toLowerCase() : text;
 }
 
 type AllowedSource = { title: string; own: boolean; text: string };
@@ -498,7 +489,7 @@ function collectAllowedSources(
       sources.push({
         title: current.title,
         own: current.id === planner.id,
-        text: describeAllowedSettings(parsed),
+        text: describeAllowedInSentence(parsed, lookups.weekStartDay),
       });
     }
     current = current.parentId
@@ -519,35 +510,6 @@ function allowedTimesPhrase(sources: AllowedSource[]): string | null {
     .join(" and ");
 }
 
-// Mirrors the engine's category resolution: own parent-chain value first,
-// then the queue-lent category for categoryless root members
-// (applyQueueCategoryInheritance).
-function effectiveCategoryFor(
-  planner: Planner,
-  lookups: EngineMessageLookups,
-): Category | null {
-  const seen = new Set<string>();
-  let current: Planner | undefined = planner;
-  let root: Planner = planner;
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    root = current;
-    if (current.categoryId) {
-      return lookups.categoryById.get(current.categoryId) ?? null;
-    }
-    current = current.parentId
-      ? lookups.plannerById.get(current.parentId)
-      : undefined;
-  }
-  for (const queue of lookups.queueById.values()) {
-    if (!queue.categoryId) continue;
-    if (queue.members?.some((m) => m.plannerId === root.id)) {
-      return lookups.categoryById.get(queue.categoryId) ?? null;
-    }
-  }
-  return null;
-}
-
 // Window-bearing categories whose windows the planner may occupy — the
 // engine's eligibility walk (own effective category + non-confined
 // ancestors), filtered to those that actually constrain geometry.
@@ -555,7 +517,12 @@ function eligibleWindowCategoriesFor(
   planner: Planner,
   lookups: EngineMessageLookups,
 ): Category[] {
-  const effective = effectiveCategoryFor(planner, lookups);
+  const effective = getEffectiveCategory(
+    [...lookups.plannerById.values()],
+    planner.id,
+    lookups.categoryById,
+    buildQueueCategoryByRootId([...lookups.queueById.values()]),
+  );
   if (!effective) return [];
   const categories = [...lookups.categoryById.values()];
   const eligibleIds = buildCategoryEligibilityMap(categories).get(effective.id);
@@ -569,12 +536,7 @@ function largestWindowCategoryName(eligible: Category[]): string | null {
   let best: { name: string; minutes: number } | null = null;
   for (const category of eligible) {
     for (const window of category.timeSlots) {
-      const [sh, sm] = window.startTime.split(":").map(Number);
-      const [eh, em] = window.endTime.split(":").map(Number);
-      const startMin = sh * 60 + sm;
-      let endMin = eh * 60 + em;
-      if (endMin <= startMin) endMin += 24 * 60;
-      const minutes = endMin - startMin;
+      const minutes = rangeMinutes(window);
       if (!best || minutes > best.minutes) {
         best = { name: category.name, minutes };
       }
@@ -583,13 +545,7 @@ function largestWindowCategoryName(eligible: Category[]): string | null {
   return best?.name ?? null;
 }
 
-function joinQuoted(names: string[]): string {
-  const quoted = names.map((n) => `"${n}"`);
-  if (quoted.length <= 1) return quoted[0] ?? "";
-  return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
-}
-
-function capitalize(s: string): string {
+export function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
@@ -599,14 +555,14 @@ function tooLargeBody(
   lookups: EngineMessageLookups,
   bufferMinutes: number,
 ): string[] {
-  const needs = `Needs ${formatMinutes(payload.duration)}.`;
+  const needs = `Needs ${formatDurationWithZero(payload.duration)}.`;
   const generic = [
     needs,
-    `Largest available gap is ${formatMinutes(payload.maxCapacity)} given current templates and category constraints.`,
+    `Largest available gap is ${formatDurationWithZero(payload.maxCapacity)} given current templates and category constraints.`,
   ];
   if (!planner || !payload.limitingAxis) return generic;
 
-  const cap = formatMinutes(payload.maxCapacity);
+  const cap = formatDurationWithZero(payload.maxCapacity);
   const allowed = allowedTimesPhrase(collectAllowedSources(planner, lookups));
   const windowCategories = eligibleWindowCategoriesFor(planner, lookups);
   const windowNames = joinQuoted(windowCategories.map((c) => c.name));
@@ -616,7 +572,7 @@ function tooLargeBody(
   // A short parenthetical keeps the odd number from reading as a bug.
   const bufferNote =
     bufferMinutes > 0 && payload.maxCapacity > 0
-      ? ` (taking the ${formatMinutes(bufferMinutes)} buffer into account)`
+      ? ` (taking the ${formatDurationWithZero(bufferMinutes)} buffer into account)`
       : "";
 
   switch (payload.limitingAxis) {
@@ -697,22 +653,11 @@ function unschedulableBody(reason: SchedulingFailureReason): string {
   }
 }
 
-function formatDateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+// Null for a date that does not parse, so the caller leaves the sentence out.
+function formatDateLabel(iso: string): string | null {
+  return formatShortDate(iso, { fallback: null });
 }
-
-function formatMinutes(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h${m}m`;
-}
-
-const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function weekdayLabel(day: number): string {
-  return WEEKDAY_LABELS[day] ?? "?";
+  return WEEKDAY_SHORT_LABELS[day] ?? "?";
 }

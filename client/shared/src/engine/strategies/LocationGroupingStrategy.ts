@@ -14,6 +14,7 @@
  */
 
 import { Planner } from "../../contracts";
+import { travelPairKey } from "../../domain/travelTime";
 import { PlaceableSlot } from "../models/TimeSlot";
 import {
   TravelTimeEntry,
@@ -158,7 +159,7 @@ export class LocationGroupingStrategy implements SchedulingStrategy {
     toLocationId: string,
     atTime: Date
   ): number {
-    const key = `${fromLocationId}->${toLocationId}`;
+    const key = travelPairKey(fromLocationId, toLocationId);
     const entry = this.travelTimeMatrix.get(key);
 
     if (!entry) return 0;
@@ -185,7 +186,7 @@ export function buildTravelTimeMatrix(
   const matrix = new Map<string, TravelTimeEntry>();
 
   for (const tt of travelTimes) {
-    const key = `${tt.fromLocationId}->${tt.toLocationId}`;
+    const key = travelPairKey(tt.fromLocationId, tt.toLocationId);
     matrix.set(key, {
       fromLocationId: tt.fromLocationId,
       toLocationId: tt.toLocationId,

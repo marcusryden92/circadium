@@ -35,7 +35,7 @@ const NON_PLANNER_PROPS = {
 
 // Theme color fallbacks per kind. An absent key means the event has no color
 // of its own: external tiles paint their fill from externalAccent instead.
-export function tileColors(event: CalendarEvent): TileColors {
+function tileColors(event: CalendarEvent): TileColors {
   switch (event.kind) {
     case EventType.planner:
       return { backgroundColor: event.color, borderColor: event.borderColor };
@@ -71,7 +71,7 @@ export function tileColors(event: CalendarEvent): TileColors {
 }
 
 // The extendedProps bag the tile and popover components read, per kind.
-export function tileExtendedProps(
+function tileExtendedProps(
   event: CalendarEvent,
 ): TileEvent["extendedProps"] {
   switch (event.kind) {

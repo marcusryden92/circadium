@@ -1,8 +1,8 @@
-import { applyDraftWindows } from "@/utils/draft/applyDraftWindows";
+import { applyDraftWindows } from "@circadium/shared/draft/applyDraftWindows";
 import {
   categoriesToDraftWindows,
   type DraftWindowsState,
-} from "@/utils/draft/draftWindows";
+} from "@circadium/shared/draft/draftWindows";
 import type { Category, CategoryTimeWindow } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 
@@ -219,18 +219,31 @@ describe("applyDraftWindows", () => {
     });
     expect(result).toHaveLength(2);
     const study = result.find((c) => c.id === "draft-study");
-    expect(study).toMatchObject({
+    expect(study).toStrictEqual({
+      id: "draft-study",
       name: "Study",
+      icon: null,
       color: "#16A085",
       sortOrder: 1,
+      useTimeWindows: true,
+      isStrict: false,
+      confineToOwnWindows: false,
+      locationId: null,
+      parentId: null,
       userId: USER_ID,
+      timeSlots: [
+        {
+          id: "new-window",
+          categoryId: "draft-study",
+          day: 2,
+          startTime: "19:00",
+          endTime: "21:00",
+          recurrenceExceptions: null,
+          userId: USER_ID,
+        },
+      ],
       createdAt: NOW,
       updatedAt: NOW,
-    });
-    expect(study?.timeSlots).toHaveLength(1);
-    expect(study?.timeSlots[0]).toMatchObject({
-      id: "new-window",
-      userId: USER_ID,
     });
     expect(result[0]).toBe(current[0]);
   });

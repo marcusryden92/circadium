@@ -1,7 +1,10 @@
 import {
   HOUR_HEIGHT_DESKTOP,
   HOUR_HEIGHT_MOBILE,
+  MIN_FIT_HOUR_HEIGHT,
+  anchorForView,
   dayIndexForDate,
+  fitHourHeight,
   hourHeightFor,
   nowLinePosition,
   selectViewType,
@@ -14,6 +17,8 @@ import {
   createSpan,
   dragIntent,
   hourLabels,
+  layoutEventsByDay,
+  mirrorSpanFor,
   moveSpan,
   resizeSpan,
   sliceEdges,
@@ -31,6 +36,7 @@ import type {
   TileGeometry,
 } from "@circadium/shared/calendar-core/layout";
 import { EventType } from "@/types/prisma";
+import { enumerateDays } from "@circadium/shared/calendar-core/layout";
 
 // Monday June 8 2026 .. Sunday June 14 2026, local time.
 const at = (day: number, h = 0, m = 0) => new Date(2026, 5, day, h, m);
@@ -70,6 +76,34 @@ describe("view type", () => {
     expect(HOUR_HEIGHT_MOBILE).toBeCloseTo(89.6);
   });
 
+  describe("fitHourHeight", () => {
+    it("divides the room into 24 hours, rounded down so they never overshoot", () => {
+      expect(fitHourHeight(600, HOUR_HEIGHT_DESKTOP)).toBe(25);
+      const fitted = fitHourHeight(611, HOUR_HEIGHT_DESKTOP);
+      expect(fitted).toBe(25.25);
+      expect(fitted * 24).toBeLessThanOrEqual(611);
+    });
+
+    it("never zooms past the normal hour height", () => {
+      expect(fitHourHeight(5000, HOUR_HEIGHT_DESKTOP)).toBe(HOUR_HEIGHT_DESKTOP);
+      expect(fitHourHeight(5000, HOUR_HEIGHT_MOBILE)).toBe(HOUR_HEIGHT_MOBILE);
+    });
+
+    it("keeps the floor when the room is too short, leaving the grid to scroll", () => {
+      expect(fitHourHeight(200, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(0, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(-40, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(Number.NaN, HOUR_HEIGHT_DESKTOP)).toBe(
+        MIN_FIT_HOUR_HEIGHT,
+      );
+    });
+
+    it("honours a custom floor", () => {
+      expect(fitHourHeight(240, HOUR_HEIGHT_DESKTOP, 12)).toBe(12);
+      expect(fitHourHeight(240, HOUR_HEIGHT_DESKTOP, 8)).toBe(10);
+    });
+  });
+
   it("the week snaps to the containing week from weekStartDay", () => {
     // Wednesday June 10, Monday-start week.
     expect(viewRange("week", at(10, 15), 1)).toEqual({
@@ -88,6 +122,57 @@ describe("view type", () => {
       start: at(10),
       end: at(13),
     });
+  });
+});
+
+describe("view anchor", () => {
+  it("the week view anchors on the week start, the 3-day view on the date", () => {
+    // Wednesday June 10, Monday-start week.
+    expect(anchorForView("week", at(10, 15), 1)).toEqual(at(8));
+    expect(anchorForView("threeDay", at(10, 15), 1)).toEqual(at(10, 15));
+  });
+
+  it("the 3-day range starts on the anchor day itself", () => {
+    expect(viewRange("threeDay", at(10, 15), 1)).toEqual({
+      start: at(10),
+      end: at(13),
+    });
+  });
+});
+
+describe("tiles by day", () => {
+  it("buckets laid-out tiles into their day columns", () => {
+    const days = enumerateDays(week);
+    const byDay = layoutEventsByDay(
+      [planner("a", at(8, 9), at(8, 10)), planner("b", at(10, 9), at(10, 10))],
+      week,
+      days,
+      HOUR_HEIGHT_DESKTOP,
+    );
+    expect(byDay).toHaveLength(7);
+    expect(byDay[0].map((t) => t.event.id)).toEqual(["a"]);
+    expect(byDay[2].map((t) => t.event.id)).toEqual(["b"]);
+    expect(byDay[1]).toEqual([]);
+  });
+});
+
+describe("mirror span", () => {
+  const dragged = { start: at(8, 9), end: at(8, 10) };
+
+  it("is null without a dragged event", () => {
+    expect(mirrorSpanFor(null, null)).toBeNull();
+  });
+
+  it("follows a live move or resize span", () => {
+    const span = { start: at(9, 9), end: at(9, 10) };
+    expect(
+      mirrorSpanFor(dragged, { type: "move", event: planner("a", dragged.start, dragged.end), span }),
+    ).toBe(span);
+  });
+
+  it("stays on the dragged event for a create target or no intent", () => {
+    expect(mirrorSpanFor(dragged, null)).toBe(dragged);
+    expect(mirrorSpanFor(dragged, { type: "create", span: week })).toBe(dragged);
   });
 });
 

@@ -3,14 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import type { Category } from "@/types/prisma";
 import { WindowExceptionEditor } from "@/components/events/WindowExceptionEditor";
+import { grayscale } from "@/lib/theme/scales";
 import {
   parseRecurrenceExceptions,
   serializeRecurrenceExceptions,
-} from "@/utils/planRecurrence";
-import { orderedWeekDays } from "@/utils/calendarUtils";
+} from "@circadium/shared/domain/planRecurrence";
+import {
+  WEEKDAY_SHORT_LABELS,
+  compareWindowsInWeekOrder,
+} from "@circadium/shared/domain/weekdays";
 import {
   overlay,
   modal,
@@ -30,8 +34,11 @@ import {
   empty,
 } from "./CategoryExceptionsModal.css";
 
-const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const FALLBACK_COLOR = "#9ca3af";
+type TimeSlot = Category["timeSlots"][number];
+
+function windowRangeLabel(w: TimeSlot): string {
+  return `${WEEKDAY_SHORT_LABELS[w.day]} ${w.startTime}–${w.endTime}`;
+}
 
 interface CategoryExceptionsModalProps {
   open: boolean;
@@ -52,15 +59,13 @@ export function CategoryExceptionsModal({
   category,
   onChangeWindowExceptions,
 }: CategoryExceptionsModalProps) {
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   const windows = useMemo(() => {
-    const rank = new Map<number, number>(
-      orderedWeekDays(weekStartDay).map((d, i): [number, number] => [d, i]),
-    );
+    const byWeekDay = compareWindowsInWeekOrder(weekStartDay);
     return [...category.timeSlots].sort(
       (a, b) =>
-        (rank.get(a.day) ?? a.day) - (rank.get(b.day) ?? b.day) ||
+        byWeekDay(a, b) ||
         a.startTime.localeCompare(b.startTime),
     );
   }, [category.timeSlots, weekStartDay]);
@@ -84,7 +89,7 @@ export function CategoryExceptionsModal({
     [selectedWindow],
   );
 
-  const color = category.color || FALLBACK_COLOR;
+  const color = category.color || grayscale[65];
 
   return (
     <Dialog.Root
@@ -130,7 +135,7 @@ export function CategoryExceptionsModal({
                   >
                     <span className={dot} style={{ background: color }} />
                     <span className={windowLabel}>
-                      {DAY_LABELS[w.day]} {w.startTime}–{w.endTime}
+                      {windowRangeLabel(w)}
                     </span>
                     {count > 0 && <span className={countBadge}>{count}</span>}
                   </button>
@@ -143,8 +148,7 @@ export function CategoryExceptionsModal({
                 <>
                   <div className={panelHeading}>
                     <span className={dot} style={{ background: color }} />
-                    {DAY_LABELS[selectedWindow.day]} {selectedWindow.startTime}–
-                    {selectedWindow.endTime}
+                    {windowRangeLabel(selectedWindow)}
                   </div>
                   <WindowExceptionEditor
                     window={selectedWindow}

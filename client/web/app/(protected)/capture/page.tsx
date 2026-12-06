@@ -11,37 +11,55 @@ import { useRouter } from "next/navigation";
 import { formatDistanceToNowStrict } from "date-fns";
 import { v4 as uuidv4 } from "uuid";
 import { CornerDownLeft, Plus, Sparkles } from "lucide-react";
+import clsx from "clsx";
 import {
   BottomSheet,
-  Button,
   Caption,
   ConfirmModal,
-  DateTimePicker,
   Input,
   Kbd,
   Loader,
   PageHeader,
   vars,
 } from "@/components/ui";
-import { GoalPickerList } from "@/components/GoalPickerList";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import {
+  usePlanner,
+  useAllPlanner,
+  useCategories,
+  useQueues,
+  useDependencies,
+  useWeekStartDay,
+  useIsCalendarLoaded,
+} from "@/hooks/useCalendarData";
 import { listRow } from "@/lib/theme";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { deleteGoal } from "@/utils/goalPageHandlers";
-import { demoteRootIntoGoal } from "@/utils/goal-handlers/demoteRootIntoGoal";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
-import { isUnprocessed } from "@/utils/plannerStatus";
-import { historyMessages } from "@/utils/historyMessages";
-import { ageLabel } from "@/utils/timeFormatting";
-import type { Planner, Category } from "@/types/prisma";
-import { CategoryPicker } from "./_components/CategoryPicker";
-import { useCaptureKeyboard } from "./_hooks/useCaptureKeyboard";
+import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
+import { demoteRootIntoGoal } from "@circadium/shared/domain/goal-handlers/demoteRootIntoGoal";
+import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import {
-  DEFAULT_DRAFT_DURATION_MIN,
-  TYPE_OPTIONS,
+  buildCaptureJot,
   type TriageType,
-} from "./_constants";
+} from "@circadium/shared/domain/plannerFactory";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { ageLabel } from "@/utils/timeFormatting";
+import { captureEvent } from "@/utils/analytics";
+import type { Planner } from "@/types/prisma";
+import { TriageCard } from "./_components/TriageCard";
+import { NestUnderGoalBody } from "./_components/NestUnderGoalBody";
+import { useCaptureKeyboard } from "./_hooks/useCaptureKeyboard";
+import { TYPE_OPTIONS } from "./_constants";
+import {
+  DEFAULT_TRIAGE_DRAFT,
+  applyTriageDraft,
+  seedTriageDraft,
+  type TriageDraft,
+} from "./_utils/triageDraft";
+import { buildTriageQueue } from "./_utils/triageQueue";
 import {
   page,
   spacer,
@@ -60,24 +78,6 @@ import {
   main,
   breadcrumb,
   card,
-  itemTitle,
-  typeGrid,
-  typeCard,
-  typeCardActive,
-  typeCardDanger,
-  typeCardFocused,
-  typeCardLabel,
-  typeCardSub,
-  typeCardKbd,
-  fieldGrid,
-  field,
-  fieldLabel,
-  fieldInput,
-  actionRow,
-  actionSpacer,
-  errorText,
-  nestModalBody,
-  nestNote,
   footerHint,
   sheetHandlerBody,
   emptyMain,
@@ -86,17 +86,17 @@ import {
 
 export default function CapturePage() {
   const router = useRouter();
-  const {
-    userId,
-    planner,
-    categories,
-    queues,
-    dependencies,
-    updatePlannerArray,
-    updateAll,
-    weekStartDay,
-    isLoaded,
-  } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const planner = usePlanner();
+  // Nesting rewrites the whole array and checks loops over it, so it works on
+  // every row, hidden ones included.
+  const allPlanner = useAllPlanner();
+  const categories = useCategories();
+  const queues = useQueues();
+  const dependencies = useDependencies();
+  const weekStartDay = useWeekStartDay();
+  const isLoaded = useIsCalendarLoaded();
+  const { updatePlannerArray, updateAll } = useCalendarActions();
   const { modKey } = usePlatform();
   const isMobile = useIsMobile();
 
@@ -104,16 +104,7 @@ export default function CapturePage() {
   // pane; tapping a queue row opens it. Desktop ignores this flag.
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const queue = useMemo(
-    () =>
-      planner
-        .filter(isUnprocessed)
-        .sort(
-          (a, b) =>
-            new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
-        ),
-    [planner],
-  );
+  const queue = useMemo(() => buildTriageQueue(planner), [planner]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [jot, setJot] = useState("");
@@ -149,20 +140,7 @@ export default function CapturePage() {
   // Draft state — local edits before commit, bundled as one object so the
   // five fields move together. Reset whenever the selected item changes so
   // the right side never shows stale form values.
-  type Draft = {
-    type: TriageType;
-    duration: number;
-    deadline: string;
-    starts: string;
-    categoryId: string;
-  };
-  const [draft, setDraft] = useState<Draft>({
-    type: "task",
-    duration: DEFAULT_DRAFT_DURATION_MIN,
-    deadline: "",
-    starts: "",
-    categoryId: "",
-  });
+  const [draft, setDraft] = useState<TriageDraft>(DEFAULT_TRIAGE_DRAFT);
 
   // "File under existing goal" modal — a secondary path off the triage card.
   // Kept out of the draft so the fast task/plan/goal flow is untouched.
@@ -179,33 +157,12 @@ export default function CapturePage() {
     if (!selected) return;
     setNestError(null);
     closeNest();
-    setDraft({
-      type:
-        selected.plannerType === "plan"
-          ? "plan"
-          : selected.plannerType === "goal"
-            ? "goal"
-            : "task",
-      duration:
-        selected.duration > 0 ? selected.duration : DEFAULT_DRAFT_DURATION_MIN,
-      deadline: selected.deadline ? selected.deadline.slice(0, 10) : "",
-      starts: selected.starts ? selected.starts.slice(0, 16) : "",
-      categoryId: selected.categoryId ?? "",
-    });
+    setDraft(seedTriageDraft(selected));
   }, [selected, closeNest]);
 
   // Triaged top-level goals the current item can be nested under.
   const targetGoals = useMemo(
-    () =>
-      planner
-        .filter(
-          (p) =>
-            p.parentId == null &&
-            p.isTriaged &&
-            p.plannerType === "goal" &&
-            p.id !== selectedId,
-        )
-        .sort((a, b) => (a.title || "").localeCompare(b.title || "")),
+    () => demoteTargetGoals(planner, new Set(selectedId ? [selectedId] : [])),
     [planner, selectedId],
   );
 
@@ -229,71 +186,25 @@ export default function CapturePage() {
       const t = jot.trim();
       if (!t) return;
       const now = new Date().toISOString();
-      const newItem: Planner = {
+      const newItem = buildCaptureJot({
         id: uuidv4(),
         title: t,
-        parentId: null,
-        plannerType: "task",
-        // Ready by default; the untriaged flag, not readiness, keeps it a draft.
-        isReady: true,
-        isTriaged: false,
-        duration: 0,
-        deadline: null,
-        starts: null,
-        recurrence: null,
-        recurrenceExceptions: null,
-        splitting: null,
-        completedSegments: null,
-        maxMinutesPerDay: null,
-        earliestStartDate: null,
-        allowedTimes: null,
-        linkedItemId: null,
-        notes: null,
-        sortOrder: 0,
-        completedStartTime: null,
-        completedEndTime: null,
-        priority: PRIORITY_DEFAULT,
         userId,
-        color: null,
-        locationId: null,
-        useParentLocation: false,
-        categoryId: null,
-        createdAt: now,
-        updatedAt: now,
-      };
+        nowIso: now,
+      });
       updatePlannerArray(
         (prev: Planner[]) => [...prev, newItem],
         historyMessages.capture.jot(newItem.title),
       );
+      captureEvent("item_captured");
       setJot("");
     },
     [jot, userId, updatePlannerArray],
   );
 
-  // Stamp the draft's triage fields onto a row. isReady is passed in because
-  // the nest path lets the demote below override it with the goal's readiness;
-  // typeOverride lets that path force "goal" regardless of the picked type.
   const applyTriage = useCallback(
-    (p: Planner, isReady: boolean, typeOverride?: TriageType): Planner => {
-      const type = typeOverride ?? draft.type;
-      const isGoal = type === "goal";
-      return {
-        ...p,
-        plannerType: type,
-        duration: isGoal ? 0 : Math.max(1, draft.duration),
-        deadline: draft.deadline
-          ? new Date(draft.deadline).toISOString()
-          : null,
-        starts:
-          type === "plan" && draft.starts
-            ? new Date(draft.starts).toISOString()
-            : null,
-        categoryId: draft.categoryId || null,
-        isReady,
-        isTriaged: true,
-        updatedAt: new Date().toISOString(),
-      };
-    },
+    (p: Planner, isReady: boolean, typeOverride?: TriageType): Planner =>
+      applyTriageDraft(p, draft, isReady, typeOverride),
     [draft],
   );
 
@@ -330,7 +241,7 @@ export default function CapturePage() {
   const commitNest = useCallback(() => {
     if (!selected || !nestTargetId) return;
     const id = selected.id;
-    const triaged = planner.map((p) =>
+    const triaged = allPlanner.map((p) =>
       p.id === id ? applyTriage(p, p.isReady === true, "goal") : p,
     );
     const result = demoteRootIntoGoal(
@@ -358,6 +269,7 @@ export default function CapturePage() {
     selected,
     nestTargetId,
     planner,
+    allPlanner,
     queues,
     dependencies,
     applyTriage,
@@ -399,13 +311,9 @@ export default function CapturePage() {
     typeKeys,
   });
 
-  const selectedCategory: Category | null = useMemo(() => {
-    if (!draft.categoryId) return null;
-    return categories.find((c) => c.id === draft.categoryId) ?? null;
-  }, [categories, draft.categoryId]);
-
   const nestTargetTitle = nestTargetId
-    ? targetGoals.find((g) => g.id === nestTargetId)?.title || "Untitled"
+    ? targetGoals.find((t) => t.goal.id === nestTargetId)?.goal.title ||
+      "Untitled"
     : null;
 
   const breadcrumbEl = selected ? (
@@ -427,129 +335,22 @@ export default function CapturePage() {
     </div>
   ) : null;
 
-  // The handler contents, minus the surrounding box — desktop wraps this in the
-  // glass `card`, mobile drops it straight into the bottom sheet.
   const triageInner = selected ? (
-    <>
-      <h2 className={itemTitle}>{selected.title}</h2>
-
-      <div className={typeGrid}>
-        {TYPE_OPTIONS.map((opt, idx) => {
-          const active = draft.type === opt.key;
-          const focused = typeCursor === idx;
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              className={`${typeCard} ${active ? typeCardActive : ""} ${focused ? typeCardFocused : ""}`}
-              onClick={() => {
-                setDraftType(opt.key);
-                setTypeCursor(idx);
-              }}
-            >
-              <span className={typeCardLabel}>{opt.label}</span>
-              <span className={typeCardSub}>{opt.sub}</span>
-              <span className={typeCardKbd}>key · {opt.hint}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`${typeCard} ${typeCardDanger} ${typeCursor === TYPE_OPTIONS.length ? typeCardFocused : ""}`}
-          onClick={trashSelected}
-          title="Delete this item"
-        >
-          <span className={typeCardLabel}>trash</span>
-          <span className={typeCardSub}>not worth doing</span>
-          <span className={typeCardKbd}>key · x</span>
-        </button>
-      </div>
-
-      <div className={fieldGrid}>
-        <div className={field}>
-          <span className={fieldLabel}>duration</span>
-          {draft.type === "goal" ? (
-            <span className={fieldInput} style={{ opacity: 0.4 }}>
-              —
-            </span>
-          ) : (
-            <Input
-              variant="bare"
-              className={fieldInput}
-              type="number"
-              min={1}
-              value={draft.duration}
-              onChange={(e) =>
-                setDraft((d) => ({
-                  ...d,
-                  duration: Number(e.target.value) || 0,
-                }))
-              }
-              onFocus={(e) => e.target.select()}
-            />
-          )}
-        </div>
-
-        {draft.type === "plan" ? (
-          <div className={field}>
-            <span className={fieldLabel}>scheduled</span>
-            <DateTimePicker
-              variant="bare"
-              value={draft.starts}
-              onChange={(starts) => setDraft((d) => ({ ...d, starts }))}
-              weekStartsOn={weekStartDay}
-              ariaLabel="Scheduled time"
-            />
-          </div>
-        ) : (
-          <div className={field}>
-            <span className={fieldLabel}>deadline</span>
-            <DateTimePicker
-              mode="date"
-              variant="bare"
-              value={draft.deadline}
-              onChange={(deadline) => setDraft((d) => ({ ...d, deadline }))}
-              weekStartsOn={weekStartDay}
-              ariaLabel="Deadline"
-            />
-          </div>
-        )}
-
-        <div className={field}>
-          <span className={fieldLabel}>category</span>
-          <CategoryPicker
-            categories={categories}
-            value={draft.categoryId}
-            onChange={(categoryId) => setDraft((d) => ({ ...d, categoryId }))}
-            selected={selectedCategory}
-          />
-        </div>
-      </div>
-
-      <div className={actionRow}>
-        <Button variant="glass" size="sm" onClick={skipSelected}>
-          Skip
-        </Button>
-        <Button
-          variant="glass"
-          size="sm"
-          onClick={() => commitSelected(false)}
-        >
-          Save, not ready
-        </Button>
-        <span className={`${spacer} ${actionSpacer}`} />
-        {targetGoals.length > 0 && (
-          <Button variant="glass" size="sm" onClick={() => setNestOpen(true)}>
-            File under existing goal
-          </Button>
-        )}
-        <Button variant="solid" size="sm" onClick={() => commitSelected(true)}>
-          {draft.type === "goal" ? "Save" : "Save & mark ready"}
-        </Button>
-      </div>
-
-      {nestError && <div className={errorText}>{nestError}</div>}
-    </>
+    <TriageCard
+      item={selected}
+      draft={draft}
+      setDraft={setDraft}
+      typeCursor={typeCursor}
+      setTypeCursor={setTypeCursor}
+      categories={categories}
+      weekStartDay={weekStartDay}
+      canNest={targetGoals.length > 0}
+      nestError={nestError}
+      onSkip={skipSelected}
+      onTrash={trashSelected}
+      onSave={commitSelected}
+      onOpenNest={() => setNestOpen(true)}
+    />
   ) : null;
 
   return (
@@ -623,7 +424,11 @@ export default function CapturePage() {
                   <button
                     key={item.id}
                     type="button"
-                    className={`${listRow({ selected: active })} ${queueRow} ${active ? queueRowActive : ""}`}
+                    className={clsx(
+                      listRow({ selected: active }),
+                      queueRow,
+                      active && queueRowActive,
+                    )}
                     onClick={() => {
                       setSelectedId(item.id);
                       if (isMobile) setSheetOpen(true);
@@ -720,30 +525,13 @@ export default function CapturePage() {
         open={nestOpen}
         title="File under existing goal"
         body={
-          <div className={nestModalBody}>
-            <GoalPickerList
-              goals={targetGoals}
-              onSelect={setNestTargetId}
-              onSubmit={commitNest}
-            />
-            <div className={nestNote}>
-              {nestTargetTitle ? (
-                <>
-                  Confirming turns{" "}
-                  <strong>{selected?.title || "this item"}</strong> into a goal
-                  filed under <strong>{nestTargetTitle}</strong>. It leaves the
-                  triage queue; add subtasks to schedule its work.
-                </>
-              ) : (
-                <>
-                  Select a goal to file{" "}
-                  <strong>{selected?.title || "this item"}</strong> under.
-                  Whatever type it is now, it becomes a goal nested inside the
-                  one you pick.
-                </>
-              )}
-            </div>
-          </div>
+          <NestUnderGoalBody
+            goals={targetGoals}
+            itemTitle={selected?.title}
+            targetTitle={nestTargetTitle}
+            onSelect={setNestTargetId}
+            onSubmit={commitNest}
+          />
         }
         confirmLabel="File under goal"
         cancelLabel="Cancel"

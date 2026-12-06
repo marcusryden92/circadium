@@ -21,6 +21,7 @@ export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeName } from "./ThemeProvider";
 export { useResolvedCategoryColor } from "./useResolvedCategoryColor";
 export { Switch } from "./Switch";
+export { RangeSlider } from "./RangeSlider";
 export { ConfirmModal } from "./ConfirmModal";
 export { Combobox } from "./Combobox";
 export type { ComboboxOption } from "./Combobox";
@@ -36,6 +37,7 @@ export { CenteredLoader } from "./CenteredLoader";
 export { UndoRedoControls } from "./UndoRedoControls";
 export { ToastStack } from "./ToastStack";
 export { SaveIndicator } from "./SaveIndicator";
+export { StatusLine } from "./StatusLine";
 export { PageHeader } from "./PageHeader";
 export { InspectionBanner } from "./InspectionBanner";
 export { StubPage } from "./StubPage";
@@ -56,7 +58,7 @@ export {
   NAV_ITEMS,
   MOBILE_TABS,
 } from "./shell";
-export type { NavItem, AssistantScope, AiAccessStatus, SaveKeyResult } from "./shell";
+export type { NavItem, AssistantScope, AiAccessStatus } from "./shell";
 
 export {
   vars,
@@ -72,3 +74,4 @@ export {
   themeLight,
   themeDark,
 } from "@/lib/theme";
+export { srOnly } from "./srOnly";

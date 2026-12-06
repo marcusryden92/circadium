@@ -1,11 +1,11 @@
-import { SimpleEvent, Planner, PlannerType } from "@/types/prisma";
+import { SimpleEvent } from "@/types/prisma";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { v4 as uuidv4 } from "uuid";
 import React from "react";
-import { getPlannerAndCalendarForCompletedTask } from "@/utils/taskHelpers";
-import { deleteGoal } from "@/utils/goalPageHandlers";
+import { getPlannerAndCalendarForCompletedTask } from "@circadium/shared/domain/goal-handlers/completeFromTile";
+import { deleteGoal } from "@circadium/shared/domain/goalPageHandlers";
 import { assert } from "./assert/assert";
-import { plannerIdFromEventId } from "./planRecurrence";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
 import {
   isChunkEventId,
   isCompletedSegmentEventId,
@@ -13,14 +13,14 @@ import {
   parseCompletedSegments,
   segmentStartFromEventId,
   serializeCompletedSegments,
-} from "./taskSplitting";
-import { historyMessages } from "./historyMessages";
+} from "@circadium/shared/domain/taskSplitting";
+import { postponeItem } from "@circadium/shared/domain/plannerLifecycle";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import type { UpdateAllFn } from "@circadium/shared/calendar-core/eventHandlers";
 
 // The pure state transforms (apply*, createPlanFromSelection,
 // resolveTemplateOccurrence) live in @circadium/shared/calendar-core; the
 // React-typed adapters below stay here beside the calendar surface.
-export * from "@circadium/shared/calendar-core/eventHandlers";
 
 export const handleEventCopy = (event: TileEvent, updateAll: UpdateAllFn) => {
   assert(event, "Event undefined in handleEventCopy");
@@ -104,7 +104,6 @@ export const handleClickCompleteTask = (
   event: TileEvent,
   isCompleted: boolean,
   setIsCompleted: React.Dispatch<React.SetStateAction<boolean>>,
-  planner: Planner[],
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {
@@ -204,42 +203,51 @@ export const handleClickCompleteTask = (
   } else {
     setIsCompleted(true);
     setTimeout(() => {
-      const result = getPlannerAndCalendarForCompletedTask(
-        planner,
-        calendar,
-        event,
+      const result = getPlannerAndCalendarForCompletedTask([], calendar, event);
+      if (!result) return;
+      // The completion is applied to the store's own array, never to a
+      // component's read of it, so rows hidden from that read are kept.
+      updateAll(
+        (prev) =>
+          getPlannerAndCalendarForCompletedTask(prev, [], event)
+            ?.manuallyUpdatedTaskArray ?? prev,
+        result.manuallyUpdatedCalendar,
+        ...restOptions(historyMessages.item.complete(event.title)),
       );
-      if (result) {
-        const { manuallyUpdatedTaskArray, manuallyUpdatedCalendar } = result;
-        updateAll(
-          (prev) => manuallyUpdatedTaskArray || prev,
-          manuallyUpdatedCalendar,
-          ...restOptions(historyMessages.item.complete(event.title)),
-        );
-      }
     }, 500);
   }
 };
 
 export const handlePostponeTask = (
-  event: TileEvent,
+  event: Pick<TileEvent, "id" | "title">,
   calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
 ) => {
-  const updatedCalendar = calendar?.filter((e) => e.id !== event.id);
-  if (updatedCalendar) updateAll((prev) => prev, updatedCalendar);
+  if (!calendar) return;
+  // The count rides the same update that frees the slot, so one undo step
+  // reverses both. The tile is removed from the live array, not from the
+  // caller's snapshot, so answering several rows in a row cannot bring back a
+  // tile removed a moment earlier.
+  updateAll(
+    (prev) => postponeItem(prev, plannerIdFromEventId(event.id)),
+    (prev) => prev.filter((e) => e.id !== event.id),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { label: historyMessages.lifecycle.postpone(event.title) },
+  );
 };
 
+// Delete from a tile sends the item, or the single step the tile belongs to,
+// to Trash with everything under it.
 export const handleClickDelete = (
   event: TileEvent,
-  calendar: SimpleEvent[],
   updateAll: UpdateAllFn,
-  plannerType: string,
   setShowPopover?: React.Dispatch<React.SetStateAction<boolean>>,
 ) => {
   // No imperative styling here — a red backgroundColor written onto the node
   // is invisible to React and would survive an undo of the delete.
-  const updatedCalendar = calendar?.filter((e) => e.id !== event?.id);
 
   // Chunk/segment tiles of a split task carry composite ids that match no
   // planner row — Delete means "delete the item", so resolve to the owning
@@ -249,23 +257,12 @@ export const handleClickDelete = (
     : event.id;
 
   setTimeout(() => {
-    if (plannerType === PlannerType.goal) {
-      deleteGoal({
-        updateAll,
-        taskId: rowId,
-        manuallyUpdatedCalendar: updatedCalendar,
-      });
-    } else {
-      updateAll(
-        (prev) => prev.filter((t) => t.id !== rowId),
-        (prev) => prev.filter((t) => t.id !== event.id),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        { label: historyMessages.item.delete(event.title) },
-      );
-    }
+    deleteGoal({
+      updateAll,
+      taskId: rowId,
+      manuallyUpdatedCalendar: (prev) => prev.filter((e) => e.id !== event.id),
+      title: event.title,
+    });
   }, 500);
 
   if (setShowPopover) setShowPopover(false);

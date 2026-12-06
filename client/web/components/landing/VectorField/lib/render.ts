@@ -2,6 +2,7 @@ import type { SceneState } from "../types";
 import { FIELD_SIZE } from "../defaults";
 import { projectionParams, project3D, screenToGround } from "./projection";
 import { simplex2 } from "./noise";
+import { clamp } from "@/utils/clamp";
 
 export interface MouseState {
   sx: number;
@@ -136,8 +137,8 @@ function fillColorField(
         (Math.sin(X * 0.0042 + 2.1) + sinY2) * 0.5 * hueShift * 0.6;
       const lightOffset =
         (Math.sin(X * 0.0057 + 3.7) + sinY3) * 0.5 * hueShift * 0.15;
-      const sOut = Math.max(0, Math.min(100, baseS + satOffset));
-      const lOut = Math.max(5, Math.min(95, baseL + lightOffset));
+      const sOut = clamp(baseS + satOffset, 0, 100);
+      const lOut = clamp(baseL + lightOffset, 5, 95);
       const [r, g, b] = hslToRgb(baseH + hueOffset, sOut, lOut);
       const idx = (j * steps + i) * stride;
       out[idx] = r;
@@ -439,8 +440,8 @@ export function renderFrame(
           0.25 *
           hueShiftAmt *
           0.15;
-        const bgS = Math.max(0, Math.min(100, bgBaseS + satOffset));
-        const bgL = Math.max(5, Math.min(95, bgBaseL + lightOffset));
+        const bgS = clamp(bgBaseS + satOffset, 0, 100);
+        const bgL = clamp(bgBaseL + lightOffset, 5, 95);
         const [br, bgg, bb] = hslToRgb(bgBaseH + hueOffset, bgS, bgL);
         const px = cellIdx * 4;
         bgPixels[px] = br;

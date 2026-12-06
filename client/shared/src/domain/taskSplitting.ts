@@ -14,7 +14,7 @@ import {
 // persists as a CompletedSegment on the row, completed minutes are always
 // derived by summing segments, and the engine schedules only the remainder.
 //
-// Chunk identity mirrors recurring-plan occurrences (utils/planRecurrence.ts):
+// Chunk identity mirrors recurring-plan occurrences (planRecurrence.ts):
 // scheduled chunks get `${plannerId}|chunk:${n}` (ordinal within the regen),
 // completed segments get `${plannerId}|done:${segment.start}` (stable forever).
 // plannerIdFromEventId resolves both back to the row.

@@ -5,8 +5,25 @@ import { RotateCcw } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button, Input } from "@/components/ui";
 import type { TransportMode } from "@/types/prisma";
-import type { SerializedTravelTime } from "@/redux/slices/schedulingSettingsSlice";
-import { isTimeVarying } from "@/utils/locations";
+import type {
+  SerializedLocation,
+  SerializedTravelTime,
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import {
+  hasCustomOverride,
+  isTimeVarying,
+  type TravelPeriod,
+} from "@circadium/shared/domain/travelTime";
+import { TRAVEL_PERIODS } from "../../_constants";
+import {
+  draftsFromTravelTime,
+  googleMinutes,
+  hasCustomMinutes,
+  overridesFromDrafts,
+  parseMinutes,
+  type PeriodDrafts,
+  type TravelTimeOverrides,
+} from "./_utils/travelTimeDrafts";
 import {
   overlay,
   modal,
@@ -23,26 +40,16 @@ import {
   footerSpacer,
 } from "./EditTravelTimeModal.css";
 
-// The modal only displays the name of each endpoint, so it accepts any shape
-// that carries an id + name (full Prisma Location or the narrower Redux row).
-type EndpointLocation = { id: string; name: string };
-
-type Period = "rush" | "regular" | "night";
-
 interface EditTravelTimeModalProps {
   open: boolean;
   travelTime: SerializedTravelTime | null;
-  fromLocation: EndpointLocation | null;
-  toLocation: EndpointLocation | null;
+  fromLocation: Pick<SerializedLocation, "id" | "name"> | null;
+  toLocation: Pick<SerializedLocation, "id" | "name"> | null;
   transportMode: TransportMode;
   onClose: () => void;
   onSave: (
     travelTimeId: string,
-    next: {
-      customRushHourMinutes: number | null;
-      customRegularMinutes: number | null;
-      customNightMinutes: number | null;
-    },
+    next: TravelTimeOverrides,
   ) => void | Promise<void>;
 }
 
@@ -57,139 +64,53 @@ export function EditTravelTimeModal({
 }: EditTravelTimeModalProps) {
   // Drafts mirror the current effective values for each period. They reset
   // whenever the modal is opened on a fresh travel-time entry.
-  const [rushDraft, setRushDraft] = useState("");
-  const [regDraft, setRegDraft] = useState("");
-  const [nightDraft, setNightDraft] = useState("");
+  const [drafts, setDrafts] = useState<PeriodDrafts>({
+    rush: "",
+    regular: "",
+    night: "",
+  });
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open || !travelTime) return;
-    setRushDraft(
-      String(
-        travelTime.customRushHourMinutes ?? travelTime.googleRushHourMinutes,
-      ),
-    );
-    setRegDraft(
-      String(
-        travelTime.customRegularMinutes ?? travelTime.googleRegularMinutes,
-      ),
-    );
-    setNightDraft(
-      String(travelTime.customNightMinutes ?? travelTime.googleNightMinutes),
-    );
+    setDrafts(draftsFromTravelTime(travelTime));
   }, [open, travelTime]);
 
   if (!travelTime) return null;
 
   const timeVarying = isTimeVarying(transportMode);
 
-  const parse = (s: string): number | null => {
-    const n = Number.parseInt(s, 10);
-    return Number.isFinite(n) && n >= 0 ? n : null;
-  };
-
-  // null = custom equals Google value, so we drop the override and revert to
-  // Google's number. The save handler treats null as "clear override".
-  const overrideFor = (
-    draft: string,
-    googleValue: number,
-  ): number | null => {
-    const n = parse(draft);
-    if (n === null || n === googleValue) return null;
-    return n;
-  };
+  const setDraft = (period: TravelPeriod, value: string) =>
+    setDrafts((prev) => ({ ...prev, [period]: value }));
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      if (timeVarying) {
-        await onSave(travelTime.id, {
-          customRushHourMinutes: overrideFor(
-            rushDraft,
-            travelTime.googleRushHourMinutes,
-          ),
-          customRegularMinutes: overrideFor(
-            regDraft,
-            travelTime.googleRegularMinutes,
-          ),
-          customNightMinutes: overrideFor(
-            nightDraft,
-            travelTime.googleNightMinutes,
-          ),
-        });
-      } else {
-        // Single-value modes (bike, walk) — the one input drives all three
-        // custom fields so the data shape stays consistent across modes.
-        const n = parse(regDraft);
-        const override =
-          n === null || n === travelTime.googleRegularMinutes ? null : n;
-        await onSave(travelTime.id, {
-          customRushHourMinutes: override,
-          customRegularMinutes: override,
-          customNightMinutes: override,
-        });
-      }
+      await onSave(
+        travelTime.id,
+        overridesFromDrafts(travelTime, drafts, timeVarying),
+      );
       onClose();
     } finally {
       setSaving(false);
     }
   };
 
-  const revertOne = (period: Period) => {
-    if (period === "rush") {
-      setRushDraft(String(travelTime.googleRushHourMinutes));
-    } else if (period === "regular") {
-      setRegDraft(String(travelTime.googleRegularMinutes));
-    } else {
-      setNightDraft(String(travelTime.googleNightMinutes));
-    }
-  };
-
   const periodConfig: {
-    key: Period;
+    key: TravelPeriod;
     label: string;
-    draft: string;
-    setDraft: (s: string) => void;
-    googleValue: number;
     hasCustom: boolean;
   }[] = timeVarying
-    ? [
-        {
-          key: "rush",
-          label: "Rush",
-          draft: rushDraft,
-          setDraft: setRushDraft,
-          googleValue: travelTime.googleRushHourMinutes,
-          hasCustom: travelTime.customRushHourMinutes !== null,
-        },
-        {
-          key: "regular",
-          label: "Regular",
-          draft: regDraft,
-          setDraft: setRegDraft,
-          googleValue: travelTime.googleRegularMinutes,
-          hasCustom: travelTime.customRegularMinutes !== null,
-        },
-        {
-          key: "night",
-          label: "Night",
-          draft: nightDraft,
-          setDraft: setNightDraft,
-          googleValue: travelTime.googleNightMinutes,
-          hasCustom: travelTime.customNightMinutes !== null,
-        },
-      ]
+    ? TRAVEL_PERIODS.map(({ key, label }) => ({
+        key,
+        label,
+        hasCustom: hasCustomMinutes(travelTime, key),
+      }))
     : [
         {
           key: "regular",
           label: "Minutes",
-          draft: regDraft,
-          setDraft: setRegDraft,
-          googleValue: travelTime.googleRegularMinutes,
-          hasCustom:
-            travelTime.customRegularMinutes !== null ||
-            travelTime.customRushHourMinutes !== null ||
-            travelTime.customNightMinutes !== null,
+          hasCustom: hasCustomOverride(travelTime),
         },
       ];
 
@@ -216,9 +137,11 @@ export function EditTravelTimeModal({
 
           <div className={periodList}>
             {periodConfig.map((p) => {
-              const draftNum = parse(p.draft);
+              const draft = drafts[p.key];
+              const googleValue = googleMinutes(travelTime, p.key);
+              const draftNum = parseMinutes(draft);
               const willOverride =
-                draftNum !== null && draftNum !== p.googleValue;
+                draftNum !== null && draftNum !== googleValue;
               const canRevert = willOverride || p.hasCustom;
               return (
                 <div key={p.key} className={periodRow}>
@@ -228,16 +151,16 @@ export function EditTravelTimeModal({
                     type="number"
                     min={0}
                     max={999}
-                    value={p.draft}
-                    onChange={(e) => p.setDraft(e.target.value)}
+                    value={draft}
+                    onChange={(e) => setDraft(p.key, e.target.value)}
                   />
                   <span className={googleHint}>
-                    Google: {p.googleValue} min
+                    Google: {googleValue} min
                   </span>
                   <button
                     type="button"
                     className={revertBtn}
-                    onClick={() => revertOne(p.key)}
+                    onClick={() => setDraft(p.key, String(googleValue))}
                     disabled={!canRevert}
                     aria-label={`Revert ${p.label.toLowerCase()} to Google value`}
                     title="Revert to Google value"

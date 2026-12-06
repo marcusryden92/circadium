@@ -1,6 +1,8 @@
 package app.circadium.calendar;
 
 import app.circadium.persistence.enums.EventType;
+import app.circadium.persistence.enums.PlannerArchivedReason;
+import app.circadium.persistence.enums.PlannerLifecycleState;
 import app.circadium.persistence.enums.PlannerType;
 import app.circadium.persistence.enums.TransportMode;
 import com.fasterxml.jackson.annotation.JsonRawValue;
@@ -230,6 +232,20 @@ public final class CalendarContracts {
             String locationId,
             boolean useParentLocation,
             String categoryId,
+            @Schema(description = "Absent counts as ACTIVE, and the other lifecycle fields as their defaults: "
+                    + "a row built before the lifecycle existed carries none of them.")
+            PlannerLifecycleState lifecycleState,
+            @Schema(description = "Set only on an ARCHIVED row.")
+            PlannerArchivedReason archivedReason,
+            @Schema(description = "The date a PAUSED row asks to be resumed, as the client wrote it.")
+            String pausedRemindAt,
+            @Schema(description = "Absent counts as 0.")
+            Integer postponeCount,
+            @Schema(description = "Absent counts as false.")
+            Boolean parkPromptOptOut,
+            @Schema(description = "When a TRASHED row was trashed, as the client wrote it; rows trashed together "
+                    + "share the value.")
+            String trashedAt,
             String createdAt,
             String updatedAt) {
     }

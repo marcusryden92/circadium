@@ -1,0 +1,174 @@
+{
+  "runId": "2026-11-26T02-17-14",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "title": "I'm sorry, where are we at in the process? What are all the main steps and what's left?",
+  "budget": "unlimited",
+  "permMode": "bypassPermissions",
+  "totalCost": 307.54753679999993,
+  "orchestrator": {
+    "sessions": [
+      "bd2c2a90-3984-455f-93ca-adc0bda22a6e",
+      "cec7d390-44ff-4c3e-80f3-c141786c49fa"
+    ],
+    "model": "claude-fable-5-2",
+    "cost": 249.46109639999992
+  },
+  "workers": [
+    {
+      "name": "c1-finish",
+      "model": "claude-opus-4-6",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 2.1710859999999994,
+      "sessions": [
+        "bcb4ac58-aaa9-4f94-9338-2e716bf71fcd"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c2-layout",
+      "model": "claude-opus-4-6",
+      "color": "green",
+      "status": "killed",
+      "cost": 4.238526,
+      "sessions": [
+        "680d61d0-efeb-4620-9107-e790fc9e7dca"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c3-interaction",
+      "model": "claude-opus-4-6",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 7.625355999999997,
+      "sessions": [
+        "8f71b3fb-b6c1-48ee-9ee5-9b1bb417d162"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c4-renderer",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 9.0503952,
+      "sessions": [
+        "7f054ed0-02f7-4f36-8fce-e56000d6ac7d"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c5-weekstructure",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 6.4604132000000005,
+      "sessions": [
+        "6228e7dc-1165-4c2d-8c70-f8bc69d4fd6b"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c-review",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 7.298256,
+      "sessions": [
+        "4e377758-8547-470b-865f-011476fd72aa"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c-fix-resize",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 1.4257204000000008,
+      "sessions": [
+        "46fd6c0e-098c-4496-9e49-77627c465959"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c-lint-shared",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 0.9693678000000001,
+      "sessions": [
+        "f229a315-25fd-4689-86fe-11059a5f34ac"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c-flip",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 2.4009518,
+      "sessions": [
+        "de991e44-1cf1-4bfd-99e9-44bf1105455e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "c6-removal",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 2.6943868,
+      "sessions": [
+        "a3a0040a-df83-4ddd-95d3-92557bd650a4"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "p3-plan",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 4.047911,
+      "sessions": [
+        "718b6c42-f008-49ea-ac03-46aed43c3505"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "p3-shell",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 4.667444200000001,
+      "sessions": [
+        "8781e39e-b915-4c0d-89f8-07d1ae2a8169"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "p3-renderer",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 5.036626000000001,
+      "sessions": [
+        "0c6c75d7-76c0-4b46-8512-961e2a4cebf9"
+      ],
+      "generation": 1,
+      "retired": true
+    }
+  ]
+}

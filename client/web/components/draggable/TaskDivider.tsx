@@ -1,7 +1,8 @@
 import React, { useState } from "react";
+import clsx from "clsx";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 
-import { moveToEdge } from "@/utils/goal-handlers/moveItem";
+import { moveToEdge } from "@circadium/shared/domain/goal-handlers/moveItem";
 import { Planner } from "@/types/prisma";
 import {
   dropDivider,
@@ -64,7 +65,11 @@ const TaskDivider: React.FC<TaskDividerProps> = ({
       onMouseUp={handleDragEnd}
       data-divider-target={targetId}
       data-divider-location={mouseLocationInItem}
-      className={`${dropDivider} ${active ? dropDividerActive : ""} ${isTouchTarget ? dropDividerTouchTarget : ""}`}
+      className={clsx(
+        dropDivider,
+        active && dropDividerActive,
+        isTouchTarget && dropDividerTouchTarget,
+      )}
     />
   );
 };

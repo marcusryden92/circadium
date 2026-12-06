@@ -1,10 +1,8 @@
-import { style, keyframes } from "@vanilla-extract/css";
+import { style } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { space, radii, contentWidth, media, zIndex } from "@/lib/theme/scales";
 import { display, text } from "@/lib/theme/typography.css";
 import { colorMixAlpha } from "@/lib/theme/effects";
-
-const spin = keyframes({ to: { transform: "rotate(360deg)" } });
 
 // Opaque, AppShell-constrained panel: mounted inside the shell canvas (as an
 // overlaySlot) so it clips to the canvas rounding and covers the sidebar too,
@@ -80,8 +78,9 @@ export const card = style({
   },
 });
 
-// Wide layout for the embedded AI step — the assistant needs a split-pane
-// canvas, so this frame breaks out of the narrow form width.
+// Wide layout for the embedded assistant and the week reveal — a split-pane
+// canvas and a calendar grid, so the frame breaks out of the narrow form
+// width.
 export const cardWide = style({
   maxWidth: contentWidth.xl,
   width: "100%",
@@ -98,6 +97,31 @@ export const cardWide = style({
 export const aiWorkspace = style({
   flex: 1,
   minHeight: 0,
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: radii.xl,
+  overflow: "hidden",
+  border: `1px solid ${vars.glass.stroke}`,
+});
+
+// Fills the workspace for the beat between switching the assistant on and
+// the chat mounting.
+export const aiPending = style([
+  text.body,
+  {
+    margin: "auto",
+    color: vars.muted,
+    fontStyle: "italic",
+  },
+]);
+
+// The reveal's calendar sits in the same bordered frame as the assistant. The
+// grid fits its hours to this frame's height, so the frame takes whatever the
+// step has left above the footer; the floor only matters where the card has no
+// definite height to share out, so the grid never collapses to nothing.
+export const revealCalendar = style({
+  flex: 1,
+  minHeight: 240,
   display: "flex",
   flexDirection: "column",
   borderRadius: radii.xl,
@@ -198,28 +222,6 @@ export const footerActions = style({
   gap: space["2"],
   marginLeft: "auto",
 });
-
-// Welcome
-export const welcomeCenter = style({
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  textAlign: "center",
-  gap: space["4"],
-  paddingBlock: space["4"],
-  // Body is a flex column with fixed height now; center the wordmark in it.
-  marginBlock: "auto",
-});
-
-export const tagline = style([
-  text.bodyLg,
-  {
-    lineHeight: 1.55,
-    color: vars.muted,
-    maxWidth: 420,
-    margin: 0,
-  },
-]);
 
 // Roles picker — two columns (suggestions / selected), CategoryBadge tint
 export const roleColumns = style({
@@ -439,6 +441,33 @@ export const dumpEmpty = style([
   },
 ]);
 
+// Priorities — the whole jot row is the star toggle, so the target is easy
+// to hit and the title reads as the thing being marked.
+export const starRow = style([
+  dumpRow,
+  {
+    appearance: "none",
+    width: "100%",
+    textAlign: "left",
+    cursor: "pointer",
+    color: vars.muted,
+    transition: "background 150ms ease, border-color 150ms ease",
+    selectors: {
+      "&:hover:not(:disabled)": { background: vars.interactive.hoverFill },
+      "&:disabled": { opacity: 0.5, cursor: "default" },
+    },
+  },
+]);
+
+export const starRowOn = style({
+  borderColor: vars.accent.primary,
+  color: vars.accent.primary,
+});
+
+export const starIcon = style({
+  flexShrink: 0,
+});
+
 // Override layer for the boxed <Input>; appearance:none only strips native
 // date/select chrome. The fill, stroke, and focus come from the component.
 export const input = style({ appearance: "none" });
@@ -451,9 +480,7 @@ export const fieldStack = style({
 
 export const fieldLabel = style([text.body, { color: vars.ink }]);
 
-export const fieldHelp = style([text.bodySm, { color: vars.muted }]);
-
-// Week form
+// Sleep and work form
 export const timeRow = style({
   display: "flex",
   alignItems: "center",
@@ -461,14 +488,6 @@ export const timeRow = style({
 });
 
 export const timeDash = style([text.body, { color: vars.muted }]);
-
-// The location value rendered inside the Week step's Combobox — a MapPin icon
-// beside the name.
-export const locationOption = style({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: space["1.5"],
-});
 
 export const dayToggles = style({
   display: "flex",
@@ -520,69 +539,72 @@ export const sectionToggleRow = style({
   marginBottom: space["3"],
 });
 
-export const previewNote = style([
-  text.body,
-  {
-    color: vars.muted,
-    fontStyle: "italic",
-    marginTop: space["2"],
-  },
-]);
-
-// Places — multi-row location editor
-export const locationRows = style({
+// Calendars step — quiet option rows, each optionally opening a panel
+export const optionList = style({
   display: "flex",
   flexDirection: "column",
   gap: space["2"],
 });
 
-export const locationRow = style({
-  display: "grid",
-  gridTemplateColumns: "minmax(96px, 0.4fr) 1fr",
-  gap: space["2"],
-  alignItems: "start",
-});
-
-export const addressCell = style({
-  position: "relative",
-});
-
-export const addressWrap = style({
-  position: "relative",
+export const optionRow = style({
   display: "flex",
+  alignItems: "center",
+  gap: space["3"],
+  flexWrap: "wrap",
+  padding: `${space["2.5"]}px ${space["3"]}px`,
+  borderRadius: radii.md,
+  border: `1px solid ${vars.rule}`,
+  background: `color-mix(in srgb, ${vars.ink} 3%, transparent)`,
+});
+
+export const optionText = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["0.5"],
+  flex: 1,
+  minWidth: 0,
+});
+
+export const optionLabel = style([text.body, { color: vars.ink, fontWeight: 600 }]);
+
+export const optionNote = style([text.bodySm, { color: vars.muted }]);
+
+export const optionPanel = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["2"],
+  padding: `${space["2"]}px ${space["3"]}px ${space["3"]}px`,
+});
+
+export const optionError = style([text.bodySm, { color: vars.status.error }]);
+
+export const linkRow = style({
+  display: "flex",
+  gap: space["2"],
   alignItems: "center",
 });
 
-export const addressIcon = style({
-  position: "absolute",
-  left: space["3"],
-  top: "50%",
-  transform: "translateY(-50%)",
-  color: vars.muted,
-  display: "inline-flex",
-  pointerEvents: "none",
+export const addedList = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["1"],
 });
 
-// The MapPin icon (left) and spinner (right) need wide horizontal padding to
-// clear them; the vertical rhythm comes from the shared scale="lg" both
-// location inputs carry. `&&` beats the recipe's padding by specificity so the
-// icons never sit on the text.
-export const addressInput = style({
-  selectors: {
-    "&&": { paddingLeft: space["7"], paddingRight: space["7"] },
+export const addedRow = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space["2"],
+  padding: `${space["1"]}px ${space["2"]}px`,
+});
+
+export const addedName = style([
+  text.body,
+  {
+    color: vars.ink,
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
-});
-
-export const addressSelected = style({
-  borderColor: vars.accent.primary,
-});
-
-export const addressSpinner = style({
-  position: "absolute",
-  right: space["2.5"],
-  color: vars.muted,
-  display: "inline-flex",
-  animation: `${spin} 0.8s linear infinite`,
-});
-
-export const errorText = style([text.body, { color: vars.status.error }]);
+]);

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import clsx from "clsx";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -12,11 +13,12 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
+import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "../../ThemeProvider";
 import { Logo } from "../../Logo";
 import { useAssistant } from "../AssistantContext";
-import { NAV_ITEMS } from "../nav";
+import { NAV_ITEMS, isPathWithin } from "../nav";
 import {
   sidebar,
   brand,
@@ -48,27 +50,9 @@ export function Sidebar({ userName = "User", userInitial = "U" }: Props) {
   const pathname = usePathname() ?? "";
   const { dark, toggle } = useTheme();
   const { openAssistant } = useAssistant();
-  const [collapsed, setCollapsed] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(COLLAPSE_KEY);
-      if (stored === "1") setCollapsed(true);
-    } catch {
-      // localStorage may be unavailable (private mode, disabled cookies)
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
-    } catch {
-      // localStorage may be unavailable (private mode, quota exceeded)
-    }
-  }, [collapsed, hydrated]);
+  const [collapsed, setCollapsed] = usePersistedFlag(COLLAPSE_KEY, {
+    layout: false,
+  });
 
   return (
     <aside
@@ -84,9 +68,9 @@ export function Sidebar({ userName = "User", userInitial = "U" }: Props) {
 
       {NAV_ITEMS.map((item, i) => {
         const isActive = item.href
-          ? pathname === item.href || pathname.startsWith(`${item.href}/`)
+          ? isPathWithin(pathname, item.href)
           : false;
-        const className = `${navItem} ${isActive ? navItemActive : ""}`;
+        const className = clsx(navItem, isActive && navItemActive);
         const Icon = item.icon;
 
         return (

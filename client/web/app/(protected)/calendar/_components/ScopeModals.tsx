@@ -2,7 +2,7 @@
 
 import { addMinutes } from "date-fns";
 import { wallDuration } from "@circadium/shared/calendar-core/layout";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
 import { RecurrenceScopeModal } from "@/components/events/RecurrenceScopeModal";
 import {
   applyOccurrenceMove,
@@ -12,7 +12,7 @@ import {
   applyTemplateOccurrenceDelete,
   applyTemplateOccurrenceResize,
   applyTemplateSeriesResize,
-} from "@/utils/calendarEventHandlers";
+} from "@circadium/shared/calendar-core/eventHandlers";
 import { handleTemplateEventDelete } from "@/utils/template-handlers/templateEventHandlers";
 
 export interface PendingOccurrenceMove {
@@ -65,7 +65,7 @@ export function ScopeModals({
   pendingTemplateScope,
   setPendingTemplateScope,
 }: ScopeModalsProps) {
-  const { updatePlannerArray, updateTemplateArray } = useCalendarProvider();
+  const { updatePlannerArray, updateTemplateArray } = useCalendarActions();
 
   return (
     <>

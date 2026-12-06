@@ -1,7 +1,6 @@
 ﻿import { style, keyframes } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { space, media, radii } from "@/lib/theme/scales";
-import { progressTrack as progressTrackRecipe } from "@/lib/theme/recipes.css";
 import { text, fieldLabel } from "@/lib/theme/typography.css";
 import {
   themeTransition,
@@ -40,13 +39,10 @@ export const splitProgressRow = style({
   gap: space["2.5"],
 });
 
-export const splitProgressTrack = style([
-  progressTrackRecipe({ size: "lg" }),
-  {
-    marginTop: space["2"],
-    transition: themeTransition,
-  },
-]);
+export const splitProgressTrack = style({
+  marginTop: space["2"],
+  transition: themeTransition,
+});
 
 export const progressMeta = style([
   text.body,
@@ -63,18 +59,9 @@ export const progressMetaStrong = style({
   fontWeight: 600,
 });
 
-export const progressTrack = style([
-  progressTrackRecipe({ size: "lg" }),
-  {
-    marginTop: space["2.5"],
-    transition: themeTransition,
-  },
-]);
-
-export const progressFill = style({
-  position: "absolute",
-  inset: 0,
-  borderRadius: radii.pill,
+export const progressTrack = style({
+  marginTop: space["2.5"],
+  transition: themeTransition,
 });
 
 // Task completion row â€” sized to match the left column of overviewGrid (50%

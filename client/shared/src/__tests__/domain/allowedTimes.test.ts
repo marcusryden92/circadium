@@ -1,4 +1,7 @@
 import {
+  ANY_TIME_LABEL,
+  describeAllowedTimes,
+  describeWeekdays,
   parseAllowedTimes,
   serializeAllowedTimes,
   intersectIntervalWithAllowed,
@@ -286,5 +289,71 @@ describe("parseEarliestStartDate", () => {
     expect(
       parseEarliestStartDate("2026-01-08T10:30:00.000Z")?.getTime(),
     ).toBe(new Date("2026-01-08T10:30:00.000Z").getTime());
+  });
+});
+
+describe("describeWeekdays", () => {
+  it("names a single day", () => {
+    expect(describeWeekdays([3], 1)).toBe("Wed");
+  });
+
+  it("collapses one run, including a two-day run", () => {
+    expect(describeWeekdays([1, 2, 3, 4, 5], 1)).toBe("Mon–Fri");
+    expect(describeWeekdays([1, 2], 1)).toBe("Mon–Tue");
+  });
+
+  it("collapses every run and lists them in week order", () => {
+    expect(describeWeekdays([5, 3, 2, 1], 1)).toBe("Mon–Wed, Fri");
+    expect(describeWeekdays([0, 6, 2], 1)).toBe("Tue, Sat–Sun");
+  });
+
+  it("joins a run across the Saturday/Sunday seam only when the week starts on Saturday", () => {
+    expect(describeWeekdays([6, 0, 1], 6)).toBe("Sat–Mon");
+    expect(describeWeekdays([6, 0, 1], 1)).toBe("Mon, Sat–Sun");
+    expect(describeWeekdays([6, 0, 1], 0)).toBe("Sun–Mon, Sat");
+  });
+
+  it("collapses all seven days into one run", () => {
+    expect(describeWeekdays([0, 1, 2, 3, 4, 5, 6], 1)).toBe("Mon–Sun");
+    expect(describeWeekdays([0, 1, 2, 3, 4, 5, 6], 0)).toBe("Sun–Sat");
+  });
+
+  it("is empty for no days", () => {
+    expect(describeWeekdays([], 1)).toBe("");
+  });
+});
+
+describe("describeAllowedTimes", () => {
+  it("joins days and spans with a middle dot", () => {
+    expect(
+      describeAllowedTimes(
+        {
+          days: [1, 2, 3, 4, 5],
+          ranges: [
+            { startTime: "09:00", endTime: "12:00" },
+            { startTime: "13:00", endTime: "17:00" },
+          ],
+        },
+        1,
+      ),
+    ).toBe("Mon–Fri · 09:00–12:00, 13:00–17:00");
+  });
+
+  it("describes days alone and spans alone", () => {
+    expect(describeAllowedTimes({ days: [0], ranges: null }, 1)).toBe("Sun");
+    expect(
+      describeAllowedTimes(
+        { days: null, ranges: [{ startTime: "09:00", endTime: "17:00" }] },
+        1,
+      ),
+    ).toBe("09:00–17:00");
+  });
+
+  it("says Any time when nothing restricts, including empty lists", () => {
+    expect(describeAllowedTimes({ days: null, ranges: null }, 1)).toBe(
+      ANY_TIME_LABEL,
+    );
+    expect(describeAllowedTimes({ days: null, ranges: [] }, 1)).toBe("Any time");
+    expect(describeAllowedTimes({ days: [], ranges: [] }, 1)).toBe("Any time");
   });
 });

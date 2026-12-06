@@ -5,27 +5,29 @@ import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { CalendarClock, RefreshCw, Settings } from "lucide-react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-import type { AppDispatch } from "@/redux/store";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import {
   applyExternalRefresh,
   upsertExternalSource,
-} from "@/redux/slices/externalCalendarSlice";
+} from "@circadium/shared/state/slices/externalCalendarSlice";
 import {
   refreshExternalCalendarSource,
   toggleExternalEventBusyException,
   updateExternalCalendarSource,
   setExternalEventLocation,
 } from "@/lib/api/externalCalendars";
-import { toggleModeException } from "@/utils/external-calendar/modeExceptions";
+import { toggleModeException } from "@circadium/shared/domain/external-calendar/modeExceptions";
 import {
   setLocationException,
   clearLocationException,
   hasLocationException,
   resolveExternalEventLocation,
-} from "@/utils/external-calendar/locationExceptions";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+} from "@circadium/shared/domain/external-calendar/locationExceptions";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useExternalSources, useLocations } from "@/hooks/useCalendarData";
 import type { RuntimeEventExtendedProps } from "@/types/ui";
 import { Button, TypeBadge } from "@/components/ui";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
 import { CalendarPopover } from "../CalendarPopover";
 import { PopoverColorPicker } from "../PopoverColorPicker";
 import { PopoverLocationPicker } from "../PopoverLocationPicker";
@@ -50,7 +52,6 @@ interface ExternalEventPopoverProps {
 }
 
 const POPOVER_HEIGHT = 360;
-const FALLBACK_ACCENT = "#8b8b8b";
 
 const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
   event,
@@ -61,7 +62,9 @@ const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
 }) => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const { updateAll, externalSources, locations } = useCalendarProvider();
+  const externalSources = useExternalSources();
+  const locations = useLocations();
+  const { updateAll } = useCalendarActions();
   const [refreshing, setRefreshing] = useState(false);
 
   const ext = event.extendedProps as RuntimeEventExtendedProps;
@@ -206,7 +209,7 @@ const ExternalEventPopover: React.FC<ExternalEventPopoverProps> = ({
             trailing={
               source ? (
                 <PopoverColorPicker
-                  currentColor={source.color ?? FALLBACK_ACCENT}
+                  currentColor={source.color ?? NEUTRAL_FALLBACK_COLOR}
                   onChange={onChangeColor}
                 />
               ) : undefined

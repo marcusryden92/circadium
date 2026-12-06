@@ -1,5 +1,5 @@
-import { assignDraftIds } from "@/utils/draft/assignDraftIds";
-import type { DraftNode } from "@/utils/draft/plannerTreeToJson";
+import { assignDraftIds } from "@circadium/shared/draft/assignDraftIds";
+import type { DraftNode } from "@circadium/shared/draft/plannerTreeToJson";
 
 function node(overrides: Partial<DraftNode> & { title: string }): DraftNode {
   return {

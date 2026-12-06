@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -9,8 +11,8 @@ import {
   Caption,
   ConfirmModal,
   Input,
-  categoryColor as resolveCategoryColor,
 } from "@/components/ui";
+import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { PopoverColorPicker } from "@/components/events/PopoverColorPicker/PopoverColorPicker";
 import {
   createHabitBucket,
@@ -20,9 +22,11 @@ import {
 import {
   upsertHabitBucket,
   removeHabitBucket,
-} from "@/redux/slices/habitsSlice";
-import type { AppDispatch } from "@/redux/store";
+} from "@circadium/shared/state/slices/habitsSlice";
+import type { AppDispatch } from "@circadium/shared/state/store";
 import type { HabitBucket } from "@/types/prisma";
+import { useNameDialog } from "../../_hooks/useNameDialog";
+import { habitColor } from "../../_utils/habitColor";
 import {
   overlay,
   dialog,
@@ -45,40 +49,31 @@ export function BucketModal({
   onOpenChange: (open: boolean) => void;
 }) {
   const dispatch = useDispatch<AppDispatch>();
+  const resolveCategoryColor = useCategoryColorResolver();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [name, setName] = useState("");
+  const { name, setName, canSubmit, reset, submit, onNameKeyDown } =
+    useNameDialog();
   const [color, setColor] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setName(bucket?.name ?? "");
+      reset(bucket?.name ?? "");
       setColor(bucket?.color ?? null);
-      setSaving(false);
       setConfirmDelete(false);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
     }
-  }, [open, bucket]);
+  }, [open, bucket, reset]);
+  useFocusOnOpen(open, inputRef);
 
-  const canSubmit = name.trim().length > 0 && !saving;
-
-  const save = async () => {
-    const trimmed = name.trim();
-    if (!trimmed || saving) return;
-    setSaving(true);
-    try {
+  const save = () =>
+    submit(async (trimmed) => {
       const saved = bucket
         ? await updateHabitBucket({ bucketId: bucket.id, name: trimmed, color })
         : await createHabitBucket({ name: trimmed, color });
       dispatch(upsertHabitBucket(saved));
       onOpenChange(false);
-    } catch {
-      setSaving(false);
-    }
-  };
+    });
 
   const onDelete = () => {
     if (!bucket) return;
@@ -100,7 +95,7 @@ export function BucketModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             {bucket ? "Edit bucket" : "New bucket"}
           </Dialog.Title>
           <Caption>
@@ -114,18 +109,15 @@ export function BucketModal({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canSubmit) {
-                e.preventDefault();
-                void save();
-              }
-            }}
+            onKeyDown={onNameKeyDown(() => void save())}
           />
 
           <div className={field}>
             <span className={fieldLabel}>Color</span>
             <PopoverColorPicker
-              currentColor={resolveCategoryColor({ color })}
+              currentColor={resolveCategoryColor({
+                color: habitColor(null, { color }),
+              })}
               onChange={setColor}
             />
           </div>

@@ -1,0 +1,1 @@
+export { ModalErrorText } from "./ModalErrorText";

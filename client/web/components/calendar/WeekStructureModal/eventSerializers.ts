@@ -1,6 +1,6 @@
 import { EventType, type Category, type EventTemplate } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
-import { shiftDate, setTimeOnDate } from "@/utils/calendarUtils";
+import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import {
   startDayAsInt,
   windowRangeToDates,
@@ -9,8 +9,9 @@ import type {
   CategoryCalendarEvent,
   TemplateCalendarEvent,
 } from "@circadium/shared/calendar-core/model";
-import { TEMPLATE_PALETTE, UNASSIGNED_COLOR } from "./constants";
-import type { WorkingWindow } from "./timeWindow";
+import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
+import { TEMPLATE_PALETTE } from "./constants";
+import type { WorkingWindow } from "@circadium/shared/calendar-core/timeWindow";
 
 export { startDayAsInt, windowRangeToDates };
 
@@ -37,8 +38,8 @@ export function templateToEvent(
   active: boolean,
 ): WeekGridEvent {
   const offset = (startDayAsInt(tpl) - weekStartDay + 7) % 7;
-  const baseDate = shiftDate(weekStart, offset);
-  const start = setTimeOnDate(baseDate, tpl.startTime);
+  const baseDate = dateTimeService.shiftDays(weekStart, offset);
+  const start = dateTimeService.setTimeOnDate(baseDate, tpl.startTime);
   const end = new Date(start);
   end.setMinutes(end.getMinutes() + tpl.duration);
   const color = tpl.color || TEMPLATE_PALETTE[0];
@@ -70,7 +71,7 @@ export function windowToEvent(
   focused: boolean,
 ): WeekGridEvent {
   const category = win.categoryId ? categoryById.get(win.categoryId) : null;
-  const color = category?.color || UNASSIGNED_COLOR;
+  const color = category?.color || NEUTRAL_FALLBACK_COLOR;
   const title = category?.name || "Unassigned";
   const [start, end] = windowRangeToDates(
     win.day,

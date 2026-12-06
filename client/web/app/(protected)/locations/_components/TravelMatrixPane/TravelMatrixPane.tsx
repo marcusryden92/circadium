@@ -6,8 +6,11 @@ import type { TransportMode } from "@/types/prisma";
 import type {
   SerializedLocation,
   SerializedTravelTime,
-} from "@/redux/slices/schedulingSettingsSlice";
-import { hasCustomOverride, isTimeVarying } from "@/utils/locations";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
+import { hasCustomOverride, isTimeVarying } from "@circadium/shared/domain/travelTime";
+import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import { transportModeLabel } from "@/utils/locations/transportModes";
+import { TRAVEL_PERIODS } from "../../_constants";
 import { TravelMatrix } from "../TravelMatrix";
 import {
   paneCard,
@@ -26,6 +29,12 @@ import {
   amberKeyword,
   paneFooterAction,
 } from "./TravelMatrixPane.css";
+
+const LEGEND_DOT = {
+  rush: legendDotRush,
+  regular: legendDotRegular,
+  night: legendDotNight,
+} as const;
 
 interface TravelMatrixPaneProps {
   locations: SerializedLocation[];
@@ -64,23 +73,17 @@ export function TravelMatrixPane({
         </span>
         {timeVarying && (
           <span className={paneLegend}>
-            <span>
-              <span className={`${legendDot} ${legendDotRegular}`} />
-              regular
-            </span>
-            <span>
-              <span className={`${legendDot} ${legendDotRush}`} />
-              rush
-            </span>
-            <span>
-              <span className={`${legendDot} ${legendDotNight}`} />
-              night
-            </span>
+            {TRAVEL_PERIODS.map(({ key, label }) => (
+              <span key={key}>
+                <span className={`${legendDot} ${LEGEND_DOT[key]}`} />
+                {label.toLowerCase()}
+              </span>
+            ))}
           </span>
         )}
       </div>
 
-      {locations.length < 2 ? (
+      {!hasEnoughLocationsForTravel(locations.length) ? (
         <div className={paneEmpty}>
           <div>Add at least 2 locations to see the travel matrix.</div>
         </div>
@@ -90,7 +93,7 @@ export function TravelMatrixPane({
         </div>
       ) : travelTimes.length === 0 ? (
         <div className={paneEmpty}>
-          <div>No travel times yet for {transportMode.toLowerCase()}.</div>
+          <div>No travel times yet for {transportModeLabel(transportMode).toLowerCase()}.</div>
           <Button
             variant="solid"
             size="sm"

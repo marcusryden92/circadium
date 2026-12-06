@@ -1,8 +1,9 @@
 import type { Category, Planner } from "@/types/prisma";
-import { buildCategoryTree, type CategoryNode } from "@/utils/categoryUtils";
+import { buildCategoryTree, type CategoryNode } from "@circadium/shared/domain/categoryTree";
 import { categoryColor } from "@/lib/theme";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { getSortedTreeBottomLayer } from "@/utils/goalPageHandlers";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { getDescendantLeaves } from "@circadium/shared/domain/goalPageHandlers";
+import { clamp } from "@/utils/clamp";
 
 export const MINDMAP_ROOT_ID = "mindmap:root";
 export const MINDMAP_UNCATEGORIZED_ID = "mindmap:uncategorized";
@@ -101,12 +102,8 @@ export function buildMindmapTree({
   // and detour links are not followed). The goal itself is the sole "leaf" of
   // a childless goal — filter it out so nothing expands into itself.
   const goalLeaves = (goal: Planner, branchColor: string | null) =>
-    getSortedTreeBottomLayer(planner, goal.id)
-      .filter(
-        (leaf) =>
-          leaf.id !== goal.id &&
-          (showCompleted || !plannerIsCompleted(leaf)),
-      )
+    getDescendantLeaves(planner, goal.id)
+      .filter((leaf) => showCompleted || !plannerIsCompleted(leaf))
       .map((leaf) => leafNode(leaf, branchColor));
 
   const itemNode = (
@@ -291,7 +288,7 @@ export const MINDMAP_LAYOUT_DEFAULTS: MindmapLayoutOptions = {
   leafWrap: 1,
 };
 
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 const CANVAS_PADDING = 160;
 const BRANCH_SPREAD_MIN = 0.3;
 
@@ -863,7 +860,7 @@ function layoutRadial(
   thetas = sectorAngles(roughBreadths);
 
   const clearance = Math.max(0, options.armClearance);
-  const spread = Math.min(1, Math.max(BRANCH_SPREAD_MIN, options.branchSpread));
+  const spread = clamp(options.branchSpread, BRANCH_SPREAD_MIN, 1);
   // Narrowing each fan by `spread` while growing the radius by its reciprocal
   // keeps every tier's arc length (hence its spacing) identical, so tighter
   // spokes never collide — they just sit further out with wider gaps between.
@@ -1028,26 +1025,6 @@ function radialEdges(
   return edges;
 }
 
-// Slider 0..100 maps to the scale range logarithmically, so each step feels
-// proportionally the same at both ends (mirrors the graph view's zoom).
+// The zoom slider (0..100) maps onto this scale range logarithmically.
 export const MINDMAP_ZOOM_MIN_SCALE = 0.14;
 export const MINDMAP_ZOOM_MAX_SCALE = 2.4;
-
-export const mindmapZoomToScale = (t: number): number =>
-  MINDMAP_ZOOM_MIN_SCALE *
-  Math.pow(MINDMAP_ZOOM_MAX_SCALE / MINDMAP_ZOOM_MIN_SCALE, t / 100);
-
-export const mindmapScaleToZoom = (scale: number): number => {
-  const clamped = Math.max(
-    MINDMAP_ZOOM_MIN_SCALE,
-    Math.min(MINDMAP_ZOOM_MAX_SCALE, scale),
-  );
-  return Math.max(
-    0,
-    Math.min(
-      100,
-      (100 * Math.log(clamped / MINDMAP_ZOOM_MIN_SCALE)) /
-        Math.log(MINDMAP_ZOOM_MAX_SCALE / MINDMAP_ZOOM_MIN_SCALE),
-    ),
-  );
-};

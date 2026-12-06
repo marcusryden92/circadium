@@ -208,7 +208,21 @@ const mockContext = {
   updateAll: jest.fn(),
 };
 jest.mock("../../context/CalendarProvider", () => ({
-  useCalendarProvider: () => mockContext,
+  useCalendarUserId: () => mockContext.userId,
+  useCalendarActions: () => mockContext,
+}));
+jest.mock("../../hooks/useCalendarData", () => ({
+  usePlanner: () => mockContext.planner,
+  useAllPlanner: () => mockContext.planner,
+  useTemplate: () => mockContext.template,
+  useCategories: () => mockContext.categories,
+  useCalendarEvents: () => mockContext.calendar,
+  useCategoryEvents: () => mockContext.categoryEvents,
+  useTravelEvents: () => mockContext.travelEvents,
+  useWeekStartDay: () => mockContext.weekStartDay,
+  useLocations: () => mockContext.locations,
+  useExternalSources: () => mockContext.externalSources,
+  useExternalEvents: () => mockContext.externalEvents,
 }));
 
 import OwnCalendar from "@/app/(protected)/calendar/_components/own/OwnCalendar";

@@ -234,3 +234,67 @@ describe("readyDependents", () => {
     expect(dependents.map((d) => d.root.id)).toEqual(["dependent"]);
   });
 });
+
+describe("non-active items never gate readiness", () => {
+  it.each(["PAUSED", "PARKED", "ARCHIVED", "TRASHED"] as const)(
+    "a %s unready goal predecessor does not block",
+    (state) => {
+      const planner = [
+        makePlanner("goal-x", {
+          plannerType: "goal",
+          isReady: false,
+          lifecycleState: state,
+        }),
+        makePlanner("target", { plannerType: "goal", isReady: false }),
+      ];
+      expect(
+        dependencyReadyBlockers(
+          "target",
+          [makeDependency("goal-x", "target")],
+          planner,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("a trashed step under an unready goal does not block", () => {
+    const planner = [
+      makePlanner("goal-x", { plannerType: "goal", isReady: false }),
+      makePlanner("x-step", {
+        parentId: "goal-x",
+        lifecycleState: "TRASHED",
+        trashedAt: TS,
+      }),
+      makePlanner("target", { plannerType: "goal", isReady: false }),
+    ];
+    expect(
+      dependencyReadyBlockers(
+        "target",
+        [makeDependency("x-step", "target")],
+        planner,
+      ),
+    ).toEqual([]);
+  });
+
+  it("a paused ready dependent does not hold its prerequisite ready", () => {
+    const planner = [
+      makePlanner("target", { plannerType: "goal", isReady: true }),
+      makePlanner("dependent", {
+        plannerType: "goal",
+        isReady: true,
+        lifecycleState: "PAUSED",
+      }),
+      makePlanner("d-step", {
+        parentId: "dependent",
+        isReady: true,
+        sortOrder: 1024,
+        lifecycleState: "PAUSED",
+      }),
+    ];
+    const dependencies = [
+      makeDependency("target", "dependent"),
+      makeDependency("target", "d-step"),
+    ];
+    expect(readyDependents("target", dependencies, planner)).toEqual([]);
+  });
+});

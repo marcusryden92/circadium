@@ -1,34 +1,37 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { format } from "date-fns";
-import { formatMinutesToHours } from "@/utils/taskArrayUtils";
+import clsx from "clsx";
+import {
+  formatDurationWithZero,
+  formatPickerDateTime,
+} from "@/utils/timeFormatting";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
 import {
   toggleSubtaskCompletion,
   setSubtaskCompletedAt,
-} from "@/utils/goal-handlers/subtaskCompletion";
+} from "@circadium/shared/domain/goal-handlers/subtaskCompletion";
 import {
   taskIsSplittable,
   splitCompletedMinutes,
   setSplitCompletedMinutes,
-} from "@/utils/taskSplitting";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
-import { plannerIsCompleted } from "@/utils/plannerCompletion";
-import { historyMessages } from "@/utils/historyMessages";
-import { DateTimePicker, DurationField } from "@/components/ui";
+} from "@circadium/shared/domain/taskSplitting";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { percentOf } from "@circadium/shared/domain/plannerStatus";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
+import { DateTimePicker, DurationField, ProgressBar } from "@/components/ui";
 import { vars } from "@/lib/theme";
 import { useItem } from "../ItemContext";
 import { IdentityCard } from "../IdentityCard";
 import { NotesCard } from "../NotesCard";
 import { RecurrenceExceptionsCard } from "../RecurrenceExceptionsCard";
-import {
-  NextOnCalendarCard,
-  ConnectionsCard,
-  NestIntoGoalCard,
-} from "../SideCards";
+import { NextOnCalendarCard } from "../NextOnCalendarCard";
+import { ConnectionsCard } from "../ConnectionsCard";
+import { NestIntoGoalCard } from "../NestIntoGoalCard";
 import { SHAKE_DURATION_MS } from "../../_constants";
 import {
   overviewRoot,
@@ -42,7 +45,6 @@ import {
   progressMeta,
   progressMetaStrong,
   progressTrack,
-  progressFill,
   completeRow,
   completeLeftGroup,
   completeCheckbox,
@@ -54,28 +56,26 @@ import {
 export default function ItemOverviewPage() {
   const {
     item,
-    category,
     pct,
     totalDuration,
     completedDuration,
     completedSubtasks,
     totalSubtasks,
   } = useItem();
-  const { updatePlannerArray, weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
+  const { updatePlannerArray } = useCalendarActions();
   const isGoal = item.plannerType === "goal";
   const isTask = item.plannerType === "task";
   const isPlan = item.plannerType === "plan";
-  const areaColor = category?.color ?? vars.accent.primary;
   const showProgress = isGoal && totalSubtasks > 0;
   // Goal-typed leaves can carry splitting too (subtree leaves are goal-typed);
   // a goal WITH subtasks keeps the subtask progress bar — root splitting is
   // inert there.
   const isSplitTask = taskIsSplittable(item) && !showProgress;
   const splitCompleted = isSplitTask ? splitCompletedMinutes(item) : 0;
-  const splitPct =
-    isSplitTask && item.duration > 0
-      ? Math.min(100, Math.round((splitCompleted / item.duration) * 100))
-      : 0;
+  const splitPct = isSplitTask
+    ? Math.min(100, percentOf(splitCompleted, item.duration))
+    : 0;
 
   // A repeating task is never wholesale-completed — completion lives per
   // occurrence in the log (check off each one on the calendar), so its row-level
@@ -137,7 +137,7 @@ export default function ItemOverviewPage() {
   return (
     <div className={overviewRoot}>
       <div
-        className={`${progressBlock} ${isSplitTask ? progressBlockTight : ""}`}
+        className={clsx(progressBlock, isSplitTask && progressBlockTight)}
       >
         {showProgress && (
           <>
@@ -146,20 +146,17 @@ export default function ItemOverviewPage() {
                 {completedSubtasks} of {totalSubtasks} subtasks
               </span>
               {"  ·  "}
-              {formatMinutesToHours(completedDuration)} out of{" "}
-              {formatMinutesToHours(totalDuration)}
+              {formatDurationWithZero(completedDuration)} out of{" "}
+              {formatDurationWithZero(totalDuration)}
               {"  ·  "}
               <span className={progressMetaStrong}>{pct}%</span>
             </div>
-            <div className={progressTrack}>
-              <div
-                className={progressFill}
-                style={{
-                  width: `${pct}%`,
-                  background: `linear-gradient(90deg, ${areaColor}, color-mix(in srgb, ${areaColor} 80%, transparent))`,
-                }}
-              />
-            </div>
+            <ProgressBar
+              value={pct}
+              color={vars.status.success}
+              size="lg"
+              className={progressTrack}
+            />
           </>
         )}
         {isSplitTask && (
@@ -168,7 +165,7 @@ export default function ItemOverviewPage() {
               {completionLocked ? (
                 <span className={progressMeta}>
                   <span className={progressMetaStrong}>
-                    {formatMinutesToHours(splitCompleted)}
+                    {formatDurationWithZero(splitCompleted)}
                   </span>
                 </span>
               ) : (
@@ -179,20 +176,17 @@ export default function ItemOverviewPage() {
                 />
               )}
               <span className={progressMeta}>
-                of {formatMinutesToHours(item.duration)} completed
+                of {formatDurationWithZero(item.duration)} completed
                 {"  ·  "}
                 <span className={progressMetaStrong}>{splitPct}%</span>
               </span>
             </div>
-            <div className={splitProgressTrack}>
-              <div
-                className={progressFill}
-                style={{
-                  width: `${splitPct}%`,
-                  background: `linear-gradient(90deg, ${areaColor}, color-mix(in srgb, ${areaColor} 80%, transparent))`,
-                }}
-              />
-            </div>
+            <ProgressBar
+              value={splitPct}
+              color={vars.status.success}
+              size="lg"
+              className={splitProgressTrack}
+            />
           </>
         )}
         {isPlan && (
@@ -200,7 +194,7 @@ export default function ItemOverviewPage() {
             <span className={progressMetaStrong}>Scheduled</span>
             {"  ·  "}
             {item.starts
-              ? format(new Date(item.starts), "EEE d MMM yyyy · HH:mm")
+              ? formatPickerDateTime(item.starts, { fallback: "No date set" })
               : "No date set"}
           </div>
         )}

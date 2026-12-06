@@ -3,30 +3,27 @@
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useFlashValue } from "@/hooks/useFlashAnimation";
-import { useServerAction } from "@/hooks/useServerAction";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useCalendarActions } from "@/context/CalendarProvider";
+import { useLocations } from "@/hooks/useCalendarData";
 import * as locationActions from "@/lib/api/locations";
-import { updateSchedulingPreferences } from "@/lib/api/scheduling";
-import { hasCustomOverride } from "@/utils/locations";
-import type { RootState } from "@/redux/store";
+import { useCreateLocation } from "@/hooks/useCreateLocation";
+import { useFetchMissingTravelTimes } from "@/hooks/useFetchMissingTravelTimes";
+import { useTransportModeSetting } from "@/hooks/useTransportModeSetting";
+import { hasEnoughLocationsForTravel } from "@/utils/locations/travelRefreshPolicy";
+import { upsertById } from "@circadium/shared/domain/generalUtils";
+import { describeApiError } from "@/lib/api/errorMessage";
+import { hasCustomOverride } from "@circadium/shared/domain/travelTime";
+import type { RootState } from "@circadium/shared/state/store";
 import {
   upsertLocation,
   removeLocation,
-  setAllTravelTimes,
   upsertTravelTime,
   removeTravelTimesByLocationId,
-  setDefaultTransportMode,
   type SerializedLocation,
-} from "@/redux/slices/schedulingSettingsSlice";
-import type { TransportMode } from "@/types/prisma";
+} from "@circadium/shared/state/slices/schedulingSettingsSlice";
 import type { EditLocationDraft } from "../_components/EditLocationModal";
+import type { TravelTimeOverrides } from "../_components/EditTravelTimeModal";
 import { SUCCESS_MESSAGE_MS } from "../_constants";
-
-export interface TravelTimeOverrides {
-  customRushHourMinutes: number | null;
-  customRegularMinutes: number | null;
-  customNightMinutes: number | null;
-}
 
 // All data access and mutation flows for the Locations page. Reads come from
 // Redux only — no fetch on mount. Locations arrive with the calendar
@@ -42,13 +39,11 @@ export interface TravelTimeOverrides {
 //     diff path, so each is followed by markSynced to advance the sync refs.
 export function useLocationsPageState() {
   const dispatch = useDispatch();
-  const { markSynced, updateAll, locations } = useCalendarProvider();
+  const locations = useLocations();
+  const { markSynced, updateAll } = useCalendarActions();
 
   const allTravelTimes = useSelector(
     (state: RootState) => state.schedulingSettings.allTravelTimes,
-  );
-  const transportMode = useSelector(
-    (state: RootState) => state.schedulingSettings.defaultTransportMode,
   );
   const isLoaded = useSelector(
     (state: RootState) => state.schedulingSettings.isLoaded,
@@ -60,7 +55,10 @@ export function useLocationsPageState() {
     null,
   );
 
-  const fetchMissing = useServerAction(locationActions.fetchMissingTravelTimes);
+  const { transportMode, changeTransportMode, status: transportStatus } =
+    useTransportModeSetting();
+  const createLocation = useCreateLocation();
+  const fetchMissing = useFetchMissingTravelTimes();
   const working = fetchMissing.isPending;
 
   const travelTimes = useMemo(
@@ -68,36 +66,9 @@ export function useLocationsPageState() {
     [allTravelTimes, transportMode],
   );
 
-  const combinedError = error ?? fetchMissing.status?.text ?? null;
+  const combinedError =
+    error ?? fetchMissing.status?.text ?? transportStatus?.text ?? null;
 
-  const changeTransportMode = async (mode: TransportMode) => {
-    const previous = transportMode;
-    dispatch(setDefaultTransportMode(mode));
-    try {
-      await updateSchedulingPreferences({ defaultTransportMode: mode });
-    } catch (err) {
-      dispatch(setDefaultTransportMode(previous));
-      console.error("Failed to persist transport mode", err);
-    }
-  };
-
-  // Mirrors the upsertLocation reducer so markSynced can be handed the exact
-  // post-dispatch array without waiting for a re-render.
-  const upsertIntoList = (
-    list: SerializedLocation[],
-    row: SerializedLocation,
-  ): SerializedLocation[] => {
-    const idx = list.findIndex((l) => l.id === row.id);
-    if (idx === -1) return [...list, row];
-    const next = [...list];
-    next[idx] = row;
-    return next;
-  };
-
-  // Add is server-first because the row's id is server-generated. The
-  // returned row goes straight into Redux so the rest of the app sees the
-  // new location without a separate sync step. markSynced advances the sync
-  // refs so the diff doesn't treat the server-created row as a client change.
   // Rethrows so the calling modal can keep itself open on failure.
   const addLocation = async (
     name: string,
@@ -106,16 +77,10 @@ export function useLocationsPageState() {
   ) => {
     try {
       setError(null);
-      const created = await locationActions.createLocation({
-        name,
-        placeId,
-        sessionToken,
-      });
-      dispatch(upsertLocation(created));
-      markSynced("locations", upsertIntoList(locations, created));
+      await createLocation({ name, placeId, sessionToken });
       flashSuccess(`Added "${name}".`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add location");
+      setError(describeApiError(err));
       throw err;
     }
   };
@@ -159,7 +124,7 @@ export function useLocationsPageState() {
       // that in Redux so the matrix shows them as missing immediately, and
       // advance the sync refs so neither shows up as a phantom diff.
       dispatch(removeTravelTimesByLocationId(updated.id));
-      markSynced("locations", upsertIntoList(locations, updated));
+      markSynced("locations", upsertById(locations, updated));
       markSynced(
         "travelTimes",
         allTravelTimes.filter(
@@ -170,7 +135,7 @@ export function useLocationsPageState() {
       flashSuccess("Location updated.");
     } catch (err) {
       dispatch(upsertLocation(original));
-      setError(err instanceof Error ? err.message : "Failed to update");
+      setError(describeApiError(err));
     }
   };
 
@@ -205,15 +170,13 @@ export function useLocationsPageState() {
   };
 
   const fetchMissingTravelTimes = async () => {
-    if (locations.length < 2) {
+    if (!hasEnoughLocationsForTravel(locations.length)) {
       setError("Add at least 2 locations to fetch travel times.");
       return;
     }
     setError(null);
-    const result = await fetchMissing.run(transportMode);
+    const result = await fetchMissing.fetchMissing(transportMode);
     if (!result) return;
-    dispatch(setAllTravelTimes(result.travelTimes));
-    markSynced("travelTimes", result.travelTimes);
     const fetchedText =
       result.fetched > 0
         ? `Fetched ${result.fetched} travel time${result.fetched > 1 ? "s" : ""}.`

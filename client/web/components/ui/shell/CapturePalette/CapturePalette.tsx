@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import { space } from "@/lib/theme";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -11,11 +13,14 @@ import { Caption } from "../../Caption";
 import { Button } from "../../Button";
 import { Input } from "../../Input";
 import { Kbd } from "../../Kbd";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
 import { usePlatform } from "@/hooks/usePlatform";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
-import { historyMessages } from "@/utils/historyMessages";
+import { buildCaptureJot } from "@circadium/shared/domain/plannerFactory";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import type { Planner } from "@/types/prisma";
 import { BottomSheet } from "../../BottomSheet";
@@ -32,54 +37,26 @@ export function CapturePalette() {
   const { modKey } = usePlatform();
   const isMobile = useIsMobile();
   const router = useRouter();
-  const { userId, updatePlannerArray } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updatePlannerArray } = useCalendarActions();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
 
   useEffect(() => {
-    if (open) {
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    setValue("");
+    if (!open) setValue("");
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   const saveNote = (): boolean => {
     const t = value.trim();
     if (!t) return false;
     const now = new Date().toISOString();
-    const newItem: Planner = {
+    const newItem = buildCaptureJot({
       id: uuidv4(),
       title: t,
-      parentId: null,
-      plannerType: "task",
-      // Ready by default; the untriaged flag, not readiness, keeps it a draft.
-      isReady: true,
-      isTriaged: false,
-      duration: 0,
-      deadline: null,
-      starts: null,
-      recurrence: null,
-      recurrenceExceptions: null,
-      splitting: null,
-      completedSegments: null,
-      maxMinutesPerDay: null,
-      earliestStartDate: null,
-      allowedTimes: null,
-      linkedItemId: null,
-      notes: null,
-      sortOrder: 0,
-      completedStartTime: null,
-      completedEndTime: null,
-      priority: PRIORITY_DEFAULT,
       userId,
-      color: null,
-      locationId: null,
-      useParentLocation: false,
-      categoryId: null,
-      createdAt: now,
-      updatedAt: now,
-    };
+      nowIso: now,
+    });
     updatePlannerArray(
       (prev: Planner[]) => [...prev, newItem],
       historyMessages.capture.jot(newItem.title),
@@ -187,7 +164,7 @@ export function CapturePalette() {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             Capture
           </Dialog.Title>
           {content}

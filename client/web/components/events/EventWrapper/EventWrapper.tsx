@@ -1,15 +1,15 @@
 import React, { ReactNode, useLayoutEffect, useMemo } from "react";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
 import { Lock, Pin } from "lucide-react";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import { useAllPlanner } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { formatTime } from "@/utils/calendarUtils";
-import { plannerIdFromEventId } from "@/utils/planRecurrence";
-import { plannerHasAllowedTimes } from "@/utils/allowedTimes";
+import { timeFromDate } from "@circadium/shared/calendar-core/timeWindow";
+import { plannerIdFromEventId } from "@circadium/shared/domain/planRecurrence";
+import { plannerHasAllowedTimes } from "@circadium/shared/domain/allowedTimes";
 import { handleDoubleClick } from "@/utils/calendarEventHandlers";
 import { colorMixAlpha } from "@/lib/theme";
 import { computeTemplateBorder } from "@/utils/colorUtils";
-import { getEventTier } from "@/utils/eventTier";
+import { getEventTier } from "@circadium/shared/calendar-core/eventTier";
 import {
   TRESPASS_BORDER_COLOR,
   TRESPASS_BORDER_WIDTH,
@@ -46,6 +46,8 @@ interface EventWrapperProps {
   children?: ReactNode;
 }
 
+const COMPLETED_EVENT_COLOR = "#0ebf7e";
+
 const EventWrapper: React.FC<EventWrapperProps> = ({
   event,
   elementRef,
@@ -61,7 +63,10 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   setEventRect,
   children,
 }: EventWrapperProps) => {
-  const { userSettings, planner } = useCalendarProvider();
+  // Tiles exist only for rows the engine emitted, which includes the
+  // completed history of archived goals, so the row behind a tile is looked
+  // up among every row.
+  const planner = useAllPlanner();
   const isMobile = useIsMobile();
 
   // Constraints inherit down the tree, so the lock reflects the whole chain.
@@ -110,7 +115,7 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
   const isPlan = extendedProps?.plannerType === "plan";
   const isTemplate = extendedProps?.eventType === "template";
   const tint = isCompleted
-    ? userSettings.styles.events.completedColor
+    ? COMPLETED_EVENT_COLOR
     : event.backgroundColor;
   const trespassPx = `${TRESPASS_BORDER_WIDTH}px`;
 
@@ -191,11 +196,11 @@ const EventWrapper: React.FC<EventWrapperProps> = ({
                 <title>Scheduling is time-constrained</title>
               </Lock>
             )}
-            <span>{formatTime(startTime)}</span>
+            <span>{timeFromDate(startTime)}</span>
             <span aria-hidden className={timeDash}>
               –
             </span>
-            <span>{formatTime(endTime)}</span>
+            <span>{timeFromDate(endTime)}</span>
           </span>
         )}
       </div>

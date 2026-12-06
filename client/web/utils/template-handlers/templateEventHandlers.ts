@@ -1,19 +1,20 @@
 import { EventTemplate } from "@/types/prisma";
-import { WeekDayIntegers } from "@/types/calendarTypes";
-import { historyMessages } from "../historyMessages";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 
 import { wallDuration } from "@circadium/shared/calendar-core/layout";
 import {
   hasMovedException,
   occurrenceKeyFromEventId,
   plannerIdFromEventId,
-} from "../planRecurrence";
-import { getTimeFromDate } from "../templateBuilderUtils";
+} from "@circadium/shared/domain/planRecurrence";
+import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
+import {
+  dateToWeekDay,
+  timeFromDate,
+} from "@circadium/shared/calendar-core/timeWindow";
 
 import { v4 as uuidv4 } from "uuid";
 import type { TileEvent } from "@/utils/calendar-rendering/tileEvent";
-
-const dayOfWeek = (d: Date): WeekDayIntegers => d.getDay() as WeekDayIntegers;
 
 type UpdateTemplateArrayFn = (
   template: EventTemplate[] | ((prev: EventTemplate[]) => EventTemplate[]),
@@ -47,7 +48,7 @@ export const handleTemplateEventCopy = (
       key !== null &&
       hasMovedException(source?.recurrenceExceptions ?? null, key);
     return moved
-      ? Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60))
+      ? dateTimeService.getDuration(startDate, endDate)
       : wallDuration(startDate, endDate);
   };
 
@@ -56,8 +57,8 @@ export const handleTemplateEventCopy = (
     userId: userId,
     title: event.title,
     id: uuidv4(),
-    startDay: dayOfWeek(startDate),
-    startTime: getTimeFromDate(startDate),
+    startDay: dateToWeekDay(startDate),
+    startTime: timeFromDate(startDate),
     color: event.backgroundColor,
     locationId: (event.extendedProps?.locationId as string | null) ?? null,
     recurrenceExceptions: null,

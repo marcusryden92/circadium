@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Locate, RotateCcw, X } from "lucide-react";
-import { vars } from "@/components/ui";
-import type { RenderedEngineMessage } from "@/utils/renderEngineMessage";
-import type { EngineTone } from "@/utils/engineTones";
+import {
+  EngineMessageCard,
+  type ConsoleMessage,
+} from "@/components/engine/EngineMessageCard/EngineMessageCard";
 import { EngineControls } from "./EngineControls";
 import { formatLastRun } from "@/utils/timeFormatting";
 import {
@@ -13,41 +12,8 @@ import {
   engineLastRun,
   engineSummary,
   engineList,
-  engineCard,
-  engineCardDismissed,
-  engineCardHead,
-  engineCardLink,
-  engineCardContent,
-  engineDismissBtn,
   engineDismissedToggle,
-  engineGoToBtn,
-  engineTag,
-  engineCardTitle,
-  engineCardBody,
-  engineCardBullets,
-  engineCardBullet,
 } from "../page.css";
-
-export type ConsoleMessage = RenderedEngineMessage & {
-  // Prebuilt item deep-link, matching the calendar popover: a root planner
-  // opens its item page, a subtask opens the root's subtasks tree focused on
-  // it. Null when the payload references no planner.
-  drillHref: string | null;
-};
-
-export function toneColor(tone: EngineTone) {
-  switch (tone) {
-    case "fail":
-      return vars.status.error;
-    case "warn":
-      return vars.status.warning;
-    case "done":
-      return vars.status.success;
-    case "info":
-    default:
-      return vars.status.info;
-  }
-}
 
 type EngineConsoleProps = {
   messages: ConsoleMessage[];
@@ -76,81 +42,16 @@ export function EngineConsole({
 }: EngineConsoleProps) {
   const [showDismissed, setShowDismissed] = useState(false);
 
-  const renderCard = (m: ConsoleMessage, dismissed: boolean) => {
-    const tc = toneColor(m.tone);
-    return (
-      <div
-        key={m.id}
-        className={
-          dismissed ? `${engineCard} ${engineCardDismissed}` : engineCard
-        }
-        style={{
-          borderColor: `color-mix(in srgb, ${tc} 60%, transparent)`,
-        }}
-      >
-        {m.drillHref && (
-          <Link
-            href={m.drillHref}
-            className={engineCardLink}
-            aria-label={`Open ${m.title}`}
-          >
-            {m.title}
-          </Link>
-        )}
-        {m.goToDate && (
-          <button
-            type="button"
-            className={engineGoToBtn}
-            onClick={() => onGoToDate(m.goToDate!)}
-            aria-label="Go to date in calendar"
-            title="Go to date"
-          >
-            <Locate size={13} strokeWidth={2.2} />
-          </button>
-        )}
-        {dismissed ? (
-          <button
-            type="button"
-            className={engineDismissBtn}
-            onClick={() => onRestore(m.id)}
-            aria-label="Restore message"
-            title="Restore"
-          >
-            <RotateCcw size={13} strokeWidth={2.2} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className={engineDismissBtn}
-            onClick={() => onDismiss(m.id)}
-            aria-label="Dismiss message"
-            title="Dismiss"
-          >
-            <X size={13} strokeWidth={2.2} />
-          </button>
-        )}
-        <div className={engineCardContent}>
-          <div className={engineCardHead}>
-            <span className={engineTag} style={{ background: tc }}>
-              {m.tag}
-            </span>
-          </div>
-          <div className={engineCardTitle}>{m.title}</div>
-          {m.body.length > 1 ? (
-            <ul className={engineCardBullets}>
-              {m.body.map((point, i) => (
-                <li key={i} className={engineCardBullet}>
-                  {point}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className={engineCardBody}>{m.body[0]}</div>
-          )}
-        </div>
-      </div>
-    );
-  };
+  const renderCard = (m: ConsoleMessage, dismissed: boolean) => (
+    <EngineMessageCard
+      key={m.id}
+      message={m}
+      dismissed={dismissed}
+      onDismiss={onDismiss}
+      onRestore={onRestore}
+      onGoToDate={onGoToDate}
+    />
+  );
 
   return (
     <>

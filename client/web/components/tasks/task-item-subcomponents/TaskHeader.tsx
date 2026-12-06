@@ -2,15 +2,20 @@
 
 import { useEffect } from "react";
 import { Plus, Link2, Scissors } from "lucide-react";
+import clsx from "clsx";
 
 import TaskDisplay from "./TaskDisplay";
 import { TaskHeaderProps } from "@/lib/taskItem";
 import DurationDisplay from "./DurationDisplay";
 
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { addSubtask } from "@/utils/goalPageHandlers";
-import { parseTaskSplitting } from "@/utils/taskSplitting";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
+import { useAllPlanner } from "@/hooks/useCalendarData";
+import { addSubtask } from "@circadium/shared/domain/goalPageHandlers";
+import { parseTaskSplitting } from "@circadium/shared/domain/taskSplitting";
 import { iconBtn } from "@/lib/theme";
 import {
   headerRow,
@@ -33,7 +38,10 @@ export const TaskHeader = ({
   devMode,
 }: TaskHeaderProps) => {
   const { currentlyClickedItem, displayDragBox } = useDraggableContext();
-  const { planner, updatePlannerArray, userId } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  // Only names a detour target, which keeps its link while it is paused.
+  const planner = useAllPlanner();
+  const { updatePlannerArray } = useCalendarActions();
   void devMode;
 
   const handleSetFocusedTask = () => {
@@ -44,7 +52,6 @@ export const TaskHeader = ({
     e.stopPropagation();
     const newId = addSubtask({
       userId,
-      planner,
       updatePlannerArray,
       task,
       taskDuration: 15,
@@ -75,10 +82,10 @@ export const TaskHeader = ({
 
   return (
     <div
-      className={`${headerRow} ${draggedSelf ? headerRowDragged : ""}`}
+      className={clsx(headerRow, draggedSelf && headerRowDragged)}
       onClick={handleSetFocusedTask}
     >
-      <div className={`${headerInner} ${dimInner ? headerInnerDim : ""}`}>
+      <div className={clsx(headerInner, dimInner && headerInnerDim)}>
         <TaskDisplay task={task} itemIsFocused={itemIsFocused} />
         {linkedTargetTitle !== null && (
           <span

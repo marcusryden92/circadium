@@ -1,5 +1,7 @@
 "use client";
 
+import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
+import { srOnly } from "@/components/ui/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -12,12 +14,20 @@ import {
   Input,
   SegmentedControl,
 } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
+import {
+  useCalendarUserId,
+  useCalendarActions,
+} from "@/context/CalendarProvider";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { fallbackCalendarColor } from "@/utils/colorUtils";
-import { defaultReadyForType } from "@/utils/plannerReadiness";
-import { PRIORITY_DEFAULT } from "@/utils/plannerPriority";
-import { historyMessages } from "@/utils/historyMessages";
+import { fallbackCalendarColor } from "@circadium/shared/domain/calendarColors";
+import { defaultReadyForType } from "@circadium/shared/domain/plannerReadiness";
+import { PRIORITY_DEFAULT } from "@circadium/shared/domain/plannerPriority";
+import {
+  DEFAULT_ITEM_DURATION_MINUTES,
+  MIN_ITEM_DURATION_MINUTES,
+  newPlannerRow,
+} from "@circadium/shared/domain/plannerFactory";
+import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { captureEvent } from "@/utils/analytics";
 import type { Planner } from "@/types/prisma";
 import {
@@ -32,11 +42,6 @@ import {
 
 type NewItemType = "task" | "plan" | "goal";
 
-const DEFAULT_DURATION_MINUTES = 30;
-// Non-goal items must carry a positive duration or the engine rejects them and
-// blanks the calendar; goals are duration-exempt and size from their subtasks.
-const MIN_DURATION_MINUTES = 15;
-
 export function NewItemModal({
   open,
   onOpenChange,
@@ -46,22 +51,22 @@ export function NewItemModal({
 }) {
   const router = useRouter();
   const isMobile = useIsMobile();
-  const { userId, updatePlannerArray } = useCalendarProvider();
+  const userId = useCalendarUserId();
+  const { updatePlannerArray } = useCalendarActions();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState("");
   const [type, setType] = useState<NewItemType>("task");
-  const [duration, setDuration] = useState(DEFAULT_DURATION_MINUTES);
+  const [duration, setDuration] = useState(DEFAULT_ITEM_DURATION_MINUTES);
 
   useEffect(() => {
     if (open) {
       setTitle("");
       setType("task");
-      setDuration(DEFAULT_DURATION_MINUTES);
-      const t = setTimeout(() => inputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
+      setDuration(DEFAULT_ITEM_DURATION_MINUTES);
     }
   }, [open]);
+  useFocusOnOpen(open, inputRef);
 
   const canSubmit = title.trim().length > 0;
 
@@ -72,10 +77,10 @@ export function NewItemModal({
     const isGoal = type === "goal";
     const resolvedDuration = isGoal
       ? 0
-      : Math.max(MIN_DURATION_MINUTES, duration);
+      : Math.max(MIN_ITEM_DURATION_MINUTES, duration);
 
     const id = uuidv4();
-    const newItem: Planner = {
+    const newItem = newPlannerRow({
       id,
       title: trimmed,
       parentId: null,
@@ -86,30 +91,14 @@ export function NewItemModal({
       // AI assistant.
       isTriaged: true,
       duration: resolvedDuration,
-      deadline: null,
-      starts: null,
-      recurrence: null,
-      recurrenceExceptions: null,
-      splitting: null,
-      completedSegments: null,
-      maxMinutesPerDay: null,
-      earliestStartDate: null,
-      allowedTimes: null,
-      linkedItemId: null,
-      notes: null,
       sortOrder: 0,
-      completedStartTime: null,
-      completedEndTime: null,
       priority: PRIORITY_DEFAULT,
       userId,
       // A palette color keyed on the id, not the silent red default.
       color: fallbackCalendarColor(id),
-      locationId: null,
       useParentLocation: false,
-      categoryId: null,
-      createdAt: now,
-      updatedAt: now,
-    };
+      nowIso: now,
+    });
     updatePlannerArray(
       (prev: Planner[]) => [...prev, newItem],
       historyMessages.item.create(newItem.title),
@@ -160,7 +149,7 @@ export function NewItemModal({
           <DurationField
             minutes={duration}
             onCommit={setDuration}
-            minMinutes={MIN_DURATION_MINUTES}
+            minMinutes={MIN_ITEM_DURATION_MINUTES}
           />
         </div>
       )}
@@ -204,7 +193,7 @@ export function NewItemModal({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          <Dialog.Title style={{ position: "absolute", left: -10000 }}>
+          <Dialog.Title style={srOnly}>
             New item
           </Dialog.Title>
           {content}

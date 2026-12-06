@@ -1,7 +1,7 @@
 "use client";
 
 import { FieldStack } from "@/components/ui";
-import { PRIORITY_LEVELS } from "@/utils/plannerPriority";
+import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import { useItem } from "../../ItemContext";
 import { priorityRow, priorityPill } from "./PrioritySection.css";
 

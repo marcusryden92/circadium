@@ -1,14 +1,14 @@
 "use client";
 
-import { format } from "date-fns";
 import { Combobox, DateTimePicker, FieldStack } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { formatDatetimeLocal, parseDatetimeLocal } from "@/utils/datetime";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
+import { formatDatetimeLocal, parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import {
   parsePlanRecurrence,
   serializePlanRecurrence,
   type PlanRecurrenceRule,
-} from "@/utils/planRecurrence";
+} from "@circadium/shared/domain/planRecurrence";
+import { formatShortDate } from "@/utils/timeFormatting";
 import { useItem } from "../../ItemContext";
 import { RuleRow } from "../RuleRow";
 
@@ -54,14 +54,15 @@ function recurrenceSummary(
 ): string {
   if (!rule) return "Does not repeat";
   const label = PRESET_LABELS[preset];
-  return rule.until
-    ? `${label} · until ${format(new Date(rule.until), "MMM d, yyyy")}`
-    : label;
+  const until = rule.until
+    ? formatShortDate(rule.until, { withYear: "always", fallback: null })
+    : null;
+  return until ? `${label} · until ${until}` : label;
 }
 
 export function RecurrenceSection() {
   const { item, updateField } = useItem();
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
 
   const rule = parsePlanRecurrence(item.recurrence);
 

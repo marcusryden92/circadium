@@ -2,14 +2,14 @@
 
 import { space } from "@/lib/theme";
 import { DateTimePicker, FieldStack } from "@/components/ui";
-import { useCalendarProvider } from "@/context/CalendarProvider";
-import { formatDatetimeLocal } from "@/utils/datetime";
-import { plannerHasFlexibleRecurrence } from "@/utils/planRecurrence";
+import { useWeekStartDay } from "@/hooks/useCalendarData";
+import { formatDatetimeLocal } from "@circadium/shared/domain/datetime/index";
+import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { useItem } from "../../ItemContext";
 
 export function DateSection() {
   const { item, changeDate } = useItem();
-  const { weekStartDay } = useCalendarProvider();
+  const weekStartDay = useWeekStartDay();
   // A flexibly recurring item has no user-facing deadline — each occurrence
   // is bounded to its own period internally; a "Deadline" field here would be
   // meaningless (and RecurrenceSection clears it on enable).

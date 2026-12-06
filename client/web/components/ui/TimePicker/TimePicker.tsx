@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Clock } from "lucide-react";
+import clsx from "clsx";
 import {
   wrap,
   trigger,
@@ -13,17 +14,16 @@ import {
   option,
   optionActive,
 } from "./TimePicker.css";
+import { padTwo } from "@/utils/timeFormatting";
 
 const OPTION_HEIGHT = 28;
 const OPTION_GAP = 2;
 const COLUMN_HEIGHT = 208;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const HOURS = Array.from({ length: 24 }, (_, i) => pad(i));
+const HOURS = Array.from({ length: 24 }, (_, i) => padTwo(i));
 const MINUTE_STEP = 5;
 const BASE_MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, i) =>
-  pad(i * MINUTE_STEP),
+  padTwo(i * MINUTE_STEP),
 );
 
 // "HH:MM" -> [hh, mm]; anything malformed reads as unset.
@@ -119,7 +119,7 @@ export function TimePicker({
               <button
                 key={h}
                 type="button"
-                className={`${option} ${h === hour ? optionActive : ""}`}
+                className={clsx(option, h === hour && optionActive)}
                 onClick={() => pickHour(h)}
                 aria-label={`${h} hours`}
                 aria-pressed={h === hour}
@@ -133,7 +133,7 @@ export function TimePicker({
               <button
                 key={m}
                 type="button"
-                className={`${option} ${m === minute ? optionActive : ""}`}
+                className={clsx(option, m === minute && optionActive)}
                 onClick={() => pickMinute(m)}
                 aria-label={`${m} minutes`}
                 aria-pressed={m === minute}

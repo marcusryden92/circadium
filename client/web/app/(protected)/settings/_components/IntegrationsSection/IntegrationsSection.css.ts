@@ -2,6 +2,7 @@ import { style } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { space, radii, borderWidth } from "@/lib/theme/scales";
 import { colorMixAlpha } from "@/lib/theme/effects";
+import { text } from "@/lib/theme/typography.css";
 
 export const addForm = style({
   display: "flex",
@@ -188,3 +189,21 @@ export const calendarPickerRole = style({
   color: vars.muted,
   flexShrink: 0,
 });
+
+export const appleDisclosure = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["2"],
+});
+
+export const appleSummary = style([
+  text.bodySm,
+  {
+    color: vars.muted,
+    cursor: "pointer",
+    width: "fit-content",
+    selectors: {
+      "&:hover": { color: vars.ink },
+    },
+  },
+]);

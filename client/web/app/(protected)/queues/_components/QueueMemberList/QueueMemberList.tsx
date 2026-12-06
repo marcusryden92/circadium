@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { X } from "lucide-react";
 import type { Category, Planner, Queue } from "@/types/prisma";
 import { TypeBadge, CategoryBadge } from "@/components/ui";
+import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion";
 import {
-  plannerCompletedEnd,
-  plannerIsCompleted,
-} from "@/utils/plannerCompletion";
-import { formatDurationCompact } from "@/utils/timeFormatting";
-import { sortQueueMembers } from "@/utils/queue-handlers/mutateQueueMembers";
+  rowInsertIndex,
+  useRowDragReorder,
+} from "@/components/draggable/useRowDragReorder";
+import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
+import { resolveMemberCategory, splitQueueRows } from "./_utils/splitQueueRows";
 import {
   list,
   memberRow,
@@ -31,16 +31,6 @@ import {
   historyRemove,
 } from "./QueueMemberList.css";
 
-type DragZone = "before" | "after";
-
-const TRANSPARENT_DRAG_IMAGE: HTMLImageElement | null = (() => {
-  if (typeof document === "undefined") return null;
-  const img = new Image();
-  img.src =
-    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-  return img;
-})();
-
 type QueueMemberListProps = {
   queue: Queue;
   planner: Planner[];
@@ -50,6 +40,27 @@ type QueueMemberListProps = {
   onRemove: (plannerId: string) => void;
 };
 
+function RemoveMemberButton({
+  className,
+  item,
+  onRemove,
+}: {
+  className: string;
+  item: Planner;
+  onRemove: (plannerId: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => onRemove(item.id)}
+      aria-label={`Remove ${item.title || "item"} from queue`}
+    >
+      <X size={13} strokeWidth={2.2} />
+    </button>
+  );
+}
+
 export function QueueMemberList({
   queue,
   planner,
@@ -57,11 +68,6 @@ export function QueueMemberList({
   onReorder,
   onRemove,
 }: QueueMemberListProps) {
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<{
-    id: string;
-    zone: DragZone;
-  } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyRef = useRef<HTMLDivElement>(null);
 
@@ -71,23 +77,10 @@ export function QueueMemberList({
     ? categoryById.get(queue.categoryId)
     : undefined;
 
-  // Full member order — the drop-index math must run against it, because
-  // `toIndex` addresses the whole queue (completed members included; they are
-  // hidden from display but still transparent links in the chain).
-  const rows = sortQueueMembers(queue.members)
-    .map((m) => plannerById.get(m.plannerId))
-    .filter((p): p is Planner => !!p);
-
-  const activeRows = rows.filter((p) => !plannerIsCompleted(p));
-  // Oldest first, newest at the bottom — the panel opens scrolled to its end,
-  // so scrolling up walks backwards in time.
-  const completedRows = rows
-    .filter((p) => plannerIsCompleted(p))
-    .sort((a, b) =>
-      (plannerCompletedEnd(a) ?? a.updatedAt).localeCompare(
-        plannerCompletedEnd(b) ?? b.updatedAt,
-      ),
-    );
+  const { rows, activeRows, completedRows } = splitQueueRows(
+    queue,
+    plannerById,
+  );
 
   useEffect(() => {
     if (!historyOpen) return;
@@ -95,22 +88,19 @@ export function QueueMemberList({
     if (panel) panel.scrollTop = panel.scrollHeight;
   }, [historyOpen, completedRows.length]);
 
-  const endDrag = () => {
-    setDraggedId(null);
-    setDragOver(null);
-  };
+  const { draggedId, dropZoneFor, rowDragProps } = useRowDragReorder({
+    onMove: (sourceId, targetId, zone) => {
+      const insertIdx = rowInsertIndex(
+        rows.map((p) => p.id),
+        sourceId,
+        targetId,
+        zone,
+      );
+      if (insertIdx !== null) onReorder(sourceId, insertIdx);
+    },
+  });
 
-  const handleDrop = (targetPlannerId: string, zone: DragZone) => {
-    const sourceId = draggedId;
-    endDrag();
-    if (!sourceId || sourceId === targetPlannerId) return;
-    const without = rows.filter((p) => p.id !== sourceId);
-    const targetIdx = without.findIndex((p) => p.id === targetPlannerId);
-    if (targetIdx === -1) return;
-    onReorder(sourceId, zone === "before" ? targetIdx : targetIdx + 1);
-  };
-
-  if (rows.length === 0) {
+  if (activeRows.length === 0 && completedRows.length === 0) {
     return (
       <div className={emptyNote}>
         Nothing in this queue yet — add tasks or goals and they will be
@@ -149,17 +139,14 @@ export function QueueMemberList({
                 <span className={memberSpacer} />
                 {completedEnd && (
                   <span className={historyDate}>
-                    {format(new Date(completedEnd), "MMM d")}
+                    {formatShortDate(completedEnd, { fallback: "" })}
                   </span>
                 )}
-                <button
-                  type="button"
+                <RemoveMemberButton
                   className={historyRemove}
-                  onClick={() => onRemove(item.id)}
-                  aria-label={`Remove ${item.title || "item"} from queue`}
-                >
-                  <X size={13} strokeWidth={2.2} />
-                </button>
+                  item={item}
+                  onRemove={onRemove}
+                />
               </div>
             );
           })}
@@ -173,12 +160,9 @@ export function QueueMemberList({
         activeRows.map((item, index) => {
           const unreadyGoal =
             item.plannerType === "goal" && item.isReady !== true;
-          const ownCategory = item.categoryId
-            ? categoryById.get(item.categoryId)
-            : undefined;
-          const shownCategory = ownCategory ?? queueCategory;
-          const isInherited = !ownCategory && !!queueCategory;
-          const dropZone = dragOver?.id === item.id ? dragOver.zone : null;
+          const { category: shownCategory, isInherited } =
+            resolveMemberCategory(item, categoryById, queueCategory);
+          const dropZone = dropZoneFor(item.id);
 
           return (
             <div
@@ -186,45 +170,7 @@ export function QueueMemberList({
               className={memberRow}
               data-dragging={draggedId === item.id || undefined}
               data-drag-over={dropZone ?? undefined}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.effectAllowed = "move";
-                // Firefox needs data set or the drag won't start.
-                e.dataTransfer.setData("text/plain", item.id);
-                if (TRANSPARENT_DRAG_IMAGE) {
-                  e.dataTransfer.setDragImage(TRANSPARENT_DRAG_IMAGE, 0, 0);
-                }
-                setDraggedId(item.id);
-              }}
-              onDragEnd={endDrag}
-              onDragOver={(e) => {
-                if (!draggedId) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (draggedId === item.id) {
-                  if (dragOver?.id === item.id) setDragOver(null);
-                  return;
-                }
-                const rect = e.currentTarget.getBoundingClientRect();
-                const zone: DragZone =
-                  e.clientY - rect.top < rect.height / 2 ? "before" : "after";
-                if (dragOver?.id !== item.id || dragOver.zone !== zone) {
-                  setDragOver({ id: item.id, zone });
-                }
-              }}
-              onDragLeave={(e) => {
-                const next = e.relatedTarget as Node | null;
-                if (next && e.currentTarget.contains(next)) return;
-                if (dragOver?.id === item.id) setDragOver(null);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (draggedId && dragOver && draggedId !== item.id) {
-                  handleDrop(item.id, dragOver.zone);
-                } else {
-                  endDrag();
-                }
-              }}
+              {...rowDragProps(item.id)}
             >
               <span className={orderNumber}>{index + 1}</span>
               <TypeBadge size="sm">{item.plannerType}</TypeBadge>
@@ -260,14 +206,11 @@ export function QueueMemberList({
                   {formatDurationCompact(item.duration)}
                 </span>
               )}
-              <button
-                type="button"
+              <RemoveMemberButton
                 className={memberRemove}
-                onClick={() => onRemove(item.id)}
-                aria-label={`Remove ${item.title || "item"} from queue`}
-              >
-                <X size={13} strokeWidth={2.2} />
-              </button>
+                item={item}
+                onRemove={onRemove}
+              />
             </div>
           );
         })

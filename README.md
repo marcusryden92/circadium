@@ -45,13 +45,12 @@ pnpm dev
 
 ## Local Postgres Workflow
 
+From `server/`:
+
 ```bash
-pnpm db:start                  # Spin up Dockerized Postgres
-pnpm db:stop                   # Shut it down
-pnpm db:seed                   # Run seed script
-pnpm prisma:migrate:deploy     # Apply migrations
-pnpm db:reset:dev              # Wipe, restart, migrate, and re-seed
-pnpm db:studio                 # Open Prisma Studio in browser
+docker compose -f docker-compose.dev.yml up -d postgres   # Start Dockerized Postgres (port 5433)
+docker compose -f docker-compose.dev.yml down             # Stop it; add --volumes to wipe the database
+./mvnw spring-boot:run                                    # Boot the API; Flyway migrates on startup
 ```
 
 ## Project Structure

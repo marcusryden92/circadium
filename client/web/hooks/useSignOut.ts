@@ -6,7 +6,7 @@ import { useDispatch } from "react-redux";
 import { describeApiError } from "@/lib/api/errorMessage";
 import { useSession } from "@/lib/session/SessionProvider";
 import { signOut } from "@/lib/session/signOut";
-import { pushToast } from "@/redux/slices/toastSlice";
+import { pushToast } from "@circadium/shared/state/slices/toastSlice";
 
 /**
  * Signs out, or says why it could not. A failed sign-out leaves the cookies

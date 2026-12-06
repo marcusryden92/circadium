@@ -75,7 +75,10 @@ public class DataExportService {
             new Col("sortOrder", Kind.FLOAT), new Col("completedStartTime", Kind.STR),
             new Col("completedEndTime", Kind.STR), new Col("priority", Kind.INT), new Col("userId", Kind.STR),
             new Col("color", Kind.STR), new Col("locationId", Kind.STR), new Col("useParentLocation", Kind.BOOL),
-            new Col("categoryId", Kind.STR), new Col("createdAt", Kind.TS), new Col("updatedAt", Kind.TS));
+            new Col("categoryId", Kind.STR), new Col("lifecycleState", Kind.STR),
+            new Col("archivedReason", Kind.STR), new Col("pausedRemindAt", Kind.STR),
+            new Col("postponeCount", Kind.INT), new Col("parkPromptOptOut", Kind.BOOL),
+            new Col("trashedAt", Kind.STR), new Col("createdAt", Kind.TS), new Col("updatedAt", Kind.TS));
 
     private static final List<Col> SIMPLE_EVENTS = List.of(
             new Col("id", Kind.STR), new Col("title", Kind.STR), new Col("start", Kind.TS),

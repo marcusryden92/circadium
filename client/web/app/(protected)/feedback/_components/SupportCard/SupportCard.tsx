@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Button, Switch, vars } from "@/components/ui";
+import { Button, StatusLine, Switch } from "@/components/ui";
 import { useServerAction } from "@/hooks/useServerAction";
 import { sendSupportMessage } from "@/lib/api/feedback";
 import {
@@ -16,7 +16,6 @@ import {
   snapshotLabel,
   snapshotHint,
   footer,
-  statusText,
 } from "./SupportCard.css";
 
 const MIN_MESSAGE_CHARS = 10;
@@ -83,19 +82,7 @@ export function SupportCard() {
           >
             {isPending ? "Sending…" : "Send message"}
           </Button>
-          {status && (
-            <span
-              className={statusText}
-              style={{
-                color:
-                  status.tone === "error"
-                    ? vars.status.error
-                    : vars.status.success,
-              }}
-            >
-              {status.text}
-            </span>
-          )}
+          <StatusLine status={status} placement="inline" />
         </div>
       </div>
     </section>

@@ -1,0 +1,655 @@
+{
+  "runId": "2026-12-03T16-57-22",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "title": "I've spent some time deduping functions in web/utils, and the result is an inventory of all the functions in _notes\\utils-dedup-inventory.md",
+  "budget": "unlimited",
+  "permMode": "bypassPermissions",
+  "totalCost": 153.1962545,
+  "orchestrator": {
+    "sessions": [
+      "fc9435d5-eadb-4e48-a17c-6d72653b00d6",
+      "fe86ab4d-00c9-4d9f-8d62-215ab6eb172d"
+    ],
+    "model": "claude-fable-5-2",
+    "cost": 42.62040860000001,
+    "effort": "high"
+  },
+  "workers": [
+    {
+      "name": "inv-schedule",
+      "model": "claude-opus-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "45b9ce9a-906c-476a-8981-9627eb6f558f"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-settings",
+      "model": "claude-opus-5-5",
+      "color": "red",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "7b66d72a-9cdd-4d04-8ed0-4b9a2fc29f73"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-entities",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "8c70dc78-11b7-4cd9-8868-eeeab548c5ff"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-flows",
+      "model": "claude-opus-5-5",
+      "color": "blue",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "b516ab45-37c8-481c-b5bb-fde5b9d907f9"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-items",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "6685f250-e309-4f2b-b97a-d4e1bd67e71a"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-graph",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 0,
+      "sessions": [
+        "5cb8fc9e-dd5c-4c31-9ba2-224a1f0df924"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-tutorials",
+      "model": "claude-opus-5-5",
+      "color": "blue",
+      "status": "killed",
+      "cost": 2.4113493999999998,
+      "sessions": [
+        "07f23da3-1ce1-4412-bd74-42f12ac10f6a"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-onboarding",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 2.9868522000000004,
+      "sessions": [
+        "c6e39c43-70ed-46f7-8c02-430bc582d7db"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-misc",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 2.3282439999999998,
+      "sessions": [
+        "ae200cb1-0bda-4fc7-8375-2760eac416db"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-library",
+      "model": "claude-opus-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 2.4589523999999994,
+      "sessions": [
+        "453ba693-8266-4bee-a9c6-76fb8838f943"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-categories",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 2.8454606,
+      "sessions": [
+        "c5825d30-c16c-4144-8b4f-33ab7c351c8e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-locations",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 2.5889988,
+      "sessions": [
+        "63a85a8a-cef8-4486-836d-96040b0cd916"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-mindmap",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 2.6706982,
+      "sessions": [
+        "564a660d-7aa8-4ec8-8c37-1ebc2b72f637"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-settings",
+      "model": "claude-opus-5-5",
+      "color": "red",
+      "status": "killed",
+      "cost": 2.3488904,
+      "sessions": [
+        "a06ca657-005d-40a5-81cc-02c9e2f16311"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-graph",
+      "model": "claude-opus-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 2.9216620000000004,
+      "sessions": [
+        "b015644f-2a54-4127-92c3-960688897ccc"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-items-a",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 3.468000599999999,
+      "sessions": [
+        "10fdb87f-3faa-47aa-8407-ceb79a67520f"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-items-b",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 2.378054400000001,
+      "sessions": [
+        "56cc0d98-5966-4666-9aea-f6ee6fefa343"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-calendar",
+      "model": "claude-opus-5-5",
+      "color": "blue",
+      "status": "killed",
+      "cost": 2.3113843999999992,
+      "sessions": [
+        "cef951bd-1b0f-44b5-a9a5-9b30d2424b74"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "inv-dashboard",
+      "model": "claude-opus-5-5",
+      "color": "red",
+      "status": "killed",
+      "cost": 3.5624599999999997,
+      "sessions": [
+        "ee2094f1-249a-47a6-a363-9838bab818c6"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "compare",
+      "model": "claude-opus-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 13.891626800000001,
+      "sessions": [
+        "d12471dd-42f0-48f5-b4f0-303dc6c4331c"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e3-drag",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 0.6084812,
+      "sessions": [
+        "b9b46f74-57d0-45ec-9486-77351e5b1db7"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e5a-precedence-queue",
+      "model": "claude-sonnet-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 0.5316821,
+      "sessions": [
+        "caf71ba3-aaae-4948-80f3-6d1982e43ee6"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e1-ui-hooks",
+      "model": "claude-sonnet-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 0.8241187000000001,
+      "sessions": [
+        "e8f77c9e-728d-4ccc-9ece-8b221b21e8f5"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e6-canvas-zoom",
+      "model": "claude-sonnet-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 1.2552875999999997,
+      "sessions": [
+        "4547b632-6cd4-4af8-97c9-257813b04d0f"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e14-calendar-grid",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 1.4264364000000005,
+      "sessions": [
+        "05430d6e-de30-4701-8a90-714cd61dc1d2"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e5b-row-factories",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 4.534196999999999,
+      "sessions": [
+        "1c9b5bf8-3ec8-4e25-be87-0126ede5be9e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e2-small-utils",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 1.0862280999999996,
+      "sessions": [
+        "afd9d3c2-d8de-4898-9cd8-0c2cbfd5b160"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e4-date-weekday",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 0.9165258,
+      "sessions": [
+        "1f5f2680-d72c-40cf-8b70-9293c9e90738"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "docs-follow",
+      "model": "claude-sonnet-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 0.7024769,
+      "sessions": [
+        "e74ac9a2-d8f3-491a-98d3-ff9e473e2e1b"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e13b-item-readiness",
+      "model": "claude-sonnet-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 0.8381417999999999,
+      "sessions": [
+        "ccda7950-38b9-4907-911b-1bd43018d91f"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e9-engine-console",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 0.7056299999999999,
+      "sessions": [
+        "172d4159-a16a-454a-a8e0-4cd253045082"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e12-server-actions",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 4.748561800000001,
+      "sessions": [
+        "7a25919f-8a4c-49b7-b219-b1adab535468"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e13c-sidecards",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 1.2554366000000001,
+      "sessions": [
+        "bfaff209-b0b2-49e9-bce7-d6d17310927e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e15-window-spans",
+      "model": "claude-sonnet-5-5",
+      "color": "blue",
+      "status": "killed",
+      "cost": 1.4365978999999998,
+      "sessions": [
+        "2efe35e6-7e57-48a6-9887-9250e36ed034"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e10-pickers",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 1.4606605,
+      "sessions": [
+        "ca9fd6c3-b13b-42c4-82e0-07c0550664ed"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e11-category-completion",
+      "model": "claude-sonnet-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 1.0982941,
+      "sessions": [
+        "504d21a2-d313-4dc0-9103-616ac39bc4db"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e8-locations",
+      "model": "claude-sonnet-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 1.6639919,
+      "sessions": [
+        "4efd64e9-006a-4796-aa6d-1b5c9236680f"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16c-mindmap",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 1.2343753,
+      "sessions": [
+        "fe68f786-f976-4d16-98b7-fa89ec0385d6"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e13a-subtask-editor",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 1.2930744,
+      "sessions": [
+        "a258c8ab-abe2-417b-917b-7c4c247f5a46"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16a-graph",
+      "model": "claude-opus-5-5",
+      "color": "yellow",
+      "status": "killed",
+      "cost": 7.629112200000001,
+      "sessions": [
+        "0bcac943-635a-4cd6-bf71-8dd5715f136e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16b-library",
+      "model": "claude-sonnet-5-5",
+      "color": "blue",
+      "status": "killed",
+      "cost": 1.3131378000000002,
+      "sessions": [
+        "9b9ed9cf-0a2f-45d9-aa0b-07126eb380c4"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e7-theme-forms",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 7.214432599999999,
+      "sessions": [
+        "6f163387-c5a2-4f70-926a-8c28d44df17a"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16g-queues",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0.8194423,
+      "sessions": [
+        "1ed5729c-88b8-4f2a-b0de-f4bd7eb6e823"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16e-capture",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 1.0007684000000001,
+      "sessions": [
+        "0d7fc9c6-3a51-4bd2-b2e4-08579dea9899"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16f-categories",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0.6624790000000002,
+      "sessions": [
+        "104082fa-f10b-4da8-ac68-555f3a207dda"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16j-habits",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0.8008493,
+      "sessions": [
+        "5eead2a6-681e-41d6-8aa7-02e88e073856"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16i-onboarding",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 1.5476336,
+      "sessions": [
+        "56e1e9d5-f169-49b1-a6e0-4bbeeba5187e"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16d-integrations",
+      "model": "claude-opus-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 4.5114741999999985,
+      "sessions": [
+        "4be8bff4-c7fa-47ce-aef7-3949f8a128d7"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16h-admin-inspector",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0.6232086,
+      "sessions": [
+        "9231c1f4-10ab-40ab-a595-c425bf38e3ff"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16k-dependency-picker",
+      "model": "claude-sonnet-5-5",
+      "color": "magenta",
+      "status": "killed",
+      "cost": 0.5964938999999999,
+      "sessions": [
+        "f5ea9411-f0ee-453b-a2d8-ab8656395808"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "e16l-leftovers",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 2.775837099999999,
+      "sessions": [
+        "184e92b0-e4fc-456b-8683-40ecfffe8941"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "docs-follow-2",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 3.2638914000000003,
+      "sessions": [
+        "6d56fab5-4f77-4fa4-aaba-633ad30e85c7"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "d-bug-fixes",
+      "model": "claude-sonnet-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 1.0242532000000002,
+      "sessions": [
+        "9c5775b2-1254-4e52-afed-e95315838870"
+      ],
+      "generation": 1,
+      "retired": true
+    }
+  ]
+}
