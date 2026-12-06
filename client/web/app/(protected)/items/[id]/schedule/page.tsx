@@ -13,6 +13,7 @@ import { pluralize } from "@/utils/pluralize";
 import { Button } from "@/components/ui";
 import { useItem } from "../_components/ItemContext";
 import { RecurringInstances } from "../_components/RecurringCompletion";
+import { notScheduledNote } from "../_utils/itemLifecycle";
 import type { SimpleEvent } from "@/types/prisma";
 import {
   root,
@@ -100,6 +101,21 @@ export default function ItemSchedulePage() {
       </div>
     );
   };
+
+  // A set-aside item has nothing on the calendar, and none of its periods
+  // counts while it is set aside, so the tab says so instead of listing
+  // periods to check off.
+  const setAsideNote = notScheduledNote(item);
+  if (setAsideNote) {
+    return (
+      <div className={root}>
+        <section>
+          <div className={sectionLabel}>Upcoming</div>
+          <div className={emptyState}>{setAsideNote}</div>
+        </section>
+      </div>
+    );
+  }
 
   if (isRecurring) {
     return (

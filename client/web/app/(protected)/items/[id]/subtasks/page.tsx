@@ -13,6 +13,7 @@ import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { usePlannerView } from "@/hooks/usePlannerView";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
 import { useItem } from "../_components/ItemContext";
 import { EditDrawer } from "./_components/EditDrawer";
 import { RecurringGoalCompletionBar } from "../_components/RecurringCompletion";
@@ -66,12 +67,16 @@ export default function ItemSubtasksPage() {
   }
 
   const drawerOpen = !!focusedTask;
-  const isRecurring = plannerHasFlexibleRecurrence(item);
+  // A repeating goal is completed period by period, and no period counts
+  // while it is set aside, so the per-period completion is offered only on
+  // an active one; its steps stay editable either way.
+  const showPeriodCompletion =
+    plannerHasFlexibleRecurrence(item) && isActive(item);
 
   return (
     <div className={layout}>
       <div className={treePane}>
-        {isRecurring && <RecurringGoalCompletionBar goal={item} />}
+        {showPeriodCompletion && <RecurringGoalCompletionBar goal={item} />}
         <div className={`${card} ${cardBody}`}>
           <RootTaskListWrapper subtasksLength={totalSubtasks}>
             <TaskList id={item.id} />

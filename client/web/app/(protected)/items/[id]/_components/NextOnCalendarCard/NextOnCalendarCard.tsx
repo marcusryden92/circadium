@@ -10,6 +10,7 @@ import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService"
 import { eventsForItem } from "@/utils/calendarUtils";
 import { formatDurationCompact } from "@/utils/timeFormatting";
 import { useItem } from "../ItemContext";
+import { notScheduledNote } from "../../_utils/itemLifecycle";
 import {
   card,
   cardSectionTitle,
@@ -56,7 +57,7 @@ export function NextOnCalendarCard() {
             </div>
           </>
         ) : (
-          <Caption>Not scheduled yet.</Caption>
+          <Caption>{notScheduledNote(item) ?? "Not scheduled yet."}</Caption>
         )}
       </div>
     </div>

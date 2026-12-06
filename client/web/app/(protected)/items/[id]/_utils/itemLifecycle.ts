@@ -61,6 +61,17 @@ export function canMoveAcrossItems(item: Planner): boolean {
   return isActive(item);
 }
 
+// What the Schedule and Alerts tabs and the Next on calendar card say for a
+// set-aside item, which has nothing on the calendar; null otherwise.
+export function notScheduledNote(item: Planner): string | null {
+  const state = lifecycleStateOf(item);
+  if (state === "PAUSED") return "Not scheduled while it is paused.";
+  if (state === "PARKED") {
+    return "Not scheduled while it is in the Parking Lot.";
+  }
+  return null;
+}
+
 export type LifecycleView = {
   state: Exclude<PlannerLifecycleState, "ACTIVE">;
   // The badge: one of the user-facing state names.

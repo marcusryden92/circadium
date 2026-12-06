@@ -65,6 +65,16 @@ export const engineList = style({
   paddingRight: space["1"],
 });
 
+export const emptyState = style([
+  text.body,
+  {
+    color: vars.inkSoft,
+    paddingTop: space["3"],
+    paddingBottom: space["3"],
+    transition: themeTransition,
+  },
+]);
+
 // Divider-row toggle for the dismissed-messages section at the tail of the
 // list; the dismissed cards render dimmed beneath it with a restore action.
 export const engineDismissedToggle = style([

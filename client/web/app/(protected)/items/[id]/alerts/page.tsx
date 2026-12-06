@@ -24,6 +24,7 @@ import {
 } from "@/components/engine/EngineMessageCard/EngineMessageCard";
 import { engineSummaryCounts } from "@/utils/engineTones";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
+import { notScheduledNote } from "../_utils/itemLifecycle";
 import {
   root,
   engineList,
@@ -31,6 +32,7 @@ import {
   engineLastRun,
   engineSummary,
   engineDismissedToggle,
+  emptyState,
 } from "./page.css";
 
 import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
@@ -82,6 +84,9 @@ export default function ItemAlertsPage() {
     [renderedMessages, calendarEvents, planner, item.id],
   );
 
+  // The engine leaves a set-aside item out, so it has nothing to report.
+  const setAsideNote = notScheduledNote(item);
+
   const renderCard = (m: ConsoleMessage, dismissed: boolean) => (
     <EngineMessageCard
       key={m.id}
@@ -104,6 +109,7 @@ export default function ItemAlertsPage() {
           </div>
         </div>
         <div className={engineList}>
+          {setAsideNote && <div className={emptyState}>{setAsideNote}</div>}
           {renderedMessages.map((m) => renderCard(m, false))}
           {dismissedMessages.length > 0 && (
             <div className={engineDismissedToggle}>
