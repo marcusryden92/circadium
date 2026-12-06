@@ -3,7 +3,7 @@ import {
   Calendar,
   Plus,
   Library,
-  Layers,
+  Drama,
   ListOrdered,
   Waypoints,
   Orbit,
@@ -62,7 +62,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: "categories",
     label: "Roles",
-    icon: Layers,
+    icon: Drama,
     href: "/categories",
     kind: "route",
   },

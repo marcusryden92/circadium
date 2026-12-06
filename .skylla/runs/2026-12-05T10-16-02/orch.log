@@ -1889,3 +1889,7 @@ For the stale four, a rebase is a precaution, not a requirement: GitHub reports 
 
 So the quick batch is smaller than I said: #40 and #34 can be merged right now, #29 as well, and #28 after one rebase and a CI run.
 ---
+Yes. Triggering the rebase on the four stale ones now, so CI reruns against today's `main`.
+---
+Requested 40 seconds ago; Dependabot hasn't picked them up yet. Waiting on it directly (bounded at 5 minutes).
+---
