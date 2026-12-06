@@ -12,11 +12,11 @@ import {
   useCalendarLookups,
 } from "@/context/CalendarProvider";
 import {
-  usePlanner,
   useAllPlanner,
   useQueues,
   useDependencies,
 } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { DependencyPickerModal } from "../DependencyPickerModal";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { isValidDependencyEndpoint } from "@circadium/shared/domain/precedence/endpoints";
@@ -61,7 +61,7 @@ import {
 export function ConnectionsCard() {
   const { item } = useItem();
   const userId = useCalendarUserId();
-  const planner = usePlanner();
+  const planner = usePlannerView();
   // Loop checks and the picker need every row; the picker offers active
   // items only.
   const allPlanner = useAllPlanner();

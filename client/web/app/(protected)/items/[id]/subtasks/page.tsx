@@ -9,7 +9,8 @@ import AddSubtask from "@/components/tasks/task-item-subcomponents/AddSubtask";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { BottomSheet } from "@/components/ui";
-import { usePlanner, useIsCalendarLoaded } from "@/hooks/useCalendarData";
+import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { plannerHasFlexibleRecurrence } from "@circadium/shared/domain/planRecurrence";
 import { useItem } from "../_components/ItemContext";
@@ -29,7 +30,7 @@ import {
 export default function ItemSubtasksPage() {
   const { item, totalSubtasks } = useItem();
   const { focusedTask, setFocusedTask } = useDraggableContext();
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const isLoaded = useIsCalendarLoaded();
   const isMobile = useIsMobile();
   const router = useRouter();

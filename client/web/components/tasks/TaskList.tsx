@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { useAllPlanner, usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import TaskItem from "./TaskItem";
 import TaskDivider from "@/components/draggable/TaskDivider";
 import { TaskListProps } from "@/lib/taskItem";
@@ -12,7 +13,7 @@ import { Planner } from "@/types/prisma";
 import { sublist } from "./lumenTasks.css";
 
 const TaskList: React.FC<TaskListProps> = React.memo(({ id, subtasks }) => {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   // Dividers drop with a move computed on every row, hidden ones included.
   const allPlanner = useAllPlanner();
   const { updatePlannerArray } = useCalendarActions();

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { getLeafDurationTotals } from "@circadium/shared/domain/plannerStatus";
 
 import { DurationDisplayProps } from "@/lib/taskItem";
@@ -17,7 +17,7 @@ const DurationDisplay: React.FC<DurationDisplayProps> = ({
   itemIsFocused,
   subtasksLength,
 }) => {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const [totalTaskDuration, setTotalTaskDuration] = useState(
     getLeafDurationTotals(task.id, planner).total,
   );

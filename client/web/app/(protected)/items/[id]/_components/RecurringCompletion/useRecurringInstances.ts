@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "@circadium/shared/state/store";
 import type { Planner } from "@/types/prisma";
-import { usePlanner } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import {
   buildRecurringInstances,
   INSTANCE_HORIZON_DAYS,
@@ -10,7 +10,7 @@ import {
 } from "@circadium/shared/domain/recurringInstances";
 
 export function useRecurringInstances(item: Planner) {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const completions = useSelector(
     (s: RootState) => s.occurrenceCompletions.rows,
   );

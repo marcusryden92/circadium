@@ -9,12 +9,12 @@ import { useRouter } from "next/navigation";
 import type { Planner } from "@/types/prisma";
 import { useCalendarActions, useCalendarLookups } from "@/context/CalendarProvider";
 import {
-  usePlanner,
   useAllPlanner,
   useCategories,
   useQueues,
   useDependencies,
 } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
 import { NEW_SUBTASK_TITLE } from "@/components/tasks/task-item-subcomponents/TaskHeader";
@@ -49,7 +49,7 @@ import { SHAKE_DURATION_MS } from "../../../../_constants";
 import { buildLinkTargets } from "../_utils/buildLinkTargets";
 
 export function useSubtaskEditor(task: Planner) {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   // Every row: link loops are checked over hidden items too, and edits built
   // from the visible rows are written back with the hidden ones kept.
   const allPlanner = useAllPlanner();

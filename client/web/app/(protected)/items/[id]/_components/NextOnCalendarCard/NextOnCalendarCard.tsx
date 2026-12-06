@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Caption } from "@/components/ui";
-import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
+import { useCalendarEvents } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { eventsForItem } from "@/utils/calendarUtils";
 import { formatDurationCompact } from "@/utils/timeFormatting";
@@ -24,7 +25,7 @@ import {
 export function NextOnCalendarCard() {
   const { item } = useItem();
   const calendar = useCalendarEvents();
-  const planner = usePlanner();
+  const planner = usePlannerView();
 
   const next = useMemo(
     () =>

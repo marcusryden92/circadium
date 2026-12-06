@@ -3,7 +3,8 @@
 import { useCallback, useRef } from "react";
 
 import { useCalendarActions } from "@/context/CalendarProvider";
-import { useAllPlanner, usePlanner } from "@/hooks/useCalendarData";
+import { useAllPlanner } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { moveToEdge, moveToMiddle } from "@circadium/shared/domain/goal-handlers/moveItem";
 import {
@@ -29,7 +30,7 @@ export function useTouchDragReorder({
   parentId,
   onDragStart,
 }: UseTouchDragReorderProps) {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const { updatePlannerArray } = useCalendarActions();
   const {
     setCurrentlyClickedItem,

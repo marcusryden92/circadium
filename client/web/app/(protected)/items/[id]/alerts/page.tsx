@@ -3,7 +3,6 @@
 import { RootState, AppDispatch } from "@circadium/shared/state/store";
 import { useMemo, useCallback } from "react";
 import {
-  usePlanner,
   useLocations,
   useQueues,
   useCategories,
@@ -11,6 +10,7 @@ import {
   useEngineMessages,
   useCalendarEvents,
 } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { useSelector, useDispatch } from "react-redux";
 import { useItem } from "../_components/ItemContext";
 import {
@@ -38,7 +38,7 @@ import useRenderEngineMessages from "@/hooks/useRenderEngineMessage";
 export default function ItemAlertsPage() {
   const { item } = useItem();
   const dispatch = useDispatch<AppDispatch>();
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const locations = useLocations();
   const queues = useQueues();
   const categories = useCategories();

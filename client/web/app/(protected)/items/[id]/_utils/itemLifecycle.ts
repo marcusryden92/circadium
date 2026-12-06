@@ -11,10 +11,12 @@ import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService"
 import type { PlannerLifecycleState } from "@circadium/shared/contracts";
 import type { Planner } from "@/types/prisma";
 
-// The rows the detail page of `item` reads. An active item sees the active
-// rows, like every other surface. A non-active one sees, on top of those, the
-// rows of its own tree that share its state (and, in Trash, its batch), so a
-// paused goal shows its paused steps but not a step trashed before the pause.
+// The rows the detail page of `item` reads, its tabs and the task list under
+// them included. An active item sees the active rows, like every other
+// surface. A non-active one sees, on top of those, the rows of its own tree
+// that share its state (and, in Trash, its batch), so a paused goal shows its
+// paused steps but not a step trashed before the pause. Never a base for a
+// write: an edit computed on these goes back through withHiddenRows.
 export function itemViewRows(all: Planner[], item: Planner): Planner[] {
   if (isActive(item)) return activePlanner(all);
   const state = lifecycleStateOf(item);
@@ -37,6 +39,18 @@ export function itemViewRows(all: Planner[], item: Planner): Planner[] {
         (state !== "TRASHED" || row.trashedAt === item.trashedAt) &&
         rootOf(row) === rootId),
   );
+}
+
+// A paused or parked item is set aside, not finished with: its page stays
+// fully editable while it stays hidden everywhere else. An archived or
+// trashed item is read-only until it is restored.
+export function isSetAside(item: Planner): boolean {
+  const state = lifecycleStateOf(item);
+  return state === "PAUSED" || state === "PARKED";
+}
+
+export function isItemEditable(item: Planner): boolean {
+  return isActive(item) || isSetAside(item);
 }
 
 export type LifecycleView = {

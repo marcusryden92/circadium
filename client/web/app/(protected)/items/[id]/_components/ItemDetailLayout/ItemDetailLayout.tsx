@@ -24,17 +24,15 @@ import {
   useIsCalendarLoaded,
 } from "@/hooks/useCalendarData";
 import { DraggableContextProvider } from "@/components/draggable/DraggableContext";
+import { PlannerViewContext } from "@/hooks/usePlannerView";
 import { getRootItem } from "@circadium/shared/domain/goalPageHandlers";
-import {
-  isActive,
-  lifecycleStateOf,
-} from "@circadium/shared/domain/plannerLifecycle";
+import { isActive } from "@circadium/shared/domain/plannerLifecycle";
 import { DependencyGatePopover } from "./DependencyGatePopover";
 import { useItemHandlers } from "../../_hooks/useItemHandlers";
 import { useItemRollups } from "../../_hooks/useItemRollups";
 import { useReadinessGate } from "../../_hooks/useReadinessGate";
 import { useLifecycleActions } from "../../_hooks/useLifecycleActions";
-import { itemViewRows } from "../../_utils/itemLifecycle";
+import { isItemEditable, itemViewRows } from "../../_utils/itemLifecycle";
 import type { PlannerType } from "@/types/prisma";
 
 import { ItemProvider } from "../ItemContext";
@@ -111,12 +109,15 @@ export default function ItemDetailLayout({
     () => (item ? (getRootItem(allPlanner, item.id) ?? item) : undefined),
     [allPlanner, item],
   );
-  // A non-active item's page is read-only: its rows are hidden from the
-  // subtask list, the calendar and every picker, so an edit made here would
-  // land on rows nothing else shows. Restore (or Resume) makes it editable.
+  // The Ready toggle belongs to an active item; a set-aside one shows Resume
+  // or Restore in its place.
   const live = !!item && isActive(item);
+  // A paused or parked item is edited here without coming back; an archived
+  // or trashed one is read-only until Restore.
+  const editable = !!item && isItemEditable(item);
   // An active item reads the active rows like every other surface; a
-  // non-active one adds the rows of its own tree that share its state.
+  // non-active one adds the rows of its own tree that share its state. The
+  // tabs and the task list under them read the same rows (usePlannerView).
   const planner = useMemo(
     () => (item && !live ? itemViewRows(allPlanner, item) : activeRows),
     [item, live, allPlanner, activeRows],
@@ -236,180 +237,177 @@ export default function ItemDetailLayout({
 
   const isGoal = item.plannerType === "goal";
   const rootRow = root ?? item;
-  const readOnlyHint =
-    lifecycleStateOf(rootRow) === "PAUSED" &&
-    lifecycleStateOf(item) !== "TRASHED"
-      ? "Resume it to make changes."
-      : "Restore it to make changes.";
 
   return (
-    <DraggableContextProvider>
-      <ItemProvider
-        value={{
-          item,
-          category,
-          categories,
-          subtasks,
-          totalDuration,
-          completedDuration,
-          totalSubtasks,
-          completedSubtasks,
-          pct,
-          locationOverrideEnabled,
-          categoryHasLocation,
-          saveTitle: handleSaveTitle,
-          updateField: handleUpdateField,
-          changeColor: handleColorChange,
-          setPlannerType: (t: PlannerType) =>
-            handleUpdateField("plannerType", t),
-          changeCategory: handleCategoryChange,
-          changeLocation: handleLocationChange,
-          toggleLocationOverride: handleToggleLocationOverride,
-          changeDate: handleDateChange,
-          toggleReady: handleToggleReady,
-          requestResetSubgoalLocations: () =>
-            setShowResetLocationsConfirm(true),
-        }}
-      >
-        <div className={page}>
-          <div className={scrollArea}>
-            <div className={innerWrap}>
-              <div className={backRow}>
-                <button
-                  type="button"
-                  className={backLink}
-                  onClick={() => router.push(backTarget.href)}
-                >
-                  <ArrowLeft size={12} strokeWidth={2.4} />
-                  {backTarget.label}
-                </button>
-              </div>
-
-              <div className={titleBlock}>
-                <div className={editableTitleWrap}>
-                  {!live ? (
-                    <h1 className={titleStyle}>{item.title}</h1>
-                  ) : editingTitle ? (
-                    <Input
-                      autoFocus
-                      variant="titleInline"
-                      className={titleEditInput}
-                      value={draftTitle}
-                      onChange={(e) => setDraftTitle(e.target.value)}
-                      onBlur={commitTitle}
-                      onKeyDown={onTitleKey}
-                    />
-                  ) : (
-                    <div className={titleHoverRow}>
-                      <h1
-                        className={`${titleStyle} ${titleClickable}`}
-                        onClick={beginEditTitle}
-                        title="Click to rename"
-                      >
-                        {item.title}
-                      </h1>
-                      <button
-                        type="button"
-                        className={renamePencil}
-                        onClick={beginEditTitle}
-                        aria-label="Rename"
-                      >
-                        <SquarePen size={16} strokeWidth={2} />
-                      </button>
-                    </div>
-                  )}
+    <PlannerViewContext.Provider value={planner}>
+      <DraggableContextProvider>
+        <ItemProvider
+          value={{
+            item,
+            category,
+            categories,
+            subtasks,
+            totalDuration,
+            completedDuration,
+            totalSubtasks,
+            completedSubtasks,
+            pct,
+            locationOverrideEnabled,
+            categoryHasLocation,
+            saveTitle: handleSaveTitle,
+            updateField: handleUpdateField,
+            changeColor: handleColorChange,
+            setPlannerType: (t: PlannerType) =>
+              handleUpdateField("plannerType", t),
+            changeCategory: handleCategoryChange,
+            changeLocation: handleLocationChange,
+            toggleLocationOverride: handleToggleLocationOverride,
+            changeDate: handleDateChange,
+            toggleReady: handleToggleReady,
+            requestResetSubgoalLocations: () =>
+              setShowResetLocationsConfirm(true),
+          }}
+        >
+          <div className={page}>
+            <div className={scrollArea}>
+              <div className={innerWrap}>
+                <div className={backRow}>
+                  <button
+                    type="button"
+                    className={backLink}
+                    onClick={() => router.push(backTarget.href)}
+                  >
+                    <ArrowLeft size={12} strokeWidth={2.4} />
+                    {backTarget.label}
+                  </button>
                 </div>
 
-                <div className={headActions}>
-                  <LifecycleControls
-                    item={item}
-                    root={rootRow}
-                    allPlanner={allPlanner}
-                    actions={lifecycle}
-                    readyToggle={
-                      live && showReadyToggle ? (
-                        <div className={readyCluster}>
-                          <Button
-                            variant={item.isReady ? "solid" : "glass"}
-                            size="sm"
-                            onClick={onReadyClick}
-                            style={{
-                              minWidth: MAIN_ACTION_MIN_WIDTH,
-                              justifyContent: "center",
-                              transition: interactiveTransition(
-                                "background-color",
-                                "border-color",
-                                "color",
-                              ),
-                              ...(item.isReady
-                                ? {
-                                    background: vars.status.success,
-                                    borderColor: vars.status.success,
-                                    color: vars.textOnAccent,
-                                  }
-                                : {}),
-                            }}
-                          >
-                            <Check size={14} strokeWidth={2.4} />
-                            {item.isReady ? "Ready" : "Mark ready"}
-                          </Button>
-                          {!item.isReady && (
-                            <DependencyGatePopover
-                              mode="ready"
-                              entries={dependencyBlockerEntries}
-                              onApply={applyReadyShortcut}
-                              onDisconnect={disconnectDependency}
-                            />
-                          )}
-                          {item.isReady && (
-                            <DependencyGatePopover
-                              mode="unready"
-                              entries={readyDependentEntries}
-                              onApply={applyUnreadyShortcut}
-                              onDisconnect={disconnectDependency}
-                            />
-                          )}
-                          {readyMessage && (
-                            <div className={readyHint}>{readyMessage}</div>
-                          )}
-                        </div>
-                      ) : null
-                    }
-                  />
-                </div>
-              </div>
-
-              {live ? (
-                <>
-                  <ItemTabs
-                    itemId={item.id}
-                    subtaskCount={totalSubtasks}
-                    subtasksEnabled={isGoal}
-                  />
-                  <div className={tabBodyWrap}>{children}</div>
-                </>
-              ) : (
-                <>
-                  <p className={readOnlyNote}>{readOnlyHint}</p>
-                  <div className={readOnlyBody} inert>
-                    <ItemOverviewPage />
+                <div className={titleBlock}>
+                  <div className={editableTitleWrap}>
+                    {!editable ? (
+                      <h1 className={titleStyle}>{item.title}</h1>
+                    ) : editingTitle ? (
+                      <Input
+                        autoFocus
+                        variant="titleInline"
+                        className={titleEditInput}
+                        value={draftTitle}
+                        onChange={(e) => setDraftTitle(e.target.value)}
+                        onBlur={commitTitle}
+                        onKeyDown={onTitleKey}
+                      />
+                    ) : (
+                      <div className={titleHoverRow}>
+                        <h1
+                          className={`${titleStyle} ${titleClickable}`}
+                          onClick={beginEditTitle}
+                          title="Click to rename"
+                        >
+                          {item.title}
+                        </h1>
+                        <button
+                          type="button"
+                          className={renamePencil}
+                          onClick={beginEditTitle}
+                          aria-label="Rename"
+                        >
+                          <SquarePen size={16} strokeWidth={2} />
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </>
-              )}
-            </div>
-          </div>
 
-          <ConfirmModal
-            open={showResetLocationsConfirm}
-            title="Reset sub-goal locations"
-            body="Reset all sub-goal locations to inherited? This will remove any custom location overrides on descendant items."
-            confirmLabel="Reset all"
-            cancelLabel="Cancel"
-            onCancel={() => setShowResetLocationsConfirm(false)}
-            onConfirm={confirmResetSubgoalLocations}
-          />
-        </div>
-      </ItemProvider>
-    </DraggableContextProvider>
+                  <div className={headActions}>
+                    <LifecycleControls
+                      item={item}
+                      root={rootRow}
+                      allPlanner={allPlanner}
+                      actions={lifecycle}
+                      readyToggle={
+                        live && showReadyToggle ? (
+                          <div className={readyCluster}>
+                            <Button
+                              variant={item.isReady ? "solid" : "glass"}
+                              size="sm"
+                              onClick={onReadyClick}
+                              style={{
+                                minWidth: MAIN_ACTION_MIN_WIDTH,
+                                justifyContent: "center",
+                                transition: interactiveTransition(
+                                  "background-color",
+                                  "border-color",
+                                  "color",
+                                ),
+                                ...(item.isReady
+                                  ? {
+                                      background: vars.status.success,
+                                      borderColor: vars.status.success,
+                                      color: vars.textOnAccent,
+                                    }
+                                  : {}),
+                              }}
+                            >
+                              <Check size={14} strokeWidth={2.4} />
+                              {item.isReady ? "Ready" : "Mark ready"}
+                            </Button>
+                            {!item.isReady && (
+                              <DependencyGatePopover
+                                mode="ready"
+                                entries={dependencyBlockerEntries}
+                                onApply={applyReadyShortcut}
+                                onDisconnect={disconnectDependency}
+                              />
+                            )}
+                            {item.isReady && (
+                              <DependencyGatePopover
+                                mode="unready"
+                                entries={readyDependentEntries}
+                                onApply={applyUnreadyShortcut}
+                                onDisconnect={disconnectDependency}
+                              />
+                            )}
+                            {readyMessage && (
+                              <div className={readyHint}>{readyMessage}</div>
+                            )}
+                          </div>
+                        ) : null
+                      }
+                    />
+                  </div>
+                </div>
+
+                {editable ? (
+                  <>
+                    <ItemTabs
+                      itemId={item.id}
+                      subtaskCount={totalSubtasks}
+                      subtasksEnabled={isGoal}
+                    />
+                    <div className={tabBodyWrap}>{children}</div>
+                  </>
+                ) : (
+                  <>
+                    <p className={readOnlyNote}>Restore it to make changes.</p>
+                    <div className={readOnlyBody} inert>
+                      <ItemOverviewPage />
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <ConfirmModal
+              open={showResetLocationsConfirm}
+              title="Reset sub-goal locations"
+              body="Reset all sub-goal locations to inherited? This will remove any custom location overrides on descendant items."
+              confirmLabel="Reset all"
+              cancelLabel="Cancel"
+              onCancel={() => setShowResetLocationsConfirm(false)}
+              onConfirm={confirmResetSubgoalLocations}
+            />
+          </div>
+        </ItemProvider>
+      </DraggableContextProvider>
+    </PlannerViewContext.Provider>
   );
 }

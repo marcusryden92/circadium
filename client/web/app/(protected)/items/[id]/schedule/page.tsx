@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { useCalendarEvents, usePlanner } from "@/hooks/useCalendarData";
+import { useCalendarEvents } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
 import { bucketEventsByDay, eventsForItem } from "@/utils/calendarUtils";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
@@ -30,7 +31,7 @@ import {
 export default function ItemSchedulePage() {
   const { item } = useItem();
   const calendar = useCalendarEvents();
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const [showPast, setShowPast] = useState(false);
 
   const itemEvents = useMemo(

@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { Input, ConfirmModal } from "@/components/ui";
 import type { Planner } from "@/types/prisma";
 import { useMemo } from "react";
-import { useWeekStartDay, usePlanner, useLocations } from "@/hooks/useCalendarData";
+import { useWeekStartDay, useLocations } from "@/hooks/useCalendarData";
+import { usePlannerView } from "@/hooks/usePlannerView";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { plannerIsCompleted } from "@circadium/shared/domain/plannerCompletion";
 import {
@@ -29,7 +30,7 @@ import {
 } from "./EditDrawer.css";
 
 export function EditDrawer() {
-  const planner = usePlanner();
+  const planner = usePlannerView();
   const { focusedTask } = useDraggableContext();
   const task = useMemo(
     () => (focusedTask ? planner.find((p) => p.id === focusedTask) : undefined),

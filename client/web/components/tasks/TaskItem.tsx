@@ -55,7 +55,7 @@ const TaskItem: React.FC<TaskItemProps> = React.memo(({ planner, task }) => {
     useDraggableContext();
   const { updatePlannerArray } = useCalendarActions();
   // The move menu computes and writes the move on every row, hidden ones
-  // included; the tree itself renders from the active rows in `planner`.
+  // included; the tree itself renders from the page's rows in `planner`.
   const allPlanner = useAllPlanner();
 
   const subtasks = getSubtasksById(planner, task.id);
