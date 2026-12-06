@@ -1,16 +1,9 @@
 import { ArrowUpFromLine, Copy, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui";
-import type { Planner } from "@/types/prisma";
 import type { SubtaskEditor } from "../_hooks/useSubtaskEditor";
 import { drawerFooter, footerActionGroup } from "../EditDrawer.css";
 
-export function DrawerFooter({
-  task,
-  editor,
-}: {
-  task: Planner;
-  editor: SubtaskEditor;
-}) {
+export function DrawerFooter({ editor }: { editor: SubtaskEditor }) {
   return (
     <div className={drawerFooter}>
       <div className={footerActionGroup}>
@@ -23,7 +16,7 @@ export function DrawerFooter({
         >
           <Copy size={12} strokeWidth={2.2} />
         </Button>
-        {task.plannerType !== "plan" && (
+        {editor.canPromote && (
           <Button
             variant="glass"
             size="sm"

@@ -53,6 +53,14 @@ export function isItemEditable(item: Planner): boolean {
   return isActive(item) || isSetAside(item);
 }
 
+// Moves across the item's boundary (promoting a step to its own item,
+// nesting the item under another goal) are offered on active items only: on
+// a set-aside one they would leave an active root over set-aside steps, or a
+// set-aside item that was never paused or parked as one.
+export function canMoveAcrossItems(item: Planner): boolean {
+  return isActive(item);
+}
+
 export type LifecycleView = {
   state: Exclude<PlannerLifecycleState, "ACTIVE">;
   // The badge: one of the user-facing state names.

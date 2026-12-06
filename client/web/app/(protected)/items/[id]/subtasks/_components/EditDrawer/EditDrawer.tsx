@@ -112,7 +112,7 @@ function SubtaskEditorDrawer({ task }: { task: Planner }) {
         <NotesSection task={task} editor={editor} />
       </div>
 
-      <DrawerFooter task={task} editor={editor} />
+      <DrawerFooter editor={editor} />
 
       <ConfirmModal
         open={editor.showPromoteConfirm}

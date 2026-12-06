@@ -21,6 +21,7 @@ import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { joinQuoted } from "@/utils/joinList";
 import { pluralize } from "@/utils/pluralize";
 import { useItem } from "../ItemContext";
+import { canMoveAcrossItems } from "../../_utils/itemLifecycle";
 import { card, cardError } from "../SideCard/SideCard.css";
 import { nestActionRow, nestModalBody } from "./NestIntoGoalCard.css";
 
@@ -43,7 +44,10 @@ export function NestIntoGoalCard() {
   const [demoteError, setDemoteError] = useState<string | null>(null);
 
   const eligible =
-    item.parentId == null && item.isTriaged && item.plannerType !== "plan";
+    item.parentId == null &&
+    item.isTriaged &&
+    item.plannerType !== "plan" &&
+    canMoveAcrossItems(item);
 
   const targetGoals = useMemo(
     () => demoteTargetGoals(planner, new Set([item.id])),

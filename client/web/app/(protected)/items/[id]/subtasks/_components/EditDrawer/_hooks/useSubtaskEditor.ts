@@ -47,6 +47,7 @@ import { parseDatetimeLocal } from "@circadium/shared/domain/datetime/index";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { SHAKE_DURATION_MS } from "../../../../_constants";
 import { buildLinkTargets } from "../_utils/buildLinkTargets";
+import { canMoveAcrossItems } from "../../../../_utils/itemLifecycle";
 
 export function useSubtaskEditor(task: Planner) {
   const planner = usePlannerView();
@@ -266,9 +267,13 @@ export function useSubtaskEditor(task: Planner) {
     setFocusedTask(result.newRootId);
   };
 
+  const canPromote =
+    task.plannerType !== "plan" && canMoveAcrossItems(task);
+
   const handlePromote = () => {
-    const result = promoteSubtree(planner, task.id);
     setShowPromoteConfirm(false);
+    if (!canPromote) return;
+    const result = promoteSubtree(planner, task.id);
     if (!Array.isArray(result)) return;
     updatePlannerArray(
       withHiddenRows(allPlanner, result),
@@ -308,6 +313,7 @@ export function useSubtaskEditor(task: Planner) {
     toggleCompletion,
     handleDelete,
     handleDuplicate,
+    canPromote,
     handlePromote,
   };
 }
