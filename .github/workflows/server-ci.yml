@@ -2,7 +2,7 @@ name: Server CI
 
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, staging, develop, 'feature/**']
     paths:
       - 'server/**'
       - '.github/workflows/server-ci.yml'
@@ -67,10 +67,10 @@ jobs:
           chmod +x mvnw
           ./mvnw -B -ntp -Psecurity dependency-check:check
 
-  # Staging runs what feature/server holds, as the staging web on Vercel does, once the build is green.
+  # Staging runs what the staging branch holds, as the staging web on Vercel does, once the build is green.
   deploy-staging:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/server'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     # A newer push waits for the running rollout instead of cancelling it halfway.
     concurrency:

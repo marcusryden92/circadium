@@ -4,7 +4,7 @@ name: Client CI
 # does not: a production build also needs the deployment's env, which only Vercel has.
 on:
   push:
-    branches: [main, develop, 'feature/**']
+    branches: [main, staging, develop, 'feature/**']
     paths:
       - 'client/**'
       - '.github/workflows/ci.yml'
