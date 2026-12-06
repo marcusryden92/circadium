@@ -4,11 +4,12 @@ export const STEP = {
   capture: 0,
   priorities: 1,
   rhythm: 2,
-  assistant: 3,
-  reveal: 4,
+  calendars: 3,
+  assistant: 4,
+  reveal: 5,
 } as const;
 
-export const TOTAL_STEPS = 5;
+export const TOTAL_STEPS = 6;
 
 // Starring needs something to star: with an empty dump the priorities step is
 // passed over in both directions.
@@ -20,6 +21,14 @@ export function nextStepIndex(current: number, hasJots: boolean): number {
 export function prevStepIndex(current: number, hasJots: boolean): number {
   const prev = Math.max(current - 1, 0);
   return prev === STEP.priorities && !hasJots ? prev - 1 : prev;
+}
+
+// Step order of progress version 6: capture(0) priorities(1) rhythm(2)
+// assistant(3) reveal(4). The calendars step now sits before the assistant,
+// so someone on the assistant or reveal step stays there.
+export function stepIndexFromV6(v6Index: number): number {
+  if (v6Index <= 2) return v6Index;
+  return v6Index === 3 ? STEP.assistant : STEP.reveal;
 }
 
 // Step order of progress versions 5 and earlier: capture(0) priorities(1)

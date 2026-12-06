@@ -27,6 +27,7 @@ import {
   STEP,
   stepIndexFromV4,
   stepIndexFromV5,
+  stepIndexFromV6,
   TOTAL_STEPS,
 } from "@/app/(protected)/onboarding/_lib/onboardingSteps";
 import type { Category } from "@/types/prisma";
@@ -208,13 +209,15 @@ describe("step order", () => {
 
   it("walks the rest in order and stops at both ends", () => {
     expect(nextStepIndex(STEP.priorities, true)).toBe(STEP.rhythm);
-    expect(nextStepIndex(STEP.rhythm, false)).toBe(STEP.assistant);
+    expect(nextStepIndex(STEP.rhythm, false)).toBe(STEP.calendars);
+    expect(nextStepIndex(STEP.calendars, false)).toBe(STEP.assistant);
     expect(nextStepIndex(STEP.assistant, false)).toBe(STEP.reveal);
     expect(nextStepIndex(STEP.reveal, true)).toBe(STEP.reveal);
     expect(prevStepIndex(STEP.reveal, false)).toBe(STEP.assistant);
-    expect(prevStepIndex(STEP.assistant, false)).toBe(STEP.rhythm);
+    expect(prevStepIndex(STEP.assistant, false)).toBe(STEP.calendars);
+    expect(prevStepIndex(STEP.calendars, false)).toBe(STEP.rhythm);
     expect(prevStepIndex(STEP.capture, true)).toBe(STEP.capture);
-    expect(TOTAL_STEPS).toBe(5);
+    expect(TOTAL_STEPS).toBe(6);
   });
 
   it("resumes a six-step session on capture, or on the rhythm step from its AI step", () => {
@@ -230,6 +233,18 @@ describe("step order", () => {
       STEP.priorities,
       STEP.rhythm,
       STEP.rhythm,
+      STEP.reveal,
+    ]);
+  });
+});
+
+describe("step order from version 6", () => {
+  it("keeps the assistant and reveal steps where they were", () => {
+    expect([0, 1, 2, 3, 4].map(stepIndexFromV6)).toEqual([
+      STEP.capture,
+      STEP.priorities,
+      STEP.rhythm,
+      STEP.assistant,
       STEP.reveal,
     ]);
   });

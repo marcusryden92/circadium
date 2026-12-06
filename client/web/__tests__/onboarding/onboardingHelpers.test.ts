@@ -1006,7 +1006,7 @@ describe("migrateProgress", () => {
       weekTemplateIds: ["t-1", "t-2"],
     });
     expect(migrated).toEqual({
-      version: 6,
+      version: 7,
       stepIndex: STEP.rhythm,
       roleCommittedIds: [],
       weekTemplateIds: ["t-1", "t-2"],
@@ -1031,7 +1031,7 @@ describe("migrateProgress", () => {
       dumpCommittedIds: ["d-1"],
     });
     expect(migrated).toEqual({
-      version: 6,
+      version: 7,
       stepIndex: STEP.capture,
       roleCommittedIds: [],
       weekTemplateIds: [],
@@ -1053,7 +1053,7 @@ describe("migrateProgress", () => {
       dumpCommitted: [{ id: "d-1", title: "Ship", type: "goal" }],
     };
     expect(migrateProgress(payload)).toEqual({
-      version: 6,
+      version: 7,
       stepIndex: STEP.capture,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
@@ -1093,7 +1093,7 @@ describe("migrateProgress", () => {
       aiConversationId: "conv-1",
     });
     expect(migrated).toEqual({
-      version: 6,
+      version: 7,
       stepIndex: STEP.rhythm,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
@@ -1105,9 +1105,9 @@ describe("migrateProgress", () => {
     });
   });
 
-  it("passes a v6 payload through, keeping its step and stars", () => {
+  it("passes a v7 payload through, keeping its step and stars", () => {
     const payload = {
-      version: 6,
+      version: 7,
       stepIndex: STEP.assistant,
       roleCommittedIds: ["cat-1"],
       weekTemplateIds: ["t-1"],
@@ -1118,6 +1118,33 @@ describe("migrateProgress", () => {
       aiConversationId: "conv-1",
     };
     expect(migrateProgress(payload)).toEqual(payload);
+  });
+
+  it("maps a v6 payload's step around the new calendars step", () => {
+    const base = {
+      version: 6,
+      roleCommittedIds: ["cat-1"],
+      weekTemplateIds: ["t-1"],
+      week: null,
+      weekWorkApplied: false,
+      dumpItems: [],
+      dumpCommitted: [],
+      aiConversationId: "conv-1",
+    };
+    const resumed = (stepIndex: number) =>
+      migrateProgress({ ...base, stepIndex })?.stepIndex;
+    expect([0, 1, 2, 3, 4].map(resumed)).toEqual([
+      STEP.capture,
+      STEP.priorities,
+      STEP.rhythm,
+      STEP.assistant,
+      STEP.reveal,
+    ]);
+    expect(migrateProgress({ ...base, stepIndex: 3 })).toEqual({
+      ...base,
+      version: 7,
+      stepIndex: STEP.assistant,
+    });
   });
 
   it("maps a v5 payload's step onto the new order and keeps its data", () => {
@@ -1140,7 +1167,7 @@ describe("migrateProgress", () => {
     expect(resumed(4)).toBe(STEP.reveal);
     expect(migrateProgress({ ...base, stepIndex: 3 })).toEqual({
       ...base,
-      version: 6,
+      version: 7,
       stepIndex: STEP.rhythm,
     });
   });
