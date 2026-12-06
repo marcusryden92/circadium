@@ -4,7 +4,7 @@
   "title": "This is from a separate conversation. I'd like your thoughts in general, and considering the backend java plan:",
   "budget": "unlimited",
   "permMode": "bypassPermissions",
-  "totalCost": 172.73335240000003,
+  "totalCost": 173.12192160000004,
   "orchestrator": {
     "sessions": [
       "7d9c9f23-7a96-4194-a99e-674587149792",
@@ -12,7 +12,7 @@
       "3a98516b-9351-422e-b75e-37c833a04af9"
     ],
     "model": "claude-fable-5-2",
-    "cost": 75.13940530000002
+    "cost": 75.52797450000003
   },
   "workers": [
     {

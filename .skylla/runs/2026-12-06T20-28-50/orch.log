@@ -1,0 +1,67 @@
+I looked through `client/web/components` (330 files) and how the rest of the app imports it. The mess is mostly that about a third of the folder ignores the `Name/Name.tsx + Name.css.ts + index.ts` layout the rest of it uses:
+
+- **Loose files:** `auth/` has 14, `draggable/` has 11, `ui/` has 15 primitives beside 27 foldered ones, and `ui/shell/` has 7 contexts.
+- **Odd names:** `GoalPickerList/` sits at the top level among lowercase domain folders, and `tasks/task-item-subcomponents/` and `calendar/timeGrid/` each use their own casing.
+- **Missing `index.ts`:** `draft/DiffStatusBadge`, `draft/HabitsView` and `engine/EngineMessageCard` have none, so callers import the file path directly.
+- **Tangled folders:** `draggable/` and `tasks/` import each other, because several "draggable" files are really task-list internals.
+- **Split popover pieces:** `events/popover/` holds the popover parts while `PopoverColorPicker` and `PopoverLocationPicker` sit beside it.
+
+Nothing in the folder is dead code; every file is referenced.
+
+## Proposed layout
+
+| Folder | Change |
+|---|---|
+| `auth/` | One folder per form or component; the shared form styles and `spamHint` stay at the folder root. |
+| `calendar/` | `timeGrid/` becomes `TimeGridShell/`, with its hook in `_hooks/` and geometry in `_utils/`. |
+| `draft/`, `engine/` | Add the missing `index.ts` files. |
+| `draggable/` | Keep only the generic drag primitives: components in folders, hooks in `_hooks/`, helpers in `_utils/`. Files used only by the task list move to `tasks/`. |
+| `events/` | The two `Popover*Picker` folders move into `events/popover/`. |
+| `goals/` | New home for `GoalPickerList/`. |
+| `tasks/` | `TaskItem/` (its subcomponents in `TaskItem/_components/`), `TaskList/`, `SplittingFields/`. |
+| `ui/` | Every primitive gets its own folder; the shell contexts move to `shell/_context/`. The `@/components/ui` barrel keeps the same exports, so its 155 importers don't change. |
+| `landing/`, `locations/` | Unchanged. |
+
+The `draft/` name stays because it mirrors `shared/src/draft`.
+
+## Scope
+
+- **Size:** roughly 60 files moved with `git mv`, about 25 new `index.ts` files, and import-path updates in an estimated 100 files, including tests.
+- **Code:** only import paths change; no component is renamed or rewritten.
+- **Docs:** the tree and links in `client/web/CLAUDE.md` are updated to match.
+- **Checks:** `tsc`, eslint on the changed files, and the full jest suite once at the end.
+- **Git:** the work happens in the main checkout on `staging` and is left uncommitted for you to review, so avoid editing under `client/web` while it runs.
+
+Classification: MEDIUM, 1 sonnet worker — a mechanical move-and-reimport refactor with an exact move table, verified by the compiler and tests; the import rewrites overlap too much to split across workers.
+
+@@PLAN {"summary":"Normalise client/web/components to one layout (folder per component with index.ts, _hooks/_utils/_context for non-components, lowercase domain folders): restructure auth, draggable, tasks, ui loose primitives, ui/shell contexts, calendar/timeGrid, events popover pickers, GoalPickerList -> goals/, add missing index.ts files; import paths only, no code changes; update client/web/CLAUDE.md tree and links; tsc + eslint + jest; left uncommitted on staging for review.","workers":[{"name":"tidy","model":"sonnet","task":"Carry out the components move table with git mv, rewrite imports across client/web (app, components, __tests__), keep the @/components/ui barrel exports identical, verify with tsc, eslint on changed files and one full jest run, then update the components tree and links in client/web/CLAUDE.md as the last step."}],"estimate_eq":1.5}
+---
+Waiting for your approval of the plan before starting the worker. If you want any part of the layout changed (for example renaming `draft/` or leaving `ui/shell/` alone), say so and I'll adjust the plan first.
+---
+Agreed, it splits cleanly into three groups whose moved files don't overlap; only a few importing files are touched by more than one group, and I'll resolve those when merging. Three is the cap I keep for this machine.
+
+| Worker | Moves | Importers touched |
+|---|---|---|
+| `tidy-ui` | Loose `ui/` primitives into folders, shell contexts into `ui/shell/_context/` | Almost none, since the `@/components/ui` barrel and paths like `ui/Button` stay the same |
+| `tidy-drag` | `draggable/`, `tasks/`, `GoalPickerList/` to `goals/` | items, queues, categories, library, capture, onboarding, tests |
+| `tidy-domain` | `auth/`, `calendar/timeGrid/`, the two `events/Popover*Picker` folders, missing `index.ts` in `draft/` and `engine/` | `app/auth`, calendar, items, settings, habits, tests |
+
+What changes from the first plan:
+
+- **Worktrees:** each worker runs in its own git worktree and commits on its own `skylla/<name>` branch. Each worktree needs its own `pnpm install`, which eats some of the time saved.
+- **Landing:** I apply the three branches to `staging` without committing, so the result is still left uncommitted for you to review.
+- **Checks:** each worker runs `tsc`, eslint on its changed files and the related tests only; I run the full `tsc` and jest once on the combined result.
+- **Docs:** I update the tree and links in `client/web/CLAUDE.md` myself after the merge.
+
+Classification: LARGE, 3 sonnet workers — mechanical moves with disjoint file sets, verified by the compiler and tests.
+
+@@PLAN {"summary":"Same target layout for client/web/components, split across 3 parallel sonnet workers in git worktrees with disjoint move sets; I merge the three branches onto staging uncommitted, run full tsc + jest once, and update client/web/CLAUDE.md myself.","workers":[{"name":"tidy-ui","model":"sonnet","task":"components/ui: move each loose primitive into its own folder with index.ts, move ui/shell contexts into ui/shell/_context/, keep the @/components/ui and ui/shell barrel exports and existing deep import paths working; tsc + eslint on changed files + related tests."},{"name":"tidy-drag","model":"sonnet","task":"components/draggable, tasks, GoalPickerList: folder per component, hooks to _hooks/, helpers to _utils/, task-list-only drag files move to tasks/, task-item-subcomponents becomes TaskItem/_components/, GoalPickerList moves to goals/; rewrite importers; tsc + eslint on changed files + related tests."},{"name":"tidy-domain","model":"sonnet","task":"components/auth folder per form, calendar/timeGrid to calendar/TimeGridShell with _hooks/_utils, events Popover*Picker folders into events/popover/, add missing index.ts in draft/ and engine/; rewrite importers and tests; tsc + eslint on changed files + related tests."}],"estimate_eq":3.5}
+---
+Plan approved; I'm writing the shared brief for the three workers, then starting them.
+---
+Starting the three workers now, each in its own worktree with the shared brief.
+
+@@SPAWN {"name":"tidy-ui","model":"sonnet","worktree":true,"prompt":"You are worker tidy-ui, doing a file-move refactor in the circadium monorepo inside your own git worktree. First read the brief at C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\components-brief.md (absolute path in the main checkout; read it there, it is not in your worktree). Follow 'Ground rules' and 'Setup and verification' exactly, and carry out ONLY the section 'Section tidy-ui: components/ui'. Do not read or edit client/web/CLAUDE.md. Do not move anything outside components/ui; in files outside it, change only the import path lines that must change. Use git mv. Write your move map incrementally to C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\tidy-ui-moves.md. When tsc (both configs), eslint on your changed files and the named jest paths pass, commit once on your worktree branch (do not push) and report: commit hash, files moved, importers rewritten, each verification result, open issues."}
+@@SPAWN {"name":"tidy-drag","model":"sonnet","worktree":true,"prompt":"You are worker tidy-drag, doing a file-move refactor in the circadium monorepo inside your own git worktree. First read the brief at C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\components-brief.md (absolute path in the main checkout; read it there, it is not in your worktree). Follow 'Ground rules' and 'Setup and verification' exactly, and carry out ONLY the section 'Section tidy-drag: components/draggable, components/tasks, components/GoalPickerList'. Do not read or edit client/web/CLAUDE.md. Do not move anything outside those three folders; in files outside them, change only the import path lines that must change. Use git mv. Write your move map incrementally to C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\tidy-drag-moves.md. When tsc (both configs), eslint on your changed files and the named jest paths pass, commit once on your worktree branch (do not push) and report: commit hash, files moved, importers rewritten, each verification result, open issues."}
+@@SPAWN {"name":"tidy-domain","model":"sonnet","worktree":true,"prompt":"You are worker tidy-domain, doing a file-move refactor in the circadium monorepo inside your own git worktree. First read the brief at C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\components-brief.md (absolute path in the main checkout; read it there, it is not in your worktree). Follow 'Ground rules' and 'Setup and verification' exactly, and carry out ONLY the section 'Section tidy-domain: components/auth, calendar/timeGrid, events pickers, draft and engine indexes'. Do not read or edit client/web/CLAUDE.md. Do not move anything outside the folders named in your section; in files outside them, change only the import path lines that must change. Use git mv. Write your move map incrementally to C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\tidy-domain-moves.md. When tsc (both configs), eslint on your changed files and the named jest paths pass, commit once on your worktree branch (do not push) and report: commit hash, files moved, importers rewritten, each verification result, open issues."}
+---
