@@ -10,6 +10,8 @@ type StepFooterProps = {
   backDisabled?: boolean;
   continueDisabled?: boolean;
   continueLabel?: string;
+  // A default action that should not draw the eye, like Skip.
+  continueQuiet?: boolean;
 };
 
 export function StepFooter({
@@ -18,6 +20,7 @@ export function StepFooter({
   backDisabled = false,
   continueDisabled = false,
   continueLabel = "Continue",
+  continueQuiet = false,
 }: StepFooterProps) {
   return (
     <>
@@ -26,7 +29,7 @@ export function StepFooter({
       </Button>
       <div className={footerActions}>
         <Button
-          variant="glassInk"
+          variant={continueQuiet ? "glass" : "glassInk"}
           onClick={onContinue}
           disabled={continueDisabled}
         >

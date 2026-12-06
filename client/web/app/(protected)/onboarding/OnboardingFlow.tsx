@@ -57,6 +57,7 @@ import { PrioritiesStep } from "./_steps/PrioritiesStep";
 import { OnboardingAIStep } from "./_steps/OnboardingAIStep";
 import { RolesStep } from "./_steps/RolesStep";
 import { WeekStep } from "./_steps/WeekStep";
+import { CalendarsStep } from "./_steps/CalendarsStep";
 import { RevealStep } from "./_steps/RevealStep";
 
 export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
@@ -166,7 +167,7 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
   const persistProgress = useCallback(
     (step: number) => {
       saveProgress(userId, {
-        version: 6,
+        version: 7,
         stepIndex: step,
         roleCommittedIds: [...roleCommittedIds.current],
         weekTemplateIds: [...weekTemplateIds.current],
@@ -368,6 +369,16 @@ export function OnboardingFlow({ onComplete }: { onComplete: () => void }) {
             goNext();
           }}
           onSkip={advance}
+        />
+      );
+    case STEP.calendars:
+      return (
+        <CalendarsStep
+          stepIndex={STEP.calendars}
+          totalSteps={TOTAL_STEPS}
+          onBack={goBack}
+          onContinue={advance}
+          onBeforeConnect={() => persistProgress(STEP.calendars)}
         />
       );
     case STEP.assistant:

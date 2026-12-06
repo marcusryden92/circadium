@@ -538,3 +538,73 @@ export const sectionToggleRow = style({
   gap: space["3"],
   marginBottom: space["3"],
 });
+
+// Calendars step — quiet option rows, each optionally opening a panel
+export const optionList = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["2"],
+});
+
+export const optionRow = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space["3"],
+  flexWrap: "wrap",
+  padding: `${space["2.5"]}px ${space["3"]}px`,
+  borderRadius: radii.md,
+  border: `1px solid ${vars.rule}`,
+  background: `color-mix(in srgb, ${vars.ink} 3%, transparent)`,
+});
+
+export const optionText = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["0.5"],
+  flex: 1,
+  minWidth: 0,
+});
+
+export const optionLabel = style([text.body, { color: vars.ink, fontWeight: 600 }]);
+
+export const optionNote = style([text.bodySm, { color: vars.muted }]);
+
+export const optionPanel = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["2"],
+  padding: `${space["2"]}px ${space["3"]}px ${space["3"]}px`,
+});
+
+export const optionError = style([text.bodySm, { color: vars.status.error }]);
+
+export const linkRow = style({
+  display: "flex",
+  gap: space["2"],
+  alignItems: "center",
+});
+
+export const addedList = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: space["1"],
+});
+
+export const addedRow = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space["2"],
+  padding: `${space["1"]}px ${space["2"]}px`,
+});
+
+export const addedName = style([
+  text.body,
+  {
+    color: vars.ink,
+    flex: 1,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+]);
