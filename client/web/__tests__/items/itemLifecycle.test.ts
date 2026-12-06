@@ -1,14 +1,19 @@
 import type { Planner } from "@/types/prisma";
 import {
+  canMoveAcrossItems,
   dayKeyFromRemindAt,
+  isItemEditable,
+  isSetAside,
   itemViewRows,
   lifecycleView,
+  notScheduledNote,
   remindAtFromDayKey,
   reminderPresets,
   setPausedReminder,
 } from "@/app/(protected)/items/[id]/_utils/itemLifecycle";
 import {
   archiveItem,
+  parkItem,
   pauseItem,
   trashItem,
 } from "@circadium/shared/domain/plannerLifecycle";
@@ -69,6 +74,62 @@ describe("itemViewRows", () => {
     const once = trashItem(withChild, "S1a", T1);
     const all = trashItem(once, "S1", T2);
     expect(ids(itemViewRows(all, byId(all, "S1")))).toEqual(["G", "S1", "S2", "T"]);
+  });
+
+  it("gives a parked goal, and each of its steps, the parked tree but no other set-aside item", () => {
+    const all = parkItem(sample(), "G");
+    const tree = ["G", "S1", "S2", "T"];
+    expect(ids(itemViewRows(all, byId(all, "G")))).toEqual(tree);
+    expect(ids(itemViewRows(all, byId(all, "S2")))).toEqual(tree);
+  });
+});
+
+describe("what a set-aside item's page offers", () => {
+  const states = (all: Planner[]) => ({
+    active: byId(all, "T"),
+    paused: byId(all, "P"),
+    parked: byId(parkItem(all, "T"), "T"),
+    archived: byId(archiveItem(all, "T", "LET_GO"), "T"),
+    trashed: byId(trashItem(all, "T", T1), "T"),
+  });
+
+  it("is editable while active, paused or parked, and read-only archived or trashed", () => {
+    const { active, paused, parked, archived, trashed } = states(sample());
+    expect([active, paused, parked].map(isItemEditable)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([archived, trashed].map(isItemEditable)).toEqual([false, false]);
+    expect([paused, parked].map(isSetAside)).toEqual([true, true]);
+    expect([active, archived, trashed].map(isSetAside)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("keeps a step of a paused goal editable and a step trashed on its own read-only", () => {
+    const all = pauseItem(trashItem(sample(), "S2", T1), "G");
+    expect(isItemEditable(byId(all, "S1"))).toBe(true);
+    expect(isItemEditable(byId(all, "S2"))).toBe(false);
+  });
+
+  it("offers promote and nest only on an active item", () => {
+    const all = pauseItem(sample(), "G");
+    expect(canMoveAcrossItems(byId(all, "S2"))).toBe(false);
+    expect(canMoveAcrossItems(byId(parkItem(sample(), "T"), "T"))).toBe(false);
+    expect(canMoveAcrossItems(byId(sample(), "S2"))).toBe(true);
+  });
+
+  it("says a set-aside item is not scheduled, and nothing for any other", () => {
+    const { active, paused, parked, archived } = states(sample());
+    expect(notScheduledNote(paused)).toBe("Not scheduled while it is paused.");
+    expect(notScheduledNote(parked)).toBe(
+      "Not scheduled while it is in the Parking Lot.",
+    );
+    expect(notScheduledNote(active)).toBeNull();
+    expect(notScheduledNote(archived)).toBeNull();
   });
 });
 
