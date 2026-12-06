@@ -399,6 +399,97 @@ class CalendarIntegrationsIntegrationTest {
                 String.class, user.getId())).isEqualTo("person@outlook.test");
     }
 
+    @Test
+    void aFlowStartedFromOnboardingCarriesThatChoiceInTheState() throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(get("/integrations/google/connect")
+                        .param("from", "onboarding")
+                        .cookie(accessCookie()))
+                .andExpect(status().isFound())
+                .andReturn().getResponse();
+
+        Cookie state = response.getCookie(GOOGLE_STATE_COOKIE);
+        assertThat(state).isNotNull();
+        assertThat(state.getValue()).matches("[0-9a-f]{32}\\.onboarding");
+        assertThat(response.getHeader(HttpHeaders.LOCATION)).contains("state=" + state.getValue());
+
+        Cookie microsoftState = mockMvc.perform(get("/integrations/microsoft/connect")
+                        .param("from", "onboarding")
+                        .cookie(accessCookie()))
+                .andExpect(status().isFound())
+                .andReturn().getResponse().getCookie(MICROSOFT_STATE_COOKIE);
+        assertThat(microsoftState).isNotNull();
+        assertThat(microsoftState.getValue()).matches("[0-9a-f]{32}\\.onboarding");
+    }
+
+    @Test
+    void anUnknownReturnChoiceIsTreatedAsSettings() throws Exception {
+        for (String from : new String[] {"https://evil.test", "/dashboard", "ONBOARDING", ""}) {
+            Cookie state = mockMvc.perform(get("/integrations/google/connect")
+                            .param("from", from)
+                            .cookie(accessCookie()))
+                    .andExpect(status().isFound())
+                    .andReturn().getResponse().getCookie(GOOGLE_STATE_COOKIE);
+            assertThat(state).isNotNull();
+            assertThat(state.getValue()).matches("[0-9a-f]{32}");
+        }
+    }
+
+    @Test
+    void aCallbackOfAnOnboardingFlowReturnsToTheOnboardingPage() throws Exception {
+        googleClient.grantByCode.put("code-1",
+                new GoogleCalendarClient.TokenGrant("fresh-refresh", "person@gmail.test"));
+        mockMvc.perform(get("/integrations/google/callback")
+                        .cookie(accessCookie(), new Cookie(GOOGLE_STATE_COOKIE, "abc.onboarding"))
+                        .param("state", "abc.onboarding")
+                        .param("code", "code-1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(WEB_BASE + "/dashboard?google=connected"));
+
+        mockMvc.perform(get("/integrations/google/callback")
+                        .cookie(accessCookie(), new Cookie(GOOGLE_STATE_COOKIE, "abc.onboarding"))
+                        .param("state", "abc.onboarding")
+                        .param("code", "unknown-code"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(WEB_BASE + "/dashboard?google=error"));
+
+        graphClient.grantByCode.put("code-ms",
+                new MicrosoftGraphClient.TokenGrant("ms-refresh", "person@outlook.test"));
+        mockMvc.perform(get("/integrations/microsoft/callback")
+                        .cookie(accessCookie(),
+                                new Cookie(MICROSOFT_STATE_COOKIE, "abc.onboarding"))
+                        .param("state", "abc.onboarding")
+                        .param("code", "code-ms"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(WEB_BASE + "/dashboard?microsoft=connected"));
+    }
+
+    @Test
+    void theReturnPageComesFromTheCookieNeverFromTheCallbackUrl() throws Exception {
+        googleClient.grantByCode.put("code-1",
+                new GoogleCalendarClient.TokenGrant("fresh-refresh", "person@gmail.test"));
+
+        // A callback URL marked for onboarding against a settings flow's cookie is a state
+        // mismatch: nothing is stored and the redirect follows the cookie.
+        mockMvc.perform(get("/integrations/google/callback")
+                        .cookie(accessCookie(), new Cookie(GOOGLE_STATE_COOKIE, "abc"))
+                        .param("state", "abc.onboarding")
+                        .param("code", "code-1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(WEB_BASE + "/settings?google=error"));
+
+        mockMvc.perform(get("/integrations/google/callback")
+                        .cookie(accessCookie())
+                        .param("state", "abc.onboarding")
+                        .param("from", "onboarding")
+                        .param("code", "code-1"))
+                .andExpect(status().isFound())
+                .andExpect(redirectedUrl(WEB_BASE + "/settings?google=error"));
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM \"GoogleCalendarConnections\" WHERE \"userId\" = ?", Integer.class,
+                user.getId())).isZero();
+    }
+
     private String microsoftRefreshToken(String userId) {
         return jdbcTemplate.queryForObject(
                 "SELECT \"refreshToken\" FROM \"MicrosoftCalendarConnections\" WHERE \"userId\" = ?",
