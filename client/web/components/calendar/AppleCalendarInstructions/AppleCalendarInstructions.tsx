@@ -19,9 +19,9 @@ export function AppleCalendarInstructions() {
   return (
     <div className={root}>
       <p className={warning}>
-        Apple only shares a calendar through a public link. Turning it on makes
-        that calendar viewable by anyone who has the link, so only do this for a
-        calendar you are comfortable sharing that way.
+        An Apple calendar can only be imported through its public link. Turning
+        that on makes the calendar viewable by anyone who has the link, so only
+        do this for a calendar you are comfortable sharing that way.
       </p>
 
       <div className={group}>
