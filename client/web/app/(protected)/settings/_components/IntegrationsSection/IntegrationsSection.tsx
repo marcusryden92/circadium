@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { CalendarPlus } from "lucide-react";
 import { useExternalSources, useExternalEvents } from "@/hooks/useCalendarData";
 import { Button, ConfirmModal, Input, StatusLine } from "@/components/ui";
+import { AppleCalendarInstructions } from "@/components/calendar/AppleCalendarInstructions";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 import { CalendarPickerList } from "./_components/CalendarPickerList";
 import { ProviderAccountRow } from "./_components/ProviderAccountRow";
@@ -23,6 +24,8 @@ import {
   nameInputWrap,
   sourceList,
   emptyNote,
+  appleDisclosure,
+  appleSummary,
 } from "./IntegrationsSection.css";
 
 export function IntegrationsSection() {
@@ -121,6 +124,10 @@ export function IntegrationsSection() {
           <div className={footerRow}>
             <StatusLine status={addAction.status} />
           </div>
+          <details className={appleDisclosure}>
+            <summary className={appleSummary}>From Apple Calendar</summary>
+            <AppleCalendarInstructions />
+          </details>
         </div>
 
         <ProviderAccountRow provider={GOOGLE_PROVIDER} connection={google} />
