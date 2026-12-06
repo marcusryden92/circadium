@@ -1,6 +1,6 @@
 import { space, progressTrack, vars } from "@/lib/theme";
 import { Caption, CategoryDot, Glass, Loader } from "@/components/ui";
-import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { useCategoryColorResolver } from "@/components/ui/_hooks/useResolvedCategoryColor";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import type { DashboardGoal } from "../../_data/types";
 import {

@@ -5,14 +5,14 @@ import { Grain } from "../../Grain";
 import { useTheme } from "../../ThemeProvider";
 import { Sidebar } from "../Sidebar";
 import { MobileTabs } from "../MobileTabs";
-import { CaptureProvider } from "../CaptureContext";
+import { CaptureProvider } from "../_context/CaptureContext";
 import { CapturePalette } from "../CapturePalette";
-import { SearchProvider } from "../SearchContext";
+import { SearchProvider } from "../_context/SearchContext";
 import { SearchPalette } from "../SearchPalette";
 import { CornerActions } from "../CornerActions";
-import { ShellOverlayProvider } from "../ShellOverlayContext";
-import { NavHistoryProvider } from "../NavHistoryContext";
-import { ShellPortalProvider } from "../ShellPortalContext";
+import { ShellOverlayProvider } from "../_context/ShellOverlayContext";
+import { NavHistoryProvider } from "../_context/NavHistoryContext";
+import { ShellPortalProvider } from "../_context/ShellPortalContext";
 import {
   bezelFrame,
   canvas,

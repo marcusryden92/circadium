@@ -13,7 +13,7 @@ import {
   categoryColor,
   type ComboboxOption,
 } from "@/components/ui";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
 import { space } from "@/lib/theme";
 import { useIsCalendarLoaded } from "@/hooks/useCalendarData";
 import { categoryOptions } from "@/utils/categoryUtils";

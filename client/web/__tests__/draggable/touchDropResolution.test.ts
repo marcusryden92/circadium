@@ -3,7 +3,7 @@ import {
   resolveTouchDropTarget,
   TOP_BAND,
   BOTTOM_BAND,
-} from "@/components/draggable/touchDropResolution";
+} from "@/components/draggable/_utils/touchDropResolution";
 
 const TS = "2026-01-01T00:00:00.000Z";
 

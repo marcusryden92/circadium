@@ -11,8 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { CategoryDot } from "@/components/ui";
-import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { useShellOverlay } from "@/components/ui/shell/_context/ShellOverlayContext";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
 import { categoryOptions } from "@/utils/categoryUtils";
 import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import { Save } from "lucide-react";
 import type { RootState } from "@circadium/shared/state/store";
-import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
+import { useShellPortalTarget } from "@/components/ui/shell/_context/ShellPortalContext";
 import { circle } from "./SaveIndicator.css";
 
 // Must match the saveFlash animation duration in SaveIndicator.css.ts.

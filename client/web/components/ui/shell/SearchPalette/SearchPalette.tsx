@@ -1,7 +1,7 @@
 "use client";
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   useEffect,
@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import clsx from "clsx";
-import { useSearch } from "../SearchContext";
+import { useSearch } from "../_context/SearchContext";
 import {
   usePlanner,
   useCategories,

@@ -6,9 +6,9 @@ import { useState } from "react";
 import { Settings, Moon, Sun, LogOut, Search, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { useSignOut } from "@/hooks/useSignOut";
-import { useShellOverlayOpen } from "../ShellOverlayContext";
-import { useSearch } from "../SearchContext";
-import { useAssistant } from "../AssistantContext";
+import { useShellOverlayOpen } from "../_context/ShellOverlayContext";
+import { useSearch } from "../_context/SearchContext";
+import { useAssistant } from "../_context/AssistantContext";
 import { useTheme } from "../../ThemeProvider";
 import { BottomSheet } from "../../BottomSheet";
 import {

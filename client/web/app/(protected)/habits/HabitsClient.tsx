@@ -17,7 +17,7 @@ import {
   CategoryDot,
   Loader,
 } from "@/components/ui";
-import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { useCategoryColorResolver } from "@/components/ui/_hooks/useResolvedCategoryColor";
 import { computeHabitTrackerStats } from "@circadium/shared/domain/habits/habitStats";
 import { normalizeWeekStartDay } from "@circadium/shared/domain/weekdays";
 import { groupBy } from "@circadium/shared/domain/groupBy";

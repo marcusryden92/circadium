@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { GoalPickerList } from "@/components/GoalPickerList";
+import { GoalPickerList } from "@/components/goals/GoalPickerList";
 import { nestModalBody, nestNote } from "../../page.css";
 
 type GoalPickerGoals = ComponentProps<typeof GoalPickerList>["goals"];

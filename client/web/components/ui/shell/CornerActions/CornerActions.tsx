@@ -2,9 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { Search, Sparkles } from "lucide-react";
-import { useSearch } from "../SearchContext";
-import { useAssistant } from "../AssistantContext";
-import { useShellOverlayOpen } from "../ShellOverlayContext";
+import { useSearch } from "../_context/SearchContext";
+import { useAssistant } from "../_context/AssistantContext";
+import { useShellOverlayOpen } from "../_context/ShellOverlayContext";
 import { isCanvasRoute } from "../nav";
 import { searchButton, assistantButton } from "./CornerActions.css";
 

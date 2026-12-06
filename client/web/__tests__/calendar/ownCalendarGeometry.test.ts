@@ -24,12 +24,12 @@ import {
   sliceEdges,
   spanSegments,
   tileBox,
-} from "@/components/calendar/timeGrid/timeGridGeometry";
+} from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 import {
   resolveDragTarget,
   TILE_ID_ATTR,
   RESIZE_ATTR,
-} from "@/components/calendar/timeGrid/useDragInteraction";
+} from "@/components/calendar/TimeGridShell/_hooks/useDragInteraction";
 import type { CalendarEvent } from "@circadium/shared/calendar-core/model";
 import type {
   EventDaySegment,

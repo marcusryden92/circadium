@@ -5,7 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import usePopoverPosition from "@/hooks/usePopoverPosition";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { space, popover } from "@/lib/theme";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import { BottomSheet } from "@/components/ui";
 import { calendarPopover } from "./CalendarPopover.css";
 
