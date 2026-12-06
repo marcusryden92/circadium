@@ -38,6 +38,8 @@ public class DemoSeeder implements CommandLineRunner {
     private static final String[] WEEK_DAYS =
             {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"};
     private static final String WEEKLY = "{\"freq\":\"weekly\",\"interval\":1,\"until\":null}";
+    private static final String[] CATCH_UP_TITLES = {"Call the dentist", "Return the library books",
+        "Update the CV", "Back up the laptop", "Cancel the old subscription", "Fix the bike light"};
     private static final String DAILY = "{\"freq\":\"daily\",\"interval\":1,\"until\":null}";
     private static final DateTimeFormatter DAY_KEY =
             DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
@@ -229,8 +231,9 @@ public class DemoSeeder implements CommandLineRunner {
     }
 
     /**
-     * One item per lifecycle state and prompt, titled by what it demonstrates, so a first sign-in shows every
-     * lifecycle feature. Every date is relative to the moment of seeding. The dashboard's bar says one thing
+     * One item per lifecycle state and prompt, so a first sign-in shows every lifecycle feature. The titles
+     * are ordinary ones: the app quotes them inside its own sentences, where a label reads as nonsense.
+     * Every date is relative to the moment of seeding. The dashboard's bar says one thing
      * at a time: the six older unanswered placements ask for a catch-up first, then the postponed item asks to
      * be parked, then the paused item's reminder appears.
      */
@@ -238,53 +241,61 @@ public class DemoSeeder implements CommandLineRunner {
         String ahead = deadline(now, 30);
 
         // The reminder day is today, so the bar offers Resume, remind later or Park it.
-        insertTree(Node.branch("Paused: reminder due today",
-                        Node.leaf("Sort the old paperwork", 45),
-                        Node.leaf("File the receipts", 30)),
-                "seed-lc-paused-reminder", null, 0, "#A78BFA", PROFESSIONAL, ahead,
-                Lifecycle.paused(iso(now.truncatedTo(ChronoUnit.DAYS))), dbNow);
-        insertRow("seed-lc-paused-plain", "Paused: no reminder date", null, "task", 40, null, null, null, null,
-                0, 4, "#A78BFA", null, false, null, Lifecycle.paused(null), null, null, dbNow);
+        // Only a goal that is under way can be paused, so one step is done and the other is still open.
+        Lifecycle pausedWithReminder = Lifecycle.paused(iso(now.truncatedTo(ChronoUnit.DAYS)));
+        String attic = "seed-lc-paused-reminder";
+        Instant atticDoneStart = now.minus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+        insertRow(attic + "-1", "Sort the old paperwork", attic, "task", 45, null, null, null, null, SORT_STEP,
+                4, "#A78BFA", null, true, null, pausedWithReminder.forStep(), iso(atticDoneStart),
+                iso(atticDoneStart.plus(45, ChronoUnit.MINUTES)), dbNow);
+        insertRow(attic + "-2", "File the receipts", attic, "task", 30, null, null, null, null, 2 * SORT_STEP,
+                4, "#A78BFA", null, true, null, pausedWithReminder.forStep(), null, null, dbNow);
+        insertRow(attic, "Declutter the attic", null, "goal", 75, ahead, null, null, null, 0, 4, "#A78BFA",
+                null, false, PROFESSIONAL, pausedWithReminder, null, null, dbNow);
+        // A repeating item is the other thing that can be paused.
+        insertRow("seed-lc-paused-plain", "Go for a morning run", null, "task", 40, null, null, DAILY, null,
+                0, 4, "#A78BFA", null, false, null, Lifecycle.paused(null), null, null,
+                DbTime.toDb(now.minus(10, ChronoUnit.DAYS)));
 
-        insertTree(Node.branch("Parked: a goal for later",
+        insertTree(Node.branch("Learn Spanish",
                         Node.leaf("Collect ideas", 30),
                         Node.leaf("Pick a direction", 45)),
                 "seed-lc-parked", null, 0, "#94A3B8", FAMILY, ahead, Lifecycle.parked(), dbNow);
 
         seedArchivedAsCompleted(now, dbNow, ahead);
-        insertTree(Node.branch("Archived: let go",
+        insertTree(Node.branch("Take the evening course",
                         Node.leaf("Research the course", 60),
                         Node.leaf("Sign up", 20)),
                 "seed-lc-archived-let-go", null, 0, "#94A3B8", PROFESSIONAL, ahead,
                 Lifecycle.archived("LET_GO"), dbNow);
 
-        insertTree(Node.branch("Trash: recent goal",
+        insertTree(Node.branch("Write the short story",
                         Node.leaf("Draft the outline", 45),
                         Node.leaf("Write the first page", 60)),
                 "seed-lc-trash-goal", null, 0, "#F87171", PROFESSIONAL, ahead,
                 Lifecycle.trashed(iso(now.minus(1, ChronoUnit.DAYS))), dbNow);
 
-        insertTree(Node.branch("Trash: one step trashed on its own",
-                        Node.leaf("Live step one", 45),
-                        Node.leaf("Live step two", 30),
-                        Node.leaf("Trashed step", 30)),
+        insertTree(Node.branch("Repaint the hallway",
+                        Node.leaf("Buy the paint", 45),
+                        Node.leaf("Tape the edges", 30),
+                        Node.leaf("Sand the door", 30)),
                 "seed-lc-trash-step", null, 0, "#34D399", FAMILY, ahead, Lifecycle.ACTIVE, dbNow);
         jdbc.update("""
                 UPDATE "Planners" SET "lifecycleState" = 'TRASHED', "trashedAt" = ? WHERE "id" = ?
                 """, iso(now.minus(2, ChronoUnit.DAYS)), "seed-lc-trash-step-3");
 
         // Thirty days of retention minus one: the next load's purge still leaves it.
-        insertRow("seed-lc-trash-expiring", "Trash: expires tomorrow", null, "task", 30, null, null, null,
+        insertRow("seed-lc-trash-expiring", "Old gym membership notes", null, "task", 30, null, null, null,
                 null, 0, 4, "#F87171", null, false, null,
                 Lifecycle.trashed(iso(now.minus(29, ChronoUnit.DAYS))), null, null, dbNow);
 
-        insertRow("seed-lc-park-prompt", "Park prompt: postponed three times", null, "task", 60, null, null,
+        insertRow("seed-lc-park-prompt", "Renew the passport", null, "task", 60, null, null,
                 null, null, 0, 4, "#F59E0B", null, false, null, Lifecycle.postponed(3), null, null, dbNow);
 
         // A past placement of an uncompleted task is what the Agenda lists. The web regenerates the
         // engine output on its first load and keeps every past placement of such a task, so these rows
         // outlast it.
-        String[] agenda = {"Agenda: missed this morning", "Agenda: missed yesterday", "Agenda: missed two days ago"};
+        String[] agenda = {"Reply to the landlord", "Book the car service", "Order the birthday gift"};
         Instant[] agendaEnds = {now.minus(2, ChronoUnit.HOURS), now.minus(1, ChronoUnit.DAYS),
                 now.minus(2, ChronoUnit.DAYS)};
         for (int i = 0; i < agenda.length; i++) {
@@ -294,9 +305,9 @@ public class DemoSeeder implements CommandLineRunner {
             insertPlacement(id, agenda[i], "task", agendaEnds[i], 30, "#60A5FA", dbNow);
         }
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < CATCH_UP_TITLES.length; i++) {
             String id = "seed-lc-catch-up-" + (i + 1);
-            String title = "Catch-up: unanswered " + (i + 5) + " days ago";
+            String title = CATCH_UP_TITLES[i];
             insertRow(id, title, null, "task", 30, null, null, null, null, 0, 4, "#60A5FA", null, false, null,
                     Lifecycle.ACTIVE, null, null, dbNow);
             insertPlacement(id, title, "task", now.minus(i + 5, ChronoUnit.DAYS), 30, "#60A5FA", dbNow);
@@ -309,7 +320,8 @@ public class DemoSeeder implements CommandLineRunner {
     /**
      * A goal whose steps were all completed in the past, in the Archive as COMPLETED. The goal carries its
      * own completion (the coupling completes a goal from its steps), so neither the completion coupling nor
-     * the load sweep has anything left to do with it.
+     * the load sweep has anything left to do with it. Its window is the last step's: the calendar draws a
+     * completed goal as one block over that window, so one spanning both steps would cover a whole day.
      */
     private void seedArchivedAsCompleted(Instant now, LocalDateTime dbNow, String deadline) {
         Lifecycle archived = Lifecycle.archived("COMPLETED");
@@ -322,8 +334,8 @@ public class DemoSeeder implements CommandLineRunner {
                 null, true, null, archived.forStep(), iso(firstStart), iso(firstEnd), dbNow);
         insertRow(id + "-2", "Send the invitations", id, "task", 30, null, null, null, null, 2 * SORT_STEP, 4,
                 "#34D399", null, true, null, archived.forStep(), iso(secondStart), iso(secondEnd), dbNow);
-        insertRow(id, "Archived: completed goal", null, "goal", 90, deadline, null, null, null, 0, 4, "#34D399",
-                null, false, PROFESSIONAL, archived, iso(firstStart), iso(secondEnd), dbNow);
+        insertRow(id, "Plan the summer party", null, "goal", 90, deadline, null, null, null, 0, 4, "#34D399",
+                null, false, PROFESSIONAL, archived, iso(secondStart), iso(secondEnd), dbNow);
     }
 
     /**
@@ -334,7 +346,7 @@ public class DemoSeeder implements CommandLineRunner {
      */
     private void seedRepeatingOccurrence(Instant now, LocalDateTime dbNow) {
         String id = "seed-lc-repeating";
-        String title = "Repeating: yesterday unanswered";
+        String title = "Stretch for ten minutes";
         insertRow(id, title, null, "task", 30, null, null, DAILY, null, 0, 4, "#2DD4BF", null, false, null,
                 Lifecycle.ACTIVE, null, null, DbTime.toDb(now.minus(10, ChronoUnit.DAYS)));
         String key = DAY_KEY.format(now.minus(1, ChronoUnit.DAYS)) + "T00:00";

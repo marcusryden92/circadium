@@ -81,11 +81,22 @@ class DemoSeederIntegrationTest {
     }
 
     @Test
-    void pausedTaskWithoutAReminderHasNoReminderDate() {
+    void pausedGoalIsStartedWithAnOpenStepLeft() {
+        List<Map<String, Object>> steps = subtree("seed-lc-paused-reminder").stream()
+                .filter(row -> row.get("parentId") != null).toList();
+        assertThat(steps).anyMatch(row -> row.get("completedEndTime") != null);
+        assertThat(steps).anyMatch(row -> row.get("completedEndTime") == null);
+        assertThat(planner("seed-lc-paused-reminder")).containsEntry("completedEndTime", null);
+    }
+
+    @Test
+    void pausedRepeatingTaskHasNoReminderDate() {
         assertThat(planner("seed-lc-paused-plain"))
                 .containsEntry("lifecycleState", "PAUSED")
                 .containsEntry("plannerType", "task")
+                .containsEntry("title", "Go for a morning run")
                 .containsEntry("pausedRemindAt", null);
+        assertThat((String) planner("seed-lc-paused-plain").get("recurrence")).contains("\"daily\"");
     }
 
     @Test
