@@ -82,6 +82,7 @@ import * as styles from "@/components/calendar/timeGrid/timeGrid.css";
 import {
   SCROLL_TIME_MINUTES,
   hourHeightFor,
+  fitHourHeight,
   nowLinePosition,
   selectViewType,
   viewDayCount,
@@ -101,6 +102,12 @@ interface OwnCalendarProps {
   // but no drag, tile, or popover reacts to the pointer or to focus, and no
   // edit modal can open.
   readOnly?: boolean;
+  // Fits all 24 hours into the height the grid is given, so a preview shows
+  // the whole day without scrolling (down to MIN_FIT_HOUR_HEIGHT, below which
+  // it scrolls from the top). Meant for a read-only preview in a container of
+  // definite height; off, the calendar keeps its normal zoom and opens on the
+  // morning.
+  fitHeight?: boolean;
 }
 
 const NOW_TICK_MS = 60_000;
@@ -172,6 +179,7 @@ function OwnCalendar({
   initialDate,
   dayHeaderContent,
   readOnly = false,
+  fitHeight = false,
 }: OwnCalendarProps) {
   const userId = useCalendarUserId();
   const weekStartDay = useWeekStartDay();
@@ -209,7 +217,12 @@ function OwnCalendar({
     [view, anchorTime, weekStartDay],
   );
   const days = useMemo(() => enumerateDays(range), [range]);
-  const hourHeight = hourHeightFor(isMobile);
+  const baseHourHeight = hourHeightFor(isMobile);
+  const [fitAvailablePx, setFitAvailablePx] = useState<number | null>(null);
+  const hourHeight =
+    fitHeight && fitAvailablePx !== null
+      ? fitHourHeight(fitAvailablePx, baseHourHeight)
+      : baseHourHeight;
 
   const calendarEvents = useMemo(
     () =>
@@ -320,6 +333,7 @@ function OwnCalendar({
 
   const scrollerRef = useRef<HTMLDivElement>(null);
   const columnsRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const resolveEvent = useCallback(
     (id: string) => eventsById.get(id),
     [eventsById],
@@ -338,11 +352,31 @@ function OwnCalendar({
     onTouchEmpty,
   });
 
-  // Every date range opens scrolled to 05:00.
+  // The room under the sticky header, kept current through the container's
+  // size changes. Only mounted for a fitted grid: the normal calendar never
+  // observes anything and never sets this state.
+  useLayoutEffect(() => {
+    if (!fitHeight) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const measure = () => {
+      const headerHeight = headerRef.current?.offsetHeight ?? 0;
+      setFitAvailablePx(Math.max(0, scroller.clientHeight - headerHeight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [fitHeight]);
+
+  // Every date range opens scrolled to 05:00; a fitted grid starts at the top.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
-    if (scroller) scroller.scrollTop = minutesToPx(SCROLL_TIME_MINUTES, hourHeight);
-  }, [range, hourHeight]);
+    if (!scroller) return;
+    scroller.scrollTop = fitHeight
+      ? 0
+      : minutesToPx(SCROLL_TIME_MINUTES, hourHeight);
+  }, [range, hourHeight, fitHeight]);
 
   const now = useTickingNow(NOW_TICK_MS);
   const nowLine = nowLinePosition(now, range, hourHeight);
@@ -469,6 +503,7 @@ function OwnCalendar({
     <TimeGridShell
       scrollerRef={scrollerRef}
       columnsRef={columnsRef}
+      headerRef={headerRef}
       handlers={readOnly ? NO_HANDLERS : handlers}
       hourHeight={hourHeight}
       columns={columns}

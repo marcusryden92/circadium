@@ -63,6 +63,7 @@ export function RevealStep({
           initialDate={initialDate}
           dayHeaderContent={renderDayHeader}
           readOnly
+          fitHeight
         />
       </div>
     </StepFrame>

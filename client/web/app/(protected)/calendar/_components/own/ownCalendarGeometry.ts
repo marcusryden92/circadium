@@ -73,6 +73,26 @@ export function hourHeightFor(isMobile: boolean): number {
   return isMobile ? HOUR_HEIGHT_MOBILE : HOUR_HEIGHT_DESKTOP;
 }
 
+// The least an hour may shrink to when the grid is fitted to its container:
+// the 10.5px hour labels still clear each other and a 30-minute tile keeps a
+// visible block. A container too short for 24 of these scrolls instead.
+export const MIN_FIT_HOUR_HEIGHT = 16;
+
+// The hour height at which all 24 hours fill `availablePx` (the height under
+// the sticky header), never taller than `maxHourHeight` so a roomy container
+// does not zoom past the normal grid, never shorter than `minHourHeight`.
+// Rounded down to a quarter pixel so 24 hours can never overshoot the
+// container by a sub-pixel and bring a scrollbar back.
+export function fitHourHeight(
+  availablePx: number,
+  maxHourHeight: number,
+  minHourHeight: number = MIN_FIT_HOUR_HEIGHT,
+): number {
+  if (!Number.isFinite(availablePx) || availablePx <= 0) return minHourHeight;
+  const fitted = Math.floor((availablePx / 24) * 4) / 4;
+  return Math.min(maxHourHeight, Math.max(minHourHeight, fitted));
+}
+
 export interface NowLinePosition {
   dayIndex: number;
   top: number;

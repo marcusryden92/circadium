@@ -115,11 +115,13 @@ export const aiPending = style([
   },
 ]);
 
-// The reveal's calendar sits in the same bordered frame as the assistant;
-// the grid scrolls inside it.
+// The reveal's calendar sits in the same bordered frame as the assistant. The
+// grid fits its hours to this frame's height, so the frame takes whatever the
+// step has left above the footer; the floor only matters where the card has no
+// definite height to share out, so the grid never collapses to nothing.
 export const revealCalendar = style({
   flex: 1,
-  minHeight: 0,
+  minHeight: 240,
   display: "flex",
   flexDirection: "column",
   borderRadius: radii.xl,

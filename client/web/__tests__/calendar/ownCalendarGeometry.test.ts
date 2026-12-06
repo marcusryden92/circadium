@@ -1,8 +1,10 @@
 import {
   HOUR_HEIGHT_DESKTOP,
   HOUR_HEIGHT_MOBILE,
+  MIN_FIT_HOUR_HEIGHT,
   anchorForView,
   dayIndexForDate,
+  fitHourHeight,
   hourHeightFor,
   nowLinePosition,
   selectViewType,
@@ -72,6 +74,34 @@ describe("view type", () => {
     expect(hourHeightFor(true)).toBe(HOUR_HEIGHT_MOBILE);
     expect(HOUR_HEIGHT_DESKTOP).toBeCloseTo(76.8);
     expect(HOUR_HEIGHT_MOBILE).toBeCloseTo(89.6);
+  });
+
+  describe("fitHourHeight", () => {
+    it("divides the room into 24 hours, rounded down so they never overshoot", () => {
+      expect(fitHourHeight(600, HOUR_HEIGHT_DESKTOP)).toBe(25);
+      const fitted = fitHourHeight(611, HOUR_HEIGHT_DESKTOP);
+      expect(fitted).toBe(25.25);
+      expect(fitted * 24).toBeLessThanOrEqual(611);
+    });
+
+    it("never zooms past the normal hour height", () => {
+      expect(fitHourHeight(5000, HOUR_HEIGHT_DESKTOP)).toBe(HOUR_HEIGHT_DESKTOP);
+      expect(fitHourHeight(5000, HOUR_HEIGHT_MOBILE)).toBe(HOUR_HEIGHT_MOBILE);
+    });
+
+    it("keeps the floor when the room is too short, leaving the grid to scroll", () => {
+      expect(fitHourHeight(200, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(0, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(-40, HOUR_HEIGHT_DESKTOP)).toBe(MIN_FIT_HOUR_HEIGHT);
+      expect(fitHourHeight(Number.NaN, HOUR_HEIGHT_DESKTOP)).toBe(
+        MIN_FIT_HOUR_HEIGHT,
+      );
+    });
+
+    it("honours a custom floor", () => {
+      expect(fitHourHeight(240, HOUR_HEIGHT_DESKTOP, 12)).toBe(12);
+      expect(fitHourHeight(240, HOUR_HEIGHT_DESKTOP, 8)).toBe(10);
+    });
   });
 
   it("the week snaps to the containing week from weekStartDay", () => {
