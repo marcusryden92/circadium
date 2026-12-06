@@ -694,6 +694,11 @@ export default function LibraryPage() {
               onDeletePermanently={(id) =>
                 lifecycle.requestPermanentDelete([id])
               }
+              onEmptyTrash={() =>
+                lifecycle.requestPermanentDelete(
+                  lifecycleRows.map((row) => row.item.id),
+                )
+              }
             />
           ) : filteredItems.length === 0 ? (
             <div className={emptyState}>

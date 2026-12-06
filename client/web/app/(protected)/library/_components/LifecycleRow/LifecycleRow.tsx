@@ -19,6 +19,7 @@ import {
   blockedNote,
   actions,
   actionLabel,
+  dangerAction,
 } from "./LifecycleRow.css";
 
 const quoted = (title: string) => `“${title || "Untitled"}”`;
@@ -119,7 +120,7 @@ export function LifecycleRow({
         {onDeletePermanently && (
           <button
             type="button"
-            className={pillBtn({ variant: "danger", size: "sm" })}
+            className={dangerAction}
             onClick={onDeletePermanently}
             aria-label={`Delete ${item.title} permanently`}
           >

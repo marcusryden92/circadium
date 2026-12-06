@@ -91,11 +91,36 @@ export const actionLabel = style({
   },
 });
 
+// Deleting for good is offered, never pushed: red text and icon with no fill,
+// so Restore stays the row's visible answer.
+export const dangerAction = style([
+  text.bodySm,
+  {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space["1.5"],
+    padding: `${space["1"]}px ${space["2"]}px`,
+    background: "none",
+    border: "none",
+    cursor: "pointer",
+    color: vars.status.error,
+    fontWeight: 600,
+    whiteSpace: "nowrap",
+    selectors: {
+      "&:hover": { textDecoration: "underline", textUnderlineOffset: 3 },
+      "&:focus-visible": {
+        outline: `2px solid ${vars.status.error}`,
+        outlineOffset: 2,
+      },
+    },
+  },
+]);
+
 export const head = style([
   text.bodySm,
   {
     display: "grid",
-    gridTemplateColumns: "28px minmax(0, 1fr)",
+    gridTemplateColumns: "28px minmax(0, 1fr) auto",
     alignItems: "center",
     gap: space["2"],
     padding: "12px 8px 10px",

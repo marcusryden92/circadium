@@ -1,18 +1,21 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import clsx from "clsx";
 import * as Dialog from "@radix-ui/react-dialog";
 import { format } from "date-fns";
 import { Button, BottomSheet } from "@/components/ui";
-import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { srOnly } from "@/components/ui/srOnly";
+import {
+  overlay,
+  modal,
+  modalTitle,
+} from "@/components/ui/ConfirmModal/ConfirmModal.css";
 import { catchUpPosition } from "../../_data/buildCatchUpQueue";
 import { uncompletedAgeLabel } from "../../_data/uncompletedLabels";
 import type { UncompletedItem } from "../../_data/types";
 import {
-  scrim,
-  canvas,
   panel,
   header,
+  headerMeta,
   counter,
   closeButton,
   card,
@@ -42,7 +45,8 @@ function CatchUpBody({
   onNotYet,
   onDrop,
   onClose,
-}: Omit<Props, "queue"> & { queue: string[] }) {
+  heading,
+}: Omit<Props, "queue"> & { queue: string[]; heading?: ReactNode }) {
   const { current, index, total } = catchUpPosition(queue, older);
   // The answer removes the row on the next render; a second tap before then
   // must not answer the same card twice.
@@ -57,12 +61,15 @@ function CatchUpBody({
   return (
     <>
       <div className={header}>
-        <span className={counter}>
-          {current ? `${index} of ${total}` : `${total} of ${total}`}
-        </span>
-        <button type="button" className={closeButton} onClick={onClose}>
-          {current ? "Close" : "Finish"}
-        </button>
+        {heading}
+        <div className={headerMeta}>
+          <span className={counter}>
+            {current ? `${index} of ${total}` : `${total} of ${total}`}
+          </span>
+          <button type="button" className={closeButton} onClick={onClose}>
+            {current ? "Close" : "Finish"}
+          </button>
+        </div>
       </div>
 
       {current ? (
@@ -103,7 +110,6 @@ function CatchUpBody({
 export function CatchUpOverlay(props: Props) {
   const { queue, onClose } = props;
   const isMobile = useIsMobile();
-  const portalTarget = useShellPortalTarget();
   const open = queue !== null;
 
   if (isMobile) {
@@ -127,14 +133,22 @@ export function CatchUpOverlay(props: Props) {
         if (!next) onClose();
       }}
     >
-      <Dialog.Portal container={portalTarget ?? undefined}>
-        <Dialog.Overlay className={scrim} />
-        <div className={canvas}>
-          <Dialog.Content className={panel} aria-describedby={undefined}>
-            <Dialog.Title style={srOnly}>{TITLE}</Dialog.Title>
-            {queue && <CatchUpBody {...props} queue={queue} />}
-          </Dialog.Content>
-        </div>
+      <Dialog.Portal>
+        <Dialog.Overlay className={overlay} />
+        <Dialog.Content
+          className={clsx(modal, panel)}
+          aria-describedby={undefined}
+        >
+          {queue && (
+            <CatchUpBody
+              {...props}
+              queue={queue}
+              heading={
+                <Dialog.Title className={modalTitle}>{TITLE}</Dialog.Title>
+              }
+            />
+          )}
+        </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );

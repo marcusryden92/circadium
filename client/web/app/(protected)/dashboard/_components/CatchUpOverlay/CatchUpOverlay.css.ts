@@ -1,48 +1,31 @@
 import { style } from "@vanilla-extract/css";
 import { vars } from "@/lib/theme/tokens.css";
 import { space, media, radii } from "@/lib/theme/scales";
-import { popover } from "@/lib/theme/recipes.css";
 import { display, text, fieldLabel } from "@/lib/theme/typography.css";
 import { themeTransition } from "@/lib/theme/transitions";
 
-// Desktop: covers the shell canvas it is portaled into. The scrim keeps the
-// page readable underneath without competing with the card.
-export const scrim = style({
-  position: "absolute",
-  inset: 0,
-  zIndex: 10,
-  background: vars.overlay,
-});
-
-export const canvas = style({
-  position: "absolute",
-  inset: 0,
-  zIndex: 11,
+// Desktop: the app's standard modal (the confirm dialog's overlay and panel)
+// with this dialog's own column layout inside it.
+export const panel = style({
   display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: space["6"],
-  pointerEvents: "none",
+  flexDirection: "column",
+  gap: space["4"],
 });
-
-export const panel = style([
-  popover({ size: "xl" }),
-  {
-    pointerEvents: "auto",
-    width: "min(520px, 100%)",
-    display: "flex",
-    flexDirection: "column",
-    gap: space["4"],
-    padding: space["6"],
-    color: vars.ink,
-  },
-]);
 
 export const header = style({
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
   gap: space["3"],
+});
+
+// The counter and Close sit together at the right; without a heading (the
+// mobile sheet draws its own) they still keep that side.
+export const headerMeta = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space["3"],
+  marginLeft: "auto",
 });
 
 export const counter = style([

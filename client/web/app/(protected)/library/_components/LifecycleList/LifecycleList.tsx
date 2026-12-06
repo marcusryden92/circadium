@@ -1,9 +1,9 @@
-import { Check, Minus } from "lucide-react";
+import { Check, Minus, Trash2 } from "lucide-react";
 import type { LifecycleView } from "@circadium/shared/domain/plannerStatus";
 import { TRASH_RETENTION_DAYS } from "@circadium/shared/domain/plannerLifecycleConstants";
 import type { LifecycleRow as LifecycleRowData } from "../../_lib/lifecycleRows";
 import { LifecycleRow } from "../LifecycleRow";
-import { head } from "../LifecycleRow/LifecycleRow.css";
+import { head, dangerAction } from "../LifecycleRow/LifecycleRow.css";
 import {
   cellCheck,
   rowCheckbox,
@@ -38,6 +38,7 @@ export function LifecycleList({
   onOpen,
   onRestore,
   onDeletePermanently,
+  onEmptyTrash,
 }: {
   view: LifecycleView;
   rows: LifecycleRowData[];
@@ -50,6 +51,7 @@ export function LifecycleList({
   onOpen: (id: string) => void;
   onRestore: (id: string) => void;
   onDeletePermanently: (id: string) => void;
+  onEmptyTrash: () => void;
 }) {
   if (rows.length === 0) {
     return (
@@ -83,6 +85,12 @@ export function LifecycleList({
           </button>
         </span>
         <span>{VIEW_NOTE[view]}</span>
+        {view === "trash" && (
+          <button type="button" className={dangerAction} onClick={onEmptyTrash}>
+            <Trash2 size={13} strokeWidth={2} aria-hidden />
+            Empty trash
+          </button>
+        )}
       </div>
       {rows.map((row) => (
         <LifecycleRow

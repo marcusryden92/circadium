@@ -2,7 +2,10 @@
 import { vars } from "@/lib/theme/tokens.css";
 import { space, media, radii, zIndex } from "@/lib/theme/scales";
 import { glass } from "@/lib/theme/recipes.css";
-import { headerSurfaceVar } from "@/components/calendar/timeGrid/timeGrid.css";
+import {
+  headerEdgeVar,
+  headerSurfaceVar,
+} from "@/components/calendar/timeGrid/timeGrid.css";
 import { display, text, fieldLabel } from "@/lib/theme/typography.css";
 import {
   themeTransition,
@@ -325,6 +328,7 @@ export const calendarCard = style([
     // follows it so it doesn't read as a darker band.
     vars: {
       [headerSurfaceVar]: vars.surface.content,
+      [headerEdgeVar]: vars.rule,
     },
     display: "flex",
     flexDirection: "column",
@@ -336,6 +340,8 @@ export const calendarCard = style([
     borderLeft: "none !important",
     "@media": {
       [media.mobile]: {
+        // No sidebar beside the card on a phone, so no line to continue.
+        vars: { [headerEdgeVar]: "transparent" },
         borderRadius: 0,
         borderLeftWidth: 0,
         borderRightWidth: 0,

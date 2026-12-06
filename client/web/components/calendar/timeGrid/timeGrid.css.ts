@@ -33,6 +33,12 @@ export const scroller = style({
 // modal); a host on another surface sets this var.
 export const headerSurfaceVar = createVar();
 
+// The sidebar draws the line between the menu and the content as a shadow
+// that falls on the content's first pixel column, and an opaque header paints
+// over it. A host sitting on that edge names the line's color here so the
+// header redraws it; elsewhere it stays transparent.
+export const headerEdgeVar = createVar();
+
 export const headerRow = style({
   position: "sticky",
   top: 0,
@@ -40,6 +46,8 @@ export const headerRow = style({
   display: "flex",
   background: fallbackVar(headerSurfaceVar, vars.paper),
   borderBottom: `1px solid ${vars.rule}`,
+  boxShadow: `inset 1px 0 0 ${fallbackVar(headerEdgeVar, "transparent")}`,
+  transition: themeTransition,
 });
 
 export const headerCorner = style({
@@ -54,6 +62,7 @@ export const headerCell = style({
   justifyContent: "center",
   padding: "2px 4px",
   borderLeft: `1px solid ${vars.rule}`,
+  transition: themeTransition,
   selectors: {
     "&[data-today]": { background: todayTint },
   },

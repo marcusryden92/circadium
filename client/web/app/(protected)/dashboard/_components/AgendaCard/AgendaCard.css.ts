@@ -6,6 +6,12 @@ import { display, text, fieldLabel } from "@/lib/theme/typography.css";
 import { backdropFilters } from "@/lib/theme/effects";
 import { themeTransition } from "@/lib/theme/transitions";
 
+// The header floats over the scrolling list, so the list starts below it and
+// anything pinned under the header needs its exact height. Desktop only: on
+// mobile the header is in flow and the page scrolls.
+export const AGENDA_HEADER_HEIGHT = 60;
+export const AGENDA_LIST_TOP_PADDING = space["20"];
+
 // blur:"pseudo" lets leftCardHeader keep its own backdrop-filter sample of
 // the scrolling list; its isolation also contains the header's zIndex:100.
 export const leftCard = style([
@@ -38,6 +44,8 @@ export const leftCardHeader = style({
   left: 0,
   right: 0,
   zIndex: 100,
+  height: AGENDA_HEADER_HEIGHT,
+  boxSizing: "border-box",
   padding: "16px 20px",
   borderTopLeftRadius: radii["xl+2"],
   borderTopRightRadius: radii["xl+2"],
@@ -55,6 +63,7 @@ export const leftCardHeader = style({
     [media.mobile]: {
       position: "relative",
       top: "auto",
+      height: "auto",
       padding: `${space["3.5"]}px ${space["4"]}px`,
       borderTopLeftRadius: 0,
       borderTopRightRadius: 0,
@@ -82,7 +91,7 @@ export const openCalendarLink = style({
 export const agendaList = style({
   flex: 1,
   overflow: "auto",
-  paddingTop: space["20"],
+  paddingTop: AGENDA_LIST_TOP_PADDING,
   marginBottom: space["2"],
   selectors: {
     "&::-webkit-scrollbar": {
