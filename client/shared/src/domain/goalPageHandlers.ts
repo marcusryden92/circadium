@@ -4,7 +4,7 @@ import { calendarColors } from "./calendarColors";
 import { plannerIsCompleted } from "./plannerCompletion";
 import { detourSplicesTarget } from "./precedence/detourSplice";
 import { historyMessages } from "./historyMessages";
-import { trashItem } from "./plannerLifecycle";
+import { lifecycleOfChild, trashItem } from "./plannerLifecycle";
 import {
   MIN_ITEM_DURATION_MINUTES,
   newPlannerRow,
@@ -49,24 +49,28 @@ export function addSubtask({
         ? planner.find((p) => p.id === rootId)
         : undefined;
 
-      const newTask = newPlannerRow({
-        id: newId,
-        title: taskTitle,
-        parentId: task.id || null,
-        plannerType: PlannerType.goal,
-        isReady: rootItem?.isReady ?? false,
-        isTriaged: true,
-        duration:
-          taskDuration < MIN_ITEM_DURATION_MINUTES
-            ? MIN_ITEM_DURATION_MINUTES
-            : taskDuration,
-        sortOrder: appendKey(getSubtasksById(planner, task.id)),
-        priority: Number(task.priority),
-        userId,
-        color: (task?.color) || calendarColors[0],
-        useParentLocation: true,
-        nowIso: now.toISOString(),
-      });
+      const parent = planner.find((p) => p.id === task.id) ?? task;
+      const newTask: Planner = {
+        ...newPlannerRow({
+          id: newId,
+          title: taskTitle,
+          parentId: task.id || null,
+          plannerType: PlannerType.goal,
+          isReady: rootItem?.isReady ?? false,
+          isTriaged: true,
+          duration:
+            taskDuration < MIN_ITEM_DURATION_MINUTES
+              ? MIN_ITEM_DURATION_MINUTES
+              : taskDuration,
+          sortOrder: appendKey(getSubtasksById(planner, task.id)),
+          priority: Number(task.priority),
+          userId,
+          color: (task?.color) || calendarColors[0],
+          useParentLocation: true,
+          nowIso: now.toISOString(),
+        }),
+        ...lifecycleOfChild(parent),
+      };
 
       // A task that gains a child stops scheduling as its own block — retype
       // the parent to goal so the subtree behaves like one.

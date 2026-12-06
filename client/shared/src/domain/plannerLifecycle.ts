@@ -86,6 +86,19 @@ export function withHiddenRows(all: Planner[], next: Planner[]): Planner[] {
   return [...next, ...carried];
 }
 
+// The lifecycle columns of a row created under `parent`: the parent's own, so
+// a step added to a paused or parked item is set aside with it and comes back
+// with it, instead of showing up on its own wherever active rows are listed.
+// A row with no parent starts active.
+export function lifecycleOfChild(
+  parent: Planner | undefined,
+): Pick<Planner, "lifecycleState" | "trashedAt"> {
+  return {
+    lifecycleState: parent ? lifecycleStateOf(parent) : "ACTIVE",
+    trashedAt: parent?.trashedAt ?? null,
+  };
+}
+
 // The ids of `itemId` and everything under it. Guarded against a parent cycle
 // in stale data, which would otherwise never end.
 function subtreeIds(planner: Planner[], itemId: string): Set<string> {

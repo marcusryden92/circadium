@@ -160,4 +160,46 @@ describe("addSubtask", () => {
     expect(next.find((p) => p.id === "paused")).toBe(paused);
     expect(next.find((p) => p.id === id)?.sortOrder).toBe(3072);
   });
+
+  it.each(["PAUSED", "PARKED"] as const)(
+    "sets a step added to a %s item aside with it, at the root and under a step",
+    (state) => {
+      const goal = row({ id: "goal", lifecycleState: state });
+      const step = row({
+        id: "step",
+        parentId: "goal",
+        plannerType: "task",
+        lifecycleState: state,
+      });
+      const active = row({ id: "active" });
+      const all = [goal, step, active];
+
+      const atRoot = runAddSubtask(all, goal, 30);
+      expect(atRoot.created).toMatchObject({
+        parentId: "goal",
+        lifecycleState: state,
+        trashedAt: null,
+      });
+
+      const underStep = runAddSubtask(all, step, 30);
+      expect(underStep.created).toMatchObject({
+        parentId: "step",
+        lifecycleState: state,
+        trashedAt: null,
+      });
+    },
+  );
+
+  it("reads the parent's state from the store, not from the row it was handed", () => {
+    const stale = row({ id: "goal" });
+    const stored = row({ id: "goal", lifecycleState: "PARKED" });
+    const { created } = runAddSubtask([stored], stale, 30);
+    expect(created?.lifecycleState).toBe("PARKED");
+  });
+
+  it("leaves a step added to an active item active", () => {
+    const goal = row({ id: "goal" });
+    const { created } = runAddSubtask([goal], goal, 30);
+    expect(created?.lifecycleState).toBe("ACTIVE");
+  });
 });
