@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useRouter } from "next/navigation";
-import { vars } from "@/lib/theme";
 import type { Planner } from "@/types/prisma";
 import { useCalendarActions, useCalendarLookups } from "@/context/CalendarProvider";
 import {
@@ -126,7 +125,6 @@ export function useSubtaskEditor(task: Planner) {
     new Map(categories.map((c) => [c.id, c])),
     queueCategoryByRootId,
   );
-  const progressColor = effectiveCategory?.color ?? vars.accent.primary;
 
   // A paused target keeps its link, so the placeholder still names it.
   const linkedTarget = task.linkedItemId
@@ -287,7 +285,6 @@ export function useSubtaskEditor(task: Planner) {
     linkTargets,
     linkedTarget,
     effectiveCategory,
-    progressColor,
     titleDraft,
     setTitleDraft,
     notesDraft,

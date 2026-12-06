@@ -12,6 +12,7 @@ import {
   reminderPresets,
 } from "../../_utils/itemLifecycle";
 import {
+  iconAction,
   pickRow,
   reminderHeading,
   reminderOption,
@@ -48,9 +49,14 @@ export function ReminderPopover({
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger asChild>
-        <Button variant="ghost" size="sm" aria-label="Reminder">
-          <Bell size={12} strokeWidth={2.2} />
-          {shown ? `Remind me ${shown}` : "Remind me?"}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={iconAction}
+          aria-label={shown ? `Reminder ${shown}` : "Set a reminder"}
+          title={shown ? `Reminder ${shown}` : "Set a reminder"}
+        >
+          <Bell size={18} strokeWidth={2.2} fill="currentColor" />
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

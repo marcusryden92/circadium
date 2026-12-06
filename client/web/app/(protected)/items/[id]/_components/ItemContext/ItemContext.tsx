@@ -31,7 +31,6 @@ export interface ItemContextValue {
   toggleLocationOverride: () => void;
   changeDate: (date: Date | undefined) => void;
   toggleReady: () => void;
-  deleteItem: () => void;
   requestResetSubgoalLocations: () => void;
 }
 

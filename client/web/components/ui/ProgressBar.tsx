@@ -1,5 +1,5 @@
 import { forwardRef, type HTMLAttributes } from "react";
-import { radii, progressTrack, categoryGradient, progressTransition } from "@/lib/theme";
+import { radii, progressTrack, progressTransition } from "@/lib/theme";
 import { clamp } from "@/utils/clamp";
 
 type Props = HTMLAttributes<HTMLDivElement> & {
@@ -41,7 +41,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, Props>(
           style={{
             width: `${pct}%`,
             height: "100%",
-            background: categoryGradient(color),
+            background: color,
             borderRadius: radii["pill"],
             transition: progressTransition,
           }}

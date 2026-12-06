@@ -109,10 +109,7 @@ export function useReadinessGate({
       flashReadyMessage(parts.join(" "));
       return;
     }
-    if (item.isReady && hasCompletedActivity) {
-      flashReadyMessage("Has completed work — cannot un-ready.");
-      return;
-    }
+    if (item.isReady && hasCompletedActivity) return;
     if (item.isReady && readyDependentEntries.length > 0) {
       flashReadyMessage(
         `Required by ${readyDependentEntries

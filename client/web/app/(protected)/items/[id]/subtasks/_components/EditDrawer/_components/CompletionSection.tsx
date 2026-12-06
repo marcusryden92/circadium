@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { DateTimePicker, DurationField, ProgressBar } from "@/components/ui";
+import { vars } from "@/lib/theme";
 import { formatDurationWithZero } from "@/utils/timeFormatting";
 import type { Planner } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
@@ -61,7 +62,7 @@ export function CompletionSection({
         <ProgressBar
           value={splitCompleted}
           max={Math.max(task.duration ?? 0, 1)}
-          color={editor.progressColor}
+          color={vars.status.success}
           size="sm"
         />
       </div>

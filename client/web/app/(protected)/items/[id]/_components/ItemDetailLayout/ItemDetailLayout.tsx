@@ -40,6 +40,7 @@ import type { PlannerType } from "@/types/prisma";
 import { ItemProvider } from "../ItemContext";
 import { ItemTabs } from "../ItemTabs";
 import { LifecycleControls } from "../LifecycleControls";
+import { MAIN_ACTION_MIN_WIDTH } from "../LifecycleControls/LifecycleControls.css";
 import ItemOverviewPage from "../ItemDetailPage";
 import { ConfirmModal } from "@/components/ui";
 import {
@@ -59,11 +60,9 @@ import {
   readyCluster,
   readyHint,
   tabBodyWrap,
-  deleteDock,
   readOnlyNote,
   readOnlyBody,
 } from "./ItemDetailLayout.css";
-import { DeleteRow } from "../DeleteRow";
 
 export default function ItemDetailLayout({
   children,
@@ -268,7 +267,6 @@ export default function ItemDetailLayout({
           toggleLocationOverride: handleToggleLocationOverride,
           changeDate: handleDateChange,
           toggleReady: handleToggleReady,
-          deleteItem: lifecycle.remove,
           requestResetSubgoalLocations: () =>
             setShowResetLocationsConfirm(true),
         }}
@@ -328,54 +326,56 @@ export default function ItemDetailLayout({
                     root={rootRow}
                     allPlanner={allPlanner}
                     actions={lifecycle}
+                    readyToggle={
+                      live && showReadyToggle ? (
+                        <div className={readyCluster}>
+                          <Button
+                            variant={item.isReady ? "solid" : "glass"}
+                            size="sm"
+                            onClick={onReadyClick}
+                            style={{
+                              minWidth: MAIN_ACTION_MIN_WIDTH,
+                              justifyContent: "center",
+                              transition: interactiveTransition(
+                                "background-color",
+                                "border-color",
+                                "color",
+                              ),
+                              ...(item.isReady
+                                ? {
+                                    background: vars.status.success,
+                                    borderColor: vars.status.success,
+                                    color: vars.textOnAccent,
+                                  }
+                                : {}),
+                            }}
+                          >
+                            <Check size={14} strokeWidth={2.4} />
+                            {item.isReady ? "Ready" : "Mark ready"}
+                          </Button>
+                          {!item.isReady && (
+                            <DependencyGatePopover
+                              mode="ready"
+                              entries={dependencyBlockerEntries}
+                              onApply={applyReadyShortcut}
+                              onDisconnect={disconnectDependency}
+                            />
+                          )}
+                          {item.isReady && (
+                            <DependencyGatePopover
+                              mode="unready"
+                              entries={readyDependentEntries}
+                              onApply={applyUnreadyShortcut}
+                              onDisconnect={disconnectDependency}
+                            />
+                          )}
+                          {readyMessage && (
+                            <div className={readyHint}>{readyMessage}</div>
+                          )}
+                        </div>
+                      ) : null
+                    }
                   />
-                  {live && showReadyToggle && (
-                    <div className={readyCluster}>
-                      <Button
-                        variant={item.isReady ? "solid" : "glass"}
-                        size="sm"
-                        onClick={onReadyClick}
-                        style={{
-                          minWidth: 124,
-                          justifyContent: "center",
-                          transition: interactiveTransition(
-                            "background-color",
-                            "border-color",
-                            "color",
-                          ),
-                          ...(item.isReady
-                            ? {
-                                background: vars.status.success,
-                                borderColor: vars.status.success,
-                                color: vars.textOnAccent,
-                              }
-                            : {}),
-                        }}
-                      >
-                        <Check size={12} strokeWidth={2.4} />
-                        {item.isReady ? "Ready" : "Mark ready"}
-                      </Button>
-                      {!item.isReady && (
-                        <DependencyGatePopover
-                          mode="ready"
-                          entries={dependencyBlockerEntries}
-                          onApply={applyReadyShortcut}
-                          onDisconnect={disconnectDependency}
-                        />
-                      )}
-                      {item.isReady && (
-                        <DependencyGatePopover
-                          mode="unready"
-                          entries={readyDependentEntries}
-                          onApply={applyUnreadyShortcut}
-                          onDisconnect={disconnectDependency}
-                        />
-                      )}
-                      {readyMessage && (
-                        <div className={readyHint}>{readyMessage}</div>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -387,9 +387,6 @@ export default function ItemDetailLayout({
                     subtasksEnabled={isGoal}
                   />
                   <div className={tabBodyWrap}>{children}</div>
-                  <div className={deleteDock}>
-                    <DeleteRow />
-                  </div>
                 </>
               ) : (
                 <>

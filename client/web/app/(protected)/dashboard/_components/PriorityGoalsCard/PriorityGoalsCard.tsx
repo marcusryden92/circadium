@@ -1,4 +1,4 @@
-import { space, progressTrack, categoryGradient } from "@/lib/theme";
+import { space, progressTrack, vars } from "@/lib/theme";
 import { Caption, CategoryDot, Glass, Loader } from "@/components/ui";
 import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
 import { activateOnEnterOrSpace } from "@/utils/keyboard";
@@ -69,7 +69,7 @@ export function PriorityGoalsCard({ isLoaded, goals, onOpenGoal }: Props) {
                   className={goalFill}
                   style={{
                     width: `${g.pct}%`,
-                    background: categoryGradient(color),
+                    background: vars.status.success,
                   }}
                 />
               </div>

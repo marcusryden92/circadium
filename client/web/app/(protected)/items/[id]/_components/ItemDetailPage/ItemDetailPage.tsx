@@ -56,7 +56,6 @@ import {
 export default function ItemOverviewPage() {
   const {
     item,
-    category,
     pct,
     totalDuration,
     completedDuration,
@@ -68,7 +67,6 @@ export default function ItemOverviewPage() {
   const isGoal = item.plannerType === "goal";
   const isTask = item.plannerType === "task";
   const isPlan = item.plannerType === "plan";
-  const areaColor = category?.color ?? vars.accent.primary;
   const showProgress = isGoal && totalSubtasks > 0;
   // Goal-typed leaves can carry splitting too (subtree leaves are goal-typed);
   // a goal WITH subtasks keeps the subtask progress bar — root splitting is
@@ -155,7 +153,7 @@ export default function ItemOverviewPage() {
             </div>
             <ProgressBar
               value={pct}
-              color={areaColor}
+              color={vars.status.success}
               size="lg"
               className={progressTrack}
             />
@@ -185,7 +183,7 @@ export default function ItemOverviewPage() {
             </div>
             <ProgressBar
               value={splitPct}
-              color={areaColor}
+              color={vars.status.success}
               size="lg"
               className={splitProgressTrack}
             />
