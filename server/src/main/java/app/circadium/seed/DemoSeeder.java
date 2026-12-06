@@ -38,6 +38,9 @@ public class DemoSeeder implements CommandLineRunner {
     private static final String[] WEEK_DAYS =
             {"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"};
     private static final String WEEKLY = "{\"freq\":\"weekly\",\"interval\":1,\"until\":null}";
+    private static final String DAILY = "{\"freq\":\"daily\",\"interval\":1,\"until\":null}";
+    private static final DateTimeFormatter DAY_KEY =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
 
     private static final String HOME = "seed-location-home";
     private static final String WORK = "seed-location-work";
@@ -70,9 +73,10 @@ public class DemoSeeder implements CommandLineRunner {
         seedTemplates(dbNow);
         seedPlanners(now, dbNow);
         seedPlans(now, dbNow);
+        seedLifecycleScenarios(now, dbNow);
 
         log.info("Seeding completed: admin@circadium.app (onboarded) + demo dataset: 4 locations, "
-                + "8 travel times, 5 categories, 12 templates, {} planner rows", plannerRows);
+                + "8 travel times, 5 categories, 12 templates, lifecycle scenarios, {} planner rows", plannerRows);
     }
 
     /** The reseed never deletes the admin (the TS seed's upsert semantics), so sessions survive it. */
@@ -202,12 +206,12 @@ public class DemoSeeder implements CommandLineRunner {
                                 Node.leaf("Hero section", 60),
                                 Node.leaf("Contact form", 45)),
                         Node.leaf("Deploy", 30)),
-                "seed-goal-1", null, 0, "#60A5FA", PROFESSIONAL, deadline(now, 21), dbNow);
+                "seed-goal-1", null, 0, "#60A5FA", PROFESSIONAL, deadline(now, 21), Lifecycle.ACTIVE, dbNow);
         insertTree(Node.branch("Spring garden overhaul",
                         Node.leaf("Clear the beds", 90),
                         Node.leaf("Buy soil and seeds", 45),
                         Node.leaf("Plant vegetables", 120)),
-                "seed-goal-2", null, 0, "#F87171", FAMILY, deadline(now, 35), dbNow);
+                "seed-goal-2", null, 0, "#F87171", FAMILY, deadline(now, 35), Lifecycle.ACTIVE, dbNow);
 
         insertPlanner("seed-recurring-1", "Weekly review", null, "task", 30, null, null, WEEKLY,
                 "{\"days\":[0],\"ranges\":null}", 0, 5, "#60A5FA", null, false, PROFESSIONAL, dbNow);
@@ -222,6 +226,158 @@ public class DemoSeeder implements CommandLineRunner {
                 null, 0, 4, "#60A5FA", WORK, false, PROFESSIONAL, dbNow);
         insertPlanner("seed-plan-3", "Family dinner", null, "plan", 120, null, starts(now, 2), WEEKLY,
                 null, 0, 4, "#DC2626", null, false, FAMILY, dbNow);
+    }
+
+    /**
+     * One item per lifecycle state and prompt, titled by what it demonstrates, so a first sign-in shows every
+     * lifecycle feature. Every date is relative to the moment of seeding. The dashboard's bar says one thing
+     * at a time: the six older unanswered placements ask for a catch-up first, then the postponed item asks to
+     * be parked, then the paused item's reminder appears.
+     */
+    private void seedLifecycleScenarios(Instant now, LocalDateTime dbNow) {
+        String ahead = deadline(now, 30);
+
+        // The reminder day is today, so the bar offers Resume, remind later or Park it.
+        insertTree(Node.branch("Paused: reminder due today",
+                        Node.leaf("Sort the old paperwork", 45),
+                        Node.leaf("File the receipts", 30)),
+                "seed-lc-paused-reminder", null, 0, "#A78BFA", PROFESSIONAL, ahead,
+                Lifecycle.paused(iso(now.truncatedTo(ChronoUnit.DAYS))), dbNow);
+        insertRow("seed-lc-paused-plain", "Paused: no reminder date", null, "task", 40, null, null, null, null,
+                0, 4, "#A78BFA", null, false, null, Lifecycle.paused(null), null, null, dbNow);
+
+        insertTree(Node.branch("Parked: a goal for later",
+                        Node.leaf("Collect ideas", 30),
+                        Node.leaf("Pick a direction", 45)),
+                "seed-lc-parked", null, 0, "#94A3B8", FAMILY, ahead, Lifecycle.parked(), dbNow);
+
+        seedArchivedAsCompleted(now, dbNow, ahead);
+        insertTree(Node.branch("Archived: let go",
+                        Node.leaf("Research the course", 60),
+                        Node.leaf("Sign up", 20)),
+                "seed-lc-archived-let-go", null, 0, "#94A3B8", PROFESSIONAL, ahead,
+                Lifecycle.archived("LET_GO"), dbNow);
+
+        insertTree(Node.branch("Trash: recent goal",
+                        Node.leaf("Draft the outline", 45),
+                        Node.leaf("Write the first page", 60)),
+                "seed-lc-trash-goal", null, 0, "#F87171", PROFESSIONAL, ahead,
+                Lifecycle.trashed(iso(now.minus(1, ChronoUnit.DAYS))), dbNow);
+
+        insertTree(Node.branch("Trash: one step trashed on its own",
+                        Node.leaf("Live step one", 45),
+                        Node.leaf("Live step two", 30),
+                        Node.leaf("Trashed step", 30)),
+                "seed-lc-trash-step", null, 0, "#34D399", FAMILY, ahead, Lifecycle.ACTIVE, dbNow);
+        jdbc.update("""
+                UPDATE "Planners" SET "lifecycleState" = 'TRASHED', "trashedAt" = ? WHERE "id" = ?
+                """, iso(now.minus(2, ChronoUnit.DAYS)), "seed-lc-trash-step-3");
+
+        // Thirty days of retention minus one: the next load's purge still leaves it.
+        insertRow("seed-lc-trash-expiring", "Trash: expires tomorrow", null, "task", 30, null, null, null,
+                null, 0, 4, "#F87171", null, false, null,
+                Lifecycle.trashed(iso(now.minus(29, ChronoUnit.DAYS))), null, null, dbNow);
+
+        insertRow("seed-lc-park-prompt", "Park prompt: postponed three times", null, "task", 60, null, null,
+                null, null, 0, 4, "#F59E0B", null, false, null, Lifecycle.postponed(3), null, null, dbNow);
+
+        // A past placement of an uncompleted task is what the Agenda lists. The web regenerates the
+        // engine output on its first load and keeps every past placement of such a task, so these rows
+        // outlast it.
+        String[] agenda = {"Agenda: missed this morning", "Agenda: missed yesterday", "Agenda: missed two days ago"};
+        Instant[] agendaEnds = {now.minus(2, ChronoUnit.HOURS), now.minus(1, ChronoUnit.DAYS),
+                now.minus(2, ChronoUnit.DAYS)};
+        for (int i = 0; i < agenda.length; i++) {
+            String id = "seed-lc-agenda-" + (i + 1);
+            insertRow(id, agenda[i], null, "task", 30, null, null, null, null, 0, 4, "#60A5FA", null, false,
+                    null, Lifecycle.ACTIVE, null, null, dbNow);
+            insertPlacement(id, agenda[i], "task", agendaEnds[i], 30, "#60A5FA", dbNow);
+        }
+
+        for (int i = 0; i < 6; i++) {
+            String id = "seed-lc-catch-up-" + (i + 1);
+            String title = "Catch-up: unanswered " + (i + 5) + " days ago";
+            insertRow(id, title, null, "task", 30, null, null, null, null, 0, 4, "#60A5FA", null, false, null,
+                    Lifecycle.ACTIVE, null, null, dbNow);
+            insertPlacement(id, title, "task", now.minus(i + 5, ChronoUnit.DAYS), 30, "#60A5FA", dbNow);
+        }
+
+        seedRepeatingOccurrence(now, dbNow);
+        seedColdLoadGuard(now, dbNow);
+    }
+
+    /**
+     * A goal whose steps were all completed in the past, in the Archive as COMPLETED. The goal carries its
+     * own completion (the coupling completes a goal from its steps), so neither the completion coupling nor
+     * the load sweep has anything left to do with it.
+     */
+    private void seedArchivedAsCompleted(Instant now, LocalDateTime dbNow, String deadline) {
+        Lifecycle archived = Lifecycle.archived("COMPLETED");
+        Instant firstStart = now.minus(6, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+        Instant firstEnd = firstStart.plus(60, ChronoUnit.MINUTES);
+        Instant secondStart = now.minus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+        Instant secondEnd = secondStart.plus(30, ChronoUnit.MINUTES);
+        String id = "seed-lc-archived-completed";
+        insertRow(id + "-1", "Book the venue", id, "task", 60, null, null, null, null, SORT_STEP, 4, "#34D399",
+                null, true, null, archived.forStep(), iso(firstStart), iso(firstEnd), dbNow);
+        insertRow(id + "-2", "Send the invitations", id, "task", 30, null, null, null, null, 2 * SORT_STEP, 4,
+                "#34D399", null, true, null, archived.forStep(), iso(secondStart), iso(secondEnd), dbNow);
+        insertRow(id, "Archived: completed goal", null, "goal", 90, deadline, null, null, null, 0, 4, "#34D399",
+                null, false, PROFESSIONAL, archived, iso(firstStart), iso(secondEnd), dbNow);
+    }
+
+    /**
+     * A daily item whose period yesterday ended without an answer: Drop skips that one period instead of
+     * trashing the item. An occurrence is keyed by the local day it belongs to and the web regenerates the
+     * engine output without a past occurrence, so this row lasts until the first regeneration the user
+     * triggers by answering something.
+     */
+    private void seedRepeatingOccurrence(Instant now, LocalDateTime dbNow) {
+        String id = "seed-lc-repeating";
+        String title = "Repeating: yesterday unanswered";
+        insertRow(id, title, null, "task", 30, null, null, DAILY, null, 0, 4, "#2DD4BF", null, false, null,
+                Lifecycle.ACTIVE, null, null, DbTime.toDb(now.minus(10, ChronoUnit.DAYS)));
+        String key = DAY_KEY.format(now.minus(1, ChronoUnit.DAYS)) + "T00:00";
+        insertPlacement(id + "|" + key, title, "task", now.minus(1, ChronoUnit.DAYS), 30, "#2DD4BF", dbNow);
+    }
+
+    /**
+     * The web regenerates the engine output on a cold load only when it holds no category or travel events at
+     * all. One future window occurrence keeps that first regeneration from running, so the repeating
+     * occurrence above is still on the Agenda when the user first looks.
+     */
+    private void seedColdLoadGuard(Instant now, LocalDateTime dbNow) {
+        Instant day = now.plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.DAYS);
+        while (day.atOffset(ZoneOffset.UTC).getDayOfWeek().getValue() > 5) {
+            day = day.plus(1, ChronoUnit.DAYS);
+        }
+        int weekday = day.atOffset(ZoneOffset.UTC).getDayOfWeek().getValue();
+        jdbc.update("""
+                INSERT INTO "CategoryEvents" ("id", "start", "end", "categoryTimeWindowId", "categoryId",
+                    "userId", "createdAt", "updatedAt")
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, "seed-window-deep-work-" + weekday + "|" + DAY_KEY.format(day),
+                iso(day.plus(9, ChronoUnit.HOURS)), iso(day.plus(12, ChronoUnit.HOURS)),
+                "seed-window-deep-work-" + weekday, DEEP_WORK, USER_ID, dbNow, dbNow);
+    }
+
+    /** A scheduled block the engine placed and the user never answered, in the shape its output stores. */
+    private void insertPlacement(String eventId, String title, String plannerType, Instant end,
+            int minutes, String color, LocalDateTime dbNow) {
+        jdbc.update("""
+                INSERT INTO "SimpleEvents" ("id", "title", "start", "end", "userId", "backgroundColor",
+                    "borderColor", "createdAt", "updatedAt")
+                VALUES (?, ?, ?, ?, ?, ?, 'transparent', ?, ?)
+                """, eventId, title, DbTime.toDb(end.minus(minutes, ChronoUnit.MINUTES)), DbTime.toDb(end),
+                USER_ID, color, dbNow, dbNow);
+        jdbc.update("""
+                INSERT INTO "EventExtendedProps" ("id", "plannerType", "eventType", "eventId")
+                VALUES (?, ?::"PlannerType", 'planner'::"EventType", ?)
+                """, "seed-ext-" + eventId, plannerType, eventId);
+    }
+
+    private static String iso(Instant instant) {
+        return ISO_MILLIS.format(instant);
     }
 
     private static String deadline(Instant now, int days) {
@@ -247,19 +403,23 @@ public class DemoSeeder implements CommandLineRunner {
     /**
      * Children before their parent (parentId has no DB foreign key), each branch's duration the rolled-up
      * sum of its leaves — the retired TS generator's conventions. categoryId and a deadline ride the root
-     * only; descendants inherit both by parent-chain walk.
+     * only; descendants inherit both by parent-chain walk. The lifecycle stamp follows a transition's own
+     * rule: every row carries the state and the shared trashedAt, the root alone the reminder, the archive
+     * reason and the postpone count.
      */
     private int insertTree(Node node, String id, String parentId, int siblingIndex, String color,
-            String categoryId, String deadline, LocalDateTime now) {
+            String categoryId, String deadline, Lifecycle life, LocalDateTime now) {
         int childSum = 0;
         for (int i = 0; i < node.children().size(); i++) {
-            childSum += insertTree(node.children().get(i), id + "-" + (i + 1), id, i, color, null, null, now);
+            childSum += insertTree(node.children().get(i), id + "-" + (i + 1), id, i, color, null, null,
+                    life.forStep(), now);
         }
         boolean leaf = node.children().isEmpty();
         boolean root = parentId == null;
         int duration = leaf ? node.duration() : childSum;
-        insertPlanner(id, node.title(), parentId, leaf ? "task" : "goal", duration, deadline, null, null,
-                null, root ? 0 : (siblingIndex + 1) * SORT_STEP, 4, color, null, !root, categoryId, now);
+        insertRow(id, node.title(), parentId, leaf ? "task" : "goal", duration, deadline, null, null, null,
+                root ? 0 : (siblingIndex + 1) * SORT_STEP, 4, color, null, !root, categoryId, life, null, null,
+                now);
         return duration;
     }
 
@@ -267,13 +427,59 @@ public class DemoSeeder implements CommandLineRunner {
             String deadline, String starts, String recurrence, String allowedTimes, double sortOrder,
             int priority, String color, String locationId, boolean useParentLocation, String categoryId,
             LocalDateTime now) {
+        insertRow(id, title, parentId, plannerType, duration, deadline, starts, recurrence, allowedTimes,
+                sortOrder, priority, color, locationId, useParentLocation, categoryId, Lifecycle.ACTIVE, null,
+                null, now);
+    }
+
+    private void insertRow(String id, String title, String parentId, String plannerType, int duration,
+            String deadline, String starts, String recurrence, String allowedTimes, double sortOrder,
+            int priority, String color, String locationId, boolean useParentLocation, String categoryId,
+            Lifecycle life, String completedStart, String completedEnd, LocalDateTime createdAt) {
         plannerRows++;
         jdbc.update("""
                 INSERT INTO "Planners" ("id", "title", "parentId", "plannerType", "isReady", "isTriaged",
-                    "lifecycleState", "duration", "deadline", "starts", "recurrence", "allowedTimes", "sortOrder",
-                    "priority", "userId", "color", "locationId", "useParentLocation", "categoryId", "createdAt")
-                VALUES (?, ?, ?, ?::"PlannerType", true, true, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, id, title, parentId, plannerType, duration, deadline, starts, recurrence, allowedTimes,
-                sortOrder, priority, USER_ID, color, locationId, useParentLocation, categoryId, now);
+                    "lifecycleState", "archivedReason", "pausedRemindAt", "trashedAt", "postponeCount",
+                    "duration", "deadline", "starts", "recurrence", "allowedTimes", "sortOrder", "priority",
+                    "userId", "color", "locationId", "useParentLocation", "categoryId", "completedStartTime",
+                    "completedEndTime", "createdAt")
+                VALUES (?, ?, ?, ?::"PlannerType", true, true, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?)
+                """, id, title, parentId, plannerType, life.state(), life.archivedReason(),
+                life.pausedRemindAt(), life.trashedAt(), life.postponeCount(), duration, deadline, starts,
+                recurrence, allowedTimes, sortOrder, priority, USER_ID, color, locationId, useParentLocation,
+                categoryId, completedStart, completedEnd, createdAt);
+    }
+
+    /** The lifecycle columns of one row, as the transition that put it there would have stamped them. */
+    private record Lifecycle(String state, String archivedReason, String pausedRemindAt, String trashedAt,
+            int postponeCount) {
+
+        static final Lifecycle ACTIVE = new Lifecycle("ACTIVE", null, null, null, 0);
+
+        static Lifecycle paused(String remindAt) {
+            return new Lifecycle("PAUSED", null, remindAt, null, 0);
+        }
+
+        static Lifecycle parked() {
+            return new Lifecycle("PARKED", null, null, null, 0);
+        }
+
+        static Lifecycle archived(String reason) {
+            return new Lifecycle("ARCHIVED", reason, null, null, 0);
+        }
+
+        static Lifecycle trashed(String trashedAt) {
+            return new Lifecycle("TRASHED", null, null, trashedAt, 0);
+        }
+
+        static Lifecycle postponed(int count) {
+            return new Lifecycle("ACTIVE", null, null, null, count);
+        }
+
+        /** A step carries the state and the Trash stamp, never the root-only fields. */
+        Lifecycle forStep() {
+            return new Lifecycle(state, null, null, trashedAt, 0);
+        }
     }
 }
