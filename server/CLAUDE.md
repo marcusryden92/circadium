@@ -58,7 +58,7 @@ Deploys run from `.github/workflows/server-ci.yml` after `verify`, on pushes tha
 
 | Branch | Fly app | Host | Config | GitHub secret |
 |---|---|---|---|---|
-| `feature/server` | `circadium-server-staging` | `api.staging.circadium.app` | `fly.toml` | `FLY_API_TOKEN_STAGING` |
+| `staging` | `circadium-server-staging` | `api.staging.circadium.app` | `fly.toml` | `FLY_API_TOKEN_STAGING` |
 | `main` | `circadium-server` | `api.circadium.app` | `fly.prod.toml` | `FLY_API_TOKEN_PROD` |
 
 Each secret is a deploy token for its own app only. Both apps run one always-on machine in
