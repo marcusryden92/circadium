@@ -33,3 +33,4 @@ next-env.d.ts
 
 # Agent worktrees are checkouts of other branches, never content of this one.
 .claude/worktrees/
+.skylla/trees/
