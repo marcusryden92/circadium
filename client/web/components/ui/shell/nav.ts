@@ -8,9 +8,9 @@ import {
   Waypoints,
   Orbit,
   MapPin,
-  Repeat,
+  Salad,
   GraduationCap,
-  MessageSquare,
+  Speech,
   MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -55,7 +55,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: "habits",
     label: "Habits",
-    icon: Repeat,
+    icon: Salad,
     href: "/habits",
     kind: "route",
   },
@@ -104,7 +104,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: "feedback",
     label: "Feedback",
-    icon: MessageSquare,
+    icon: Speech,
     href: "/feedback",
     kind: "route",
   },
