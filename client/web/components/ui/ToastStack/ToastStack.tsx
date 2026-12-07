@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@circadium/shared/state/store";
 import { removeToast, type Toast } from "@circadium/shared/state/slices/toastSlice";
-import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
+import { useShellPortalTarget } from "@/components/ui/shell/_context/ShellPortalContext";
 import { stack, toastItem } from "./ToastStack.css";
 
 // Must match the toastLife animation duration in ToastStack.css.ts.

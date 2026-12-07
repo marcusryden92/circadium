@@ -29,8 +29,8 @@ import type { RuntimeEventExtendedProps } from "@/types/ui";
 import { Button, TypeBadge } from "@/components/ui";
 import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
 import { CalendarPopover } from "../CalendarPopover";
-import { PopoverColorPicker } from "../PopoverColorPicker";
-import { PopoverLocationPicker } from "../PopoverLocationPicker";
+import { PopoverColorPicker } from "../popover/PopoverColorPicker";
+import { PopoverLocationPicker } from "../popover/PopoverLocationPicker";
 import {
   POPOVER_WIDTH,
   popoverBody,

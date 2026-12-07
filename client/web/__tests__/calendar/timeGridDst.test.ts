@@ -2,7 +2,7 @@ import {
   createSpan,
   moveSpan,
   resizeSpan,
-} from "@/components/calendar/timeGrid/timeGridGeometry";
+} from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 
 // Pinned to a DST zone so the assertions bite on a UTC CI runner too.
 // Europe/Stockholm springs forward on Sunday 2026-03-29.

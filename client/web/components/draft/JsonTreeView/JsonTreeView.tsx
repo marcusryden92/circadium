@@ -10,7 +10,7 @@ import {
 } from "@/components/ui";
 import { diffSubtreeHasChanges, type DiffNode } from "@circadium/shared/draft/diffDraftTree";
 import { PLANNER_FIELD_LABELS } from "@circadium/shared/domain/plannerFieldLabels";
-import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge";
 import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
   formatDurationWithZero,

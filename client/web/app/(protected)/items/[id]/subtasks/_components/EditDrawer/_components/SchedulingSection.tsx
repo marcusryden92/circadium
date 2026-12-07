@@ -8,7 +8,7 @@ import {
   FieldStack,
   Switch,
 } from "@/components/ui";
-import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
+import { locationComboboxOptions } from "@/components/events/popover/PopoverLocationPicker";
 import { DEFAULT_SPLITTING_SETTINGS, SplittingFields } from "@/components/tasks/SplittingFields";
 import type { Planner } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";

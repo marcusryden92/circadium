@@ -95,7 +95,7 @@ import { applyHabitChanges } from "@/lib/api/habits";
 import { hydrateHabits } from "@circadium/shared/state/slices/habitsSlice";
 import { WindowsView } from "@/components/draft/WindowsView";
 import { PrecedenceView } from "@/components/draft/PrecedenceView";
-import { HabitsView } from "@/components/draft/HabitsView/HabitsView";
+import { HabitsView } from "@/components/draft/HabitsView";
 import { AssistantGate } from "@/components/draft/AssistantGate";
 import { diffDraftForest } from "@circadium/shared/draft/diffDraftForest";
 import { diffSubtreeHasChanges } from "@circadium/shared/draft/diffDraftTree";

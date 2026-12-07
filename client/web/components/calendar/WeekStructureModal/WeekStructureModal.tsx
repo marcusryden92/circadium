@@ -12,13 +12,13 @@ import {
   Grain,
   useShellOverlay,
 } from "@/components/ui";
-import { useShellPortalTarget } from "@/components/ui/shell/ShellPortalContext";
+import { useShellPortalTarget } from "@/components/ui/shell/_context/ShellPortalContext";
 import { useCalendarUserId } from "@/context/CalendarProvider";
 import { useCategories, useWeekStartDay } from "@/hooks/useCalendarData";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Category, EventTemplate } from "@/types/prisma";
 import { rangeAllowed } from "@circadium/shared/calendar-core/edit";
-import type { TimeSpan } from "@/components/calendar/timeGrid/timeGridGeometry";
+import type { TimeSpan } from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 
 import { TEMPLATE_PALETTE } from "./constants";
 import {

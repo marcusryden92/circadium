@@ -1,0 +1,142 @@
+SKYLLA here, on `feature/server` in circadium. Ready when you are: what should we work on?
+---
+**Yes: the loop can stay in the browser and the key never leaves the server.** That is what I propose.
+
+**How it works**
+- The shared TS engine keeps running the tool loop and draft ops in the browser, but stops calling `api.anthropic.com`. Its existing `baseURL` seam points at a new authenticated streaming endpoint on the Java API.
+- Java checks the session cookie, attaches `ANTHROPIC_API_KEY` (a Fly secret, never in the bundle or any response), forwards to Anthropic and streams the answer back.
+- BYOK goes entirely: the device vault (`lib/aiKey.ts`), the key-entry gate, the key UI in Settings and onboarding, and the `BYOK` enum value. A Flyway migration moves existing `BYOK` rows to `MANAGED`.
+
+**What this does not protect against**
+
+The key is safe, but the browser still writes the request. A signed-in user could send their own prompts through the endpoint and use it as a free Claude API. Only porting the whole loop to Java closes that, which is a multi-week job and duplicates the draft logic. I would bound the damage on the proxy instead:
+- only the messages call is forwarded, and only for models in the shared lineup
+- `max_tokens` and request size are capped
+- each user has a daily token budget
+- an account-wide monthly ceiling switches the assistant off when hit, like the travel API budget
+
+**Defaults I picked for the questions you missed**
+- **Access:** every signed-in account can use it, with the caps above and the on/off toggle kept. The alternative is admin-enabled accounts only, which is the lowest cost exposure; say so if you prefer it.
+- **Model picker:** it stays; the server rejects anything outside the lineup.
+- **Budget numbers:** they live in config, and I will report the defaults I set.
+
+**What I need from you later:** an Anthropic API key for the app, set as a Fly secret on staging. Until it is set the endpoint answers 503 and deploys are unaffected.
+
+**Plan:** LARGE, 2 parallel workers in worktrees. Opus takes the server proxy, budgets and migration, because that is secrets and data-migration work. Sonnet takes the client removal and rewiring, which is low-stakes and checkable with `tsc` and tests. I review the server diff myself before landing either.
+
+@@PLAN {"summary":"Remove BYOK; Java API owns the Anthropic key behind an authenticated streaming proxy with model allowlist, max_tokens cap, per-user daily budget and global monthly ceiling; browser tool loop stays in shared TS and targets the proxy. Flyway migrates BYOK rows to MANAGED. Orchestrator reviews the server diff, lands both branches by cherry-pick, runs full verify once.","workers":[{"name":"ai-server","model":"opus","task":"Java: /ai proxy endpoint streaming to Anthropic with the app key (503 when unconfigured), model allowlist, max_tokens and body caps, per-user daily token budget + global monthly ceiling (new Flyway migration), remove AiMode.BYOK with data migration to MANAGED, ProfileController/session updates, integration tests with a fake upstream, application.yml + server/CLAUDE.md"},{"name":"ai-client","model":"sonnet","task":"Web + shared: delete lib/aiKey.ts vault and its test, replace key-entry AssistantGate with an on/off gate, simplify AiAccessContext to server mode only, point the Anthropic client factory at the Java proxy with cookie credentials, update Settings AISection, onboarding AI step, tutorials copy, engine error wording for budget/unavailable answers, shared AiMode enum, tests, client/web/CLAUDE.md"}],"estimate_eq":1.6}
+---
+Waiting for your approval of the plan before I spawn anything. If you would rather have admin-enabled accounts only, or a single server-pinned model, say so and I will adjust the plan first.
+---
+The brief with the shared wire contract is written; spawning the two workers now.
+
+@@SPAWN {"name":"ai-server","model":"opus","worktree":true,"prompt":"You are the `ai-server` worker in the circadium monorepo (Spring Boot API under server/). Task: remove the BYOK AI mode and add an authenticated streaming proxy endpoint through which the Java API, holding the app's ANTHROPIC_API_KEY, forwards the assistant's Anthropic Messages calls, with validation, throttling, metering and budgets, plus the Flyway migration that retires the BYOK enum value. This is secrets and data-migration work: correctness and not leaking the key matter more than speed. Your full instructions and the wire contract shared with a parallel client worker are in the brief at the absolute path C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-04T15-34-54\\ai-managed-brief.md (it is an untracked file in the main checkout, not in your worktree; read it from that path, read-only). Read the whole brief first, then server/CLAUDE.md in your worktree, then follow the sections 'Wire contract', 'Repo rules' and 'ai-server'. Edit only files inside your own worktree, only under server/. Commit on your branch when done and finish with the report the brief asks for, including the exact config keys and env var names you introduced and their defaults."}
+
+@@SPAWN {"name":"ai-client","model":"sonnet","worktree":true,"prompt":"You are the `ai-client` worker in the circadium monorepo (pnpm workspace under client/: the Next.js app in client/web and the shared TS package in client/shared). Task: remove the BYOK option of the AI assistant entirely (device key vault, key entry UI, BYOK enum value, all wording) and point the in-browser assistant engine at the Java API's new proxy endpoint instead of api.anthropic.com. A parallel worker builds the server side; you never edit server/. Your full instructions and the wire contract are in the brief at the absolute path C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-04T15-34-54\\ai-managed-brief.md (an untracked file in the main checkout, not in your worktree; read it from that path, read-only). Read the whole brief first and follow the sections 'Wire contract', 'Repo rules' and 'ai-client'. Important: never read client/web/CLAUDE.md in full (213 KB, it will exhaust your context); Grep it and Read only the line ranges you must edit. Edit only files inside your own worktree, only under client/. Do not run full lint or full test suites; run only the checks the brief lists. Commit on your branch when done and finish with the report the brief asks for, including the list of privacy-policy statements you changed."}
+---
+Client branch reviewed and landed locally; type-checks pass. Running its tests and lint on the changed files now, while the server worker is still building.
+---
+The client half is accepted: it is cherry-picked onto `feature/server` locally (not pushed), type-checks pass for web and shared, the 108 touched tests pass, and lint on the changed files is clean. The server worker is still running; I will review its diff myself when it reports.
+
+@@KILL {"name":"ai-client","reason":"Result reviewed, cherry-picked onto feature/server and verified; no follow-up."}
+---
+Server diff reviewed and landed locally; I added one missing error mapping on the client. Committing that, then running the full server build and tests.
+---
+Both halves are landed locally on `feature/server` (four commits, nothing pushed). The full server build and test run is in progress, and the finished client worktree is being removed (slow on Windows because of its `node_modules`). I will run the full client suite once the server run finishes, then report.
+
+The server worker's result is accepted after my review of its diff, so it can go.
+
+@@KILL {"name":"ai-server","reason":"Diff reviewed at orchestrator tier and cherry-picked onto feature/server; no follow-up."}
+---
+Cleanup of both worktrees is running in the background alongside the server build; I will continue when the build finishes.
+---
+Both worktrees and their branches are gone. The server build is still running; I will pick up when it reports.
+---
+Server build passes: 422 tests, no failures. Running the full client lint and test suites once on the merged branch.
+---
+You've hit your 5-hour limit · resets 7:40pm (Europe/Stockholm) · out of usage credits
+---
+State after the restart is intact: all four commits are on `feature/server`, both workers are already finished and killed. Only the full client lint and test run was cut off, so I am rerunning it.
+---
+The full client lint and test run is going again; I will report as soon as it finishes.
+---
+BYOK is removed and the Java API now owns the Anthropic key. The work is four local commits on `feature/server`, verified but not pushed, and not yet tried against the real Anthropic API because there is no app key yet.
+
+**What changed**
+- **Client:** the device key vault, the key-entry gate and the key UI in Settings and onboarding are gone. The gate is now a single "Turn on the assistant" action. The tool loop still runs in the browser, but its Anthropic client points at `POST {API}/ai/v1/messages` with the session cookie.
+- **Server:** the new `ai` package relays the stream on the app's key. It validates each request (lineup models only, `max_tokens` capped at 16000, body up to 2 MB, no Anthropic server tools), throttles per user, and meters token usage.
+- **Database:** `V3` moves existing `BYOK` accounts to `MANAGED` and rebuilds the enum without `BYOK`; `V4` adds the two usage tables.
+
+**Verification:** the full server `verify` passes (422 tests) and the full client lint, type-check and tests pass (771 shared, 957 web). The streaming tests use a hand-written Anthropic stream, not a recorded one.
+
+**Budget defaults (my picks, all env-overridable)**
+
+| Setting | Default | Env var |
+|---|---|---|
+| Per-user daily budget | 4,000,000 units | `AI_USER_DAILY_UNITS` |
+| App-wide monthly ceiling | 40,000,000 units | `AI_GLOBAL_MONTHLY_UNITS` |
+| Requests per user per minute | 60 | `AI_REQUESTS_PER_MINUTE` |
+| Concurrent streams per user | 2 | `AI_MAX_CONCURRENT_STREAMS` |
+
+A unit is one Sonnet input token; output counts 5x, and Opus counts 1.67x. That Opus multiplier is my estimate, not a checked price. If Sonnet input costs $3 per million tokens, the defaults come to roughly $12 per user per day and $120 per month for the whole app.
+
+**Things you should know**
+- **Privacy policy:** three statements in `app/privacy/page.tsx` were corrected to say requests now go through your server on Circadium's Anthropic account. Worth a read from you since it is legal copy.
+- **Abuse:** a signed-in user can still send their own prompts through the endpoint; the caps above bound what that can cost.
+- **Deploys:** a server deploy's 75-second drain cuts off an assistant response still streaming at that moment.
+- **Data export:** the usage rows are not part of the GDPR export.
+
+**What I need from you**
+1. An Anthropic API key for the app, set as `ANTHROPIC_API_KEY` on `circadium-server-staging` (`fly secrets set ANTHROPIC_API_KEY=...` from `server/`, so the key stays out of this chat). Until then the endpoint answers 503 and the assistant shows "not available".
+2. A go-ahead to push `feature/server`. That deploys the server to staging and runs both migrations on the staging database.
+
+@@DONE {"summary":"BYOK removed; Java API owns the Anthropic key behind POST /ai/v1/messages with validation, throttle, metering and budgets; migrations V3 (BYOK to MANAGED) and V4 (usage tables). Four commits on feature/server, full server verify and full client lint/tests green, not pushed. Pending from the user: ANTHROPIC_API_KEY Fly secret on staging and approval to push."}
+---
+The key is staged as `ANTHROPIC_API_KEY` on `circadium-server-staging`. I staged it without restarting the machine, so it takes effect with the next staging deploy, which is the push of `feature/server`.
+
+- **Key check:** Anthropic accepts the key, and both lineup models (`claude-opus-4-8`, `claude-sonnet-5`) are available on it.
+- **Not done:** prod is untouched, and nothing is pushed.
+- **Exposure:** the key is now in this session's transcript on your machine. If you would rather it were not, rotate it after testing and set the new one yourself with `fly secrets set` from `server/`.
+
+Say the word and I will push `feature/server`. That deploys the server to staging and runs both migrations on the staging database. I will then watch the deploy and try an assistant turn end to end.
+---
+Pushed; staging deployed and the client CI is green, but the CVE gate job failed. Checking that and reading the plan to answer your question.
+---
+**What is left of the Java backend plan**
+
+The web-backend side is finished apart from one item waiting on Apple; everything else open is the mobile app.
+
+- **1.10b Apple sign-in:** code is done and Microsoft is live; Apple waits on the Apple membership.
+- **2.6 Prisma cutover:** the checkbox is still unticked in the plan file, but the phase header says 5/5 and the repo docs describe the cutover as complete. It looks like a stale checkbox.
+- **Phases 3 to 7 (mobile), 0/5 in the plan file:**
+  - **3:** Expo shell with the read-only native calendar, auth screens, local notifications and server push.
+  - **4:** interactions (drag, resize, create, sync on device).
+  - **5:** template editing and settings.
+  - **6:** AI assistant.
+  - **7:** store release.
+- **Deferred cleanups:** uppercase enum labels, native `uuid` id columns (optional), and the rest of the timestamp normalization (the `Planners` datetime columns).
+
+I did not check the `feature/mobile` branch, so mobile progress beyond the plan file is unknown to me. Phase 6 in the plan still says "BYOK on `expo-secure-store`", which today's change makes obsolete: mobile would call the same proxy with its bearer token. I left `_notes/` alone.
+
+**Push and staging**
+
+`feature/server` is pushed and staging is running the new build, but I have not run an assistant turn against it.
+
+- **Server:** health is 200, both migrations applied, the Anthropic key shows as deployed, and `POST /ai/v1/messages` answers 401 without a session.
+- **Web:** the Vercel staging deploy and the Client CI both succeeded.
+- **Not tested:** a real assistant turn. I cannot sign in to staging myself (the admin password is not recorded and sign-in needs the emailed code).
+
+**CVE gate failed, unrelated to this change**
+
+The Server CI run is red because the dependency-check job flagged CVE-2026-144292 (CVSS 10.0) in DOMPurify 3.4.17, bundled in `swagger-ui-5.35.1` via springdoc 3.2.1. The POM was not touched, and the same gate passed on the previous commit yesterday. It did not block the staging deploy. Swagger UI is admin-plus-2FA only outside local, so exposure is low. I could not confirm whether a springdoc or swagger-ui release with a patched DOMPurify exists yet.
+
+**Next steps for you**
+1. Run one assistant turn on staging. Your account was on BYOK, so it should now be on without asking for a key. Tell me how it goes and I will check the usage rows and the logs.
+2. Decide on the CVE gate: I can look for a fixed springdoc version and bump it, or add a justified suppression until one exists.
+---
+The version lookup that was still running has finished, and it does not help: Maven's search index returned versions older than the ones the project already uses (swagger-ui 5.25.3 against the bundled 5.35.1, springdoc 2.8.6 against 3.2.1). So whether a release with a patched DOMPurify exists is still unconfirmed; settling it means checking the springdoc and swagger-ui release notes directly.
+
+Nothing else has changed since my last message. The two open items are still yours:
+1. Run one assistant turn on staging and tell me how it goes, so I can check the usage rows and logs.
+2. Say whether I should chase a fixed springdoc version for the CVE gate or add a justified suppression for now.
+---

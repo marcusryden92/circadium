@@ -1,0 +1,41 @@
+{
+  "runId": "2026-12-04T15-34-54",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "title": "I want to remove the BYOK option entirely and move the AI ownership to the server",
+  "budget": "unlimited",
+  "permMode": "bypassPermissions",
+  "totalCost": 19.8749756,
+  "orchestrator": {
+    "sessions": [
+      "ded213fc-39e6-4173-911b-30e95336c268"
+    ],
+    "model": "claude-fable-5-2",
+    "cost": 10.6984198
+  },
+  "workers": [
+    {
+      "name": "ai-client",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "killed",
+      "cost": 1.3976658,
+      "sessions": [
+        "cefbca24-c6a4-41a9-aaf5-09acb2ab7273"
+      ],
+      "generation": 1,
+      "retired": true
+    },
+    {
+      "name": "ai-server",
+      "model": "claude-opus-5-5",
+      "color": "cyan",
+      "status": "killed",
+      "cost": 7.778890000000001,
+      "sessions": [
+        "652d9dde-b2be-4be7-a1aa-f92ce5823ad4"
+      ],
+      "generation": 1,
+      "retired": true
+    }
+  ]
+}

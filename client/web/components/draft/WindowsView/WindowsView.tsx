@@ -13,7 +13,7 @@ import {
   row,
   changedFields as changedFieldsStyle,
 } from "@/components/draft/JsonTreeView/JsonTreeView.css";
-import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge/DiffStatusBadge";
+import { DiffStatusBadge } from "@/components/draft/DiffStatusBadge";
 import { formatChangedFields } from "@/components/draft/diffLabels";
 import {
   wrap,

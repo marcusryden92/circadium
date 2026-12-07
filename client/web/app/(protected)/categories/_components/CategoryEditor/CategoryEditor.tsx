@@ -10,8 +10,8 @@ import {
   Input,
   Switch,
 } from "@/components/ui";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
-import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
+import { locationComboboxOptions } from "@/components/events/popover/PopoverLocationPicker";
 import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
 import { grayscale } from "@/lib/theme/scales";
 import type { Category } from "@/types/prisma";

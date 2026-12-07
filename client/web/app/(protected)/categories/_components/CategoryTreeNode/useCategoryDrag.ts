@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { usePointerGripDrag } from "@/components/draggable/usePointerGripDrag";
+import { usePointerGripDrag } from "@/components/draggable/_hooks/usePointerGripDrag";
 import type { CategoryDropTarget } from "./CategoryTreeNode";
 
 // The rail's one drag system, grip-initiated for mouse and touch alike (same

@@ -17,7 +17,7 @@ import type {
 } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { CategoryDot, vars } from "@/components/ui";
-import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { useCategoryColorResolver } from "@/components/ui/_hooks/useResolvedCategoryColor";
 import {
   useCanvasGestures,
   type CanvasGesturePoint,

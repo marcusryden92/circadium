@@ -1,7 +1,7 @@
 "use client";
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -12,8 +12,8 @@ import {
   ConfirmModal,
   Input,
 } from "@/components/ui";
-import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker/PopoverColorPicker";
+import { useCategoryColorResolver } from "@/components/ui/_hooks/useResolvedCategoryColor";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker/PopoverColorPicker";
 import {
   createHabitBucket,
   updateHabitBucket,

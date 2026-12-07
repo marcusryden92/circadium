@@ -1,14 +1,14 @@
 "use client";
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import { space } from "@/lib/theme";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownLeft } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { useCapture } from "../CaptureContext";
+import { useCapture } from "../_context/CaptureContext";
 import { Caption } from "../../Caption";
 import { Button } from "../../Button";
 import { Input } from "../../Input";

@@ -1,0 +1,54 @@
+{
+  "runId": "2026-12-06T20-28-50",
+  "cwd": "C:\\Users\\marcu\\Desktop\\circadium",
+  "title": "client/web/components folder is a total mess, can you do something about that?",
+  "budget": "unlimited",
+  "permMode": "bypassPermissions",
+  "totalCost": 2.8291907000000003,
+  "orchestrator": {
+    "sessions": [
+      "c1a7a504-cac7-4479-bfad-49e951a54ab4"
+    ],
+    "model": "claude-fable-5-2",
+    "cost": 2.1686284000000002,
+    "effort": "high"
+  },
+  "workers": [
+    {
+      "name": "tidy-ui",
+      "model": "claude-sonnet-5-5",
+      "color": "cyan",
+      "status": "idle",
+      "cost": 0.2962411,
+      "sessions": [
+        "851f1d31-9b62-40db-8e94-e81176c77b0a"
+      ],
+      "generation": 1,
+      "cwd": "C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\trees\\tidy-ui"
+    },
+    {
+      "name": "tidy-drag",
+      "model": "claude-sonnet-5-5",
+      "color": "green",
+      "status": "running",
+      "cost": 0,
+      "sessions": [
+        "ddef7307-e2c2-46b6-aad7-11a1cfd0bc55"
+      ],
+      "generation": 1,
+      "cwd": "C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\trees\\tidy-drag"
+    },
+    {
+      "name": "tidy-domain",
+      "model": "claude-sonnet-5-5",
+      "color": "yellow",
+      "status": "idle",
+      "cost": 0.36432120000000007,
+      "sessions": [
+        "f7f30ef1-237b-44ee-8a07-d8168df690ef"
+      ],
+      "generation": 1,
+      "cwd": "C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\trees\\tidy-domain"
+    }
+  ]
+}
