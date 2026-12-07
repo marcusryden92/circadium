@@ -1,1 +1,1 @@
-{"type":"split","dir":"row","ratio":0.6666666666666666,"a":{"type":"split","dir":"row","ratio":0.6666666666666666,"a":{"type":"split","dir":"col","ratio":0.6666666666666666,"a":{"type":"leaf","name":"orch"},"b":{"type":"leaf","name":"tidy-domain"}},"b":{"type":"leaf","name":"tidy-drag"}},"b":{"type":"leaf","name":"tidy-ui"}}
+{"type":"leaf","name":"orch"}

@@ -1,0 +1,24 @@
+Starting with a few direct checks: how far staging has diverged from main, CI status, and deploy state.
+---
+CI is green on all of staging's commits. Next I'm checking the Vercel deploy status and what the diff touches.
+---
+Most of the diff is skylla run logs. Since those logs go onto main, I'm checking whether the repo is public and whether they contain anything secret-looking.
+---
+Yes, staging is ready to merge into main. There's one thing to handle right after the merge.
+
+**What's checked:**
+- **Branches:** staging is 6 commits ahead of main. The only commit main has that staging doesn't is the merge of PR #41, so there are no conflicts to resolve.
+- **CI:** Client CI passed on all 6 commits. Server CI last ran and passed in PR #41, and none of these commits touch `server/`, so the API on main won't change.
+- **Staging deploy:** the `circadium-staging` Vercel build of the latest commit (`c334909e`) succeeded.
+- **What the diff contains:** 241 files change, but only about 175 are app code: the navbar and graph/mindmap icon changes and the components folder restructure. The other 65 files are skylla run logs. Main already tracks 122 of those, so this follows the existing pattern. The repo is public, so I scanned the new logs for tokens, keys and database URLs and found none.
+
+**After the merge:** the `circadium` (prod) Vercel project will almost certainly fail its first build. Its preview build of `c334909e` already failed. This is the stale-cache problem from moving `useResolvedCategoryColor.ts`, which the `ui` barrel re-exports. The code is fine: the same commit built cleanly on staging once that build ran without cache. Prod keeps its own cache, so after merging I'd check the prod deploy status and run a cache-free redeploy if it failed.
+
+**Minor:** your working tree has uncommitted skylla changes (`layout.json`, files from the 2026-12-06 and today's runs). They don't affect the merge, but commit or discard them before you switch branches.
+
+Do you want me to open the staging → main PR, merge it, and handle the prod redeploy if it fails? That redeploy acts on prod, so I'll wait for your go-ahead.
+
+@@DONE {"summary":"Checked staging against main. It's ready: CI is green, there are no conflicts, the staging deploy succeeded, and the run logs contain no secrets. After merging, prod's Vercel build will likely need a cache-free redeploy. Waiting for the user's go-ahead before any prod action."}
+---
+No secrets turned up, and only skylla files are pending. Committing them now:
+---

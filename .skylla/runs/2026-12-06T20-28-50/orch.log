@@ -65,3 +65,76 @@ Starting the three workers now, each in its own worktree with the shared brief.
 @@SPAWN {"name":"tidy-drag","model":"sonnet","worktree":true,"prompt":"You are worker tidy-drag, doing a file-move refactor in the circadium monorepo inside your own git worktree. First read the brief at C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\components-brief.md (absolute path in the main checkout; read it there, it is not in your worktree). Follow 'Ground rules' and 'Setup and verification' exactly, and carry out ONLY the section 'Section tidy-drag: components/draggable, components/tasks, components/GoalPickerList'. Do not read or edit client/web/CLAUDE.md. Do not move anything outside those three folders; in files outside them, change only the import path lines that must change. Use git mv. Write your move map incrementally to C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\tidy-drag-moves.md. When tsc (both configs), eslint on your changed files and the named jest paths pass, commit once on your worktree branch (do not push) and report: commit hash, files moved, importers rewritten, each verification result, open issues."}
 @@SPAWN {"name":"tidy-domain","model":"sonnet","worktree":true,"prompt":"You are worker tidy-domain, doing a file-move refactor in the circadium monorepo inside your own git worktree. First read the brief at C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\components-brief.md (absolute path in the main checkout; read it there, it is not in your worktree). Follow 'Ground rules' and 'Setup and verification' exactly, and carry out ONLY the section 'Section tidy-domain: components/auth, calendar/timeGrid, events pickers, draft and engine indexes'. Do not read or edit client/web/CLAUDE.md. Do not move anything outside the folders named in your section; in files outside them, change only the import path lines that must change. Use git mv. Write your move map incrementally to C:\\Users\\marcu\\Desktop\\circadium\\.skylla\\runs\\2026-12-06T20-28-50\\tidy-domain-moves.md. When tsc (both configs), eslint on your changed files and the named jest paths pass, commit once on your worktree branch (do not push) and report: commit hash, files moved, importers rewritten, each verification result, open issues."}
 ---
+Stopping the installs and the type-checks right now.
+---
+The install and every type-check the workers started are stopped. Only the skylla host processes are left running.
+
+That was my mistake: I told all three workers to run `pnpm install` and `tsc` in their own worktrees at the same time, and this machine can't take that.
+
+I'm now telling all three workers to run no install, type-check, lint or tests at all. They only move files, fix import paths, and commit. I will run the checks myself afterwards in the main checkout, one command at a time.
+
+One of them may start another command in the seconds before the message reaches it; I'll check for that and stop anything that appears.
+
+@@SEND {"name":"tidy-ui","prompt":"URGENT, overrides the brief: the user's machine is overloaded. Do NOT run pnpm install, tsc, eslint, jest or any other node/pnpm command again, for any reason. If one is running, stop it now. I killed your running commands on purpose; do not retry them. Finish the moves and import-path edits using only git mv, file edits and grep to confirm that no importer still points at an old path. Then commit once on your worktree branch (use git commit --no-verify only if a hook would run node tooling; say so if you did), finish your move map file, and report. I will run all verification myself afterwards."}
+@@SEND {"name":"tidy-drag","prompt":"URGENT, overrides the brief: the user's machine is overloaded. Do NOT run pnpm install, tsc, eslint, jest or any other node/pnpm command again, for any reason. If one is running, stop it now. I killed your running commands on purpose; do not retry them. Finish the moves and import-path edits using only git mv, file edits and grep to confirm that no importer still points at an old path. Then commit once on your worktree branch (use git commit --no-verify only if a hook would run node tooling; say so if you did), finish your move map file, and report. I will run all verification myself afterwards."}
+@@SEND {"name":"tidy-domain","prompt":"URGENT, overrides the brief: the user's machine is overloaded. Do NOT run pnpm install, tsc, eslint, jest or any other node/pnpm command again, for any reason. I killed your pnpm install on purpose; do not retry it and do not install at all. Do the moves and import-path edits using only git mv, file edits and grep to confirm that no importer still points at an old path. Then commit once on your worktree branch (use git commit --no-verify only if a hook would run node tooling; say so if you did), finish your move map file, and report. I will run all verification myself afterwards."}
+---
+All three parts are on `staging` now (staged, not committed); two import-line conflicts were resolved. Running the type-check once, in the main checkout, with nothing else running.
+---
+Type-check (both configs) and lint on the 170 touched files are clean. Running the test suite once now, with limited parallelism so it doesn't load the machine.
+---
+Tests all pass (121 suites, 1121 tests). Two test files still mention the old `timeGrid` path; checking those, then updating the docs.
+---
+The components folder is reorganised and the result is sitting on `staging`, staged but not committed, for you to review. Type-check (both configs), lint on the touched files and the full test suite (121 suites, 1121 tests) all pass. I ran them myself, one command at a time.
+
+You were right that the worktrees and parallel installs were wrong for this, and that's on me. The workers had almost finished the moves when you killed them, so I brought their work onto `staging` myself instead of re-running anything.
+
+## What changed
+
+- **`auth/`**: each form or component is in its own folder; `AuthForm.css.ts` and `spamHint.ts` stay at the root.
+- **`calendar/`**: `timeGrid/` is now `TimeGridShell/`, with its hook in `_hooks/` and geometry in `_utils/`.
+- **`draggable/`**: only the generic drag pieces remain, with hooks in `_hooks/` and helpers in `_utils/`. `TaskDivider`, `DraggableItem` and `DragDisableListWrapper` moved to `tasks/`.
+- **`tasks/`**: `TaskList/` and `TaskItem/` each have a `_components/` folder; `task-item-subcomponents/` is gone.
+- **`goals/`**: new home for `GoalPickerList/`.
+- **`events/`**: the color and location pickers moved into `events/popover/`.
+- **`ui/`**: every primitive has its own folder and the shell contexts are in `ui/shell/_context/`. The `@/components/ui` barrel exports are unchanged.
+- **`draft/`, `engine/`**: the three missing `index.ts` files are added.
+- **Docs**: the tree and links in `client/web/CLAUDE.md` point at the new paths.
+
+In total 173 files are staged, almost all of it renames and one-line import changes.
+
+## Things you should know
+
+- **Your last commit tracked the worktrees.** "Changed graph and mindmap icons" committed the three worker worktrees as gitlinks, because `.skylla/trees/` was not in `.gitignore`. I staged their removal and added `.skylla/trees/` to `.gitignore`; that is part of the staged set.
+- **`auth/LoginButton` is unused.** Nothing imports it. I moved it like the others and did not delete it.
+- **One cross-import remains.** `draggable/FloatingDragPill` still imports `tasks/lumenTasks.css`; fixing that means moving styles, which is a code change I left out.
+- **Worktree cleanup is still running.** The three worktree folders and their throwaway branches are being deleted in the background, one at a time. It is disk work only, but two of them contain `node_modules`, so it takes a few minutes.
+---
+Cleanup is finished: the three worktrees and their throwaway branches are gone, and no install, type-check or test process is running.
+
+One empty folder is left, `.skylla/trees/tidy-domain/client`, because Windows still holds a lock on it. It is ignored by git now and can be deleted once the lock releases.
+
+The reorganised components folder is staged on `staging`, uncommitted, with type-check, lint and the full test suite passing. It is ready for you to review and commit.
+
+@@DONE {"summary":"client/web/components reorganised to one layout (folder per component with index.ts; _hooks/_utils/_context for non-components; lowercase domain folders). 173 client files staged on staging, uncommitted. tsc (both configs), eslint on touched files and full jest (121 suites, 1121 tests) pass. client/web/CLAUDE.md tree and links updated. Worktrees and skylla branches removed; .skylla/trees/ added to .gitignore and the three accidentally committed gitlinks unstaged from tracking. One empty locked folder (.skylla/trees/tidy-domain/client) remains. Flagged: auth/LoginButton is unused; draggable/FloatingDragPill still imports tasks/lumenTasks.css."}
+---
+It was locked by two leftover shell loops from the `tidy-domain` worker. Before I told it to stop, that worker had started two "wait until `node_modules/.bin/tsc` exists" loops, sleeping every 5 and 10 seconds. The install was stopped, so the file never appeared and the loops would have run forever. When you killed the worker, those shells were orphaned rather than stopped, and one of them kept the `client` folder open.
+
+I stopped the four shell processes (two loops, two processes each) and deleted the folder. `.skylla/trees/` is now empty, and the only process still mentioning it is this orchestrator session itself.
+
+They were only sleeping, so they were not what loaded your machine earlier.
+---
+Both commits are pushed and Client CI passed, but the Vercel staging build failed. Pulling the build log to see why.
+---
+Committed and pushed to `staging` as two commits, and staging is deployed, but only after I rebuilt it without Vercel's build cache.
+
+- **Commits:** `ed760470` stops tracking the worker worktrees and ignores `.skylla/trees/`; `c334909e` is the components reorganisation.
+- **Client CI:** passed on `c334909e` (type-check and tests).
+- **First Vercel build failed:** it restored the previous build cache and could not resolve `./useResolvedCategoryColor` from `components/ui/index.ts`, although the committed file has the new path.
+- **Fix:** I redeployed the same commit to `circadium-staging` without the cache. It compiled and the deployment is Ready. I did not open the site; an anonymous request to the staging alias returns 401.
+
+Two things are still open:
+
+- **Prod will hit the same failure.** The `circadium` project keeps its own cache, so the first `main` build containing this change will need the same cache-free redeploy. Its preview build of this commit also failed, so the commit shows a red Vercel status on GitHub. I left the prod project alone; say if you want me to rebuild that preview now.
+- **Skylla run files are uncommitted.** The modified `.skylla/layout.json` and the run logs under `.skylla/runs/` are still in your working tree; I did not include them.
+---
