@@ -83,7 +83,8 @@
   │   ├── landing/                        # Landing-page visuals: VectorField/, FeatureVignettes/, ReflowDemo/, Cascade/, TeaserVideo/, Copyright/ (the page's copy lives in app/_lib/landingCopy.ts)
   │   ├── tasks/                        # TaskList/ (+ _components/TaskDivider), TaskItem/ (+ _components/: TaskHeader, TaskDisplay, DurationDisplay, AddSubtask, the list wrappers, DraggableItem, DragDisableListWrapper), SplittingFields/, lumenTasks.css.ts (the shared task-list styles)
   │   └── ui/                           # Custom design-system primitives (NOT pure shadcn), one folder per primitive; index.ts is the barrel
-  │       ├── Button, Glass, Backdrop, Grain, Masthead, ProgressBar, Loader, Logo,
+  │       ├── Button, Glass, Backdrop, Grain, Masthead, ProgressBar,
+  │       │   Loader (the brand loader: brand markup + the shared loader stylesheet; the theme's loader tokens pick a pure black or white disc and the blend that hides it), Logo (the brand mark drawn inline from @circadium/shared/brand/mark; the coin below 24px),
   │       │   StatusTag, TypeBadge, CategoryBadge, CategoryDot, ConicDot, Caption,
   │       │   Input/Field, FieldStack/FieldValue, BottomSheet, DurationField,
   │       │   Combobox, SegmentedControl, DateTimePicker, TimePicker, RangeSlider (the zoom slider track), _styles/srOnly (visually hidden style), ConfirmModal, Switch, StatusLine (the inline status sentence under a mutation: footer or inline placement, tone from the useServerAction status), StubPage, Kbd,
@@ -194,6 +195,7 @@
   │                                     # logScale (the 0-100 log-slider mapping the graph and mindmap zoom share), retryThrottle (shouldRetryOnce)
   │
   ├── ../shared/src/                    # The @circadium/shared package (sibling of web/, shared with mobile). Import as @circadium/shared/<path under src>, never through a web-side wrapper
+  │   ├── brand/                        # Logo, icons and loader; BRAND.md is the source of truth. mark.ts = the mark as path data; loader/circadium-loader.css is imported as @circadium/shared/brand/loader/circadium-loader.css. app/favicon.ico, app/icon.svg and app/apple-icon.png are copies of its icons/ files
   │   ├── engine/                       # The scheduling engine — see deep-dive doc
   │   ├── state/                        # The Redux store, slices and thunks
   │   │   ├── store.ts                      # makeStore() + RootState/AppDispatch/AppStore. makeStore is a FACTORY (no module singleton) taking no arguments: StoreProvider owns the one per-mount instance. Slices: user, calendarSource, engineOutput, schedulingSettings, externalCalendar, occurrenceCompletions, habits, toasts, syncStatus
