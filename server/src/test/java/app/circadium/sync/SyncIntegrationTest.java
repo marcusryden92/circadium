@@ -261,6 +261,37 @@ class SyncIntegrationTest {
         assertThat(lifecycle(paused)).containsExactly("ACTIVE", null, null, 0, false, null);
     }
 
+    /**
+     * An engine message's id is built from its content ("three items placed"), so two accounts produce the same
+     * one. Each account's create, update and destroy touch only its own row.
+     */
+    @Test
+    void twoAccountsHoldAnEngineMessageWithTheSameId() throws Exception {
+        String first = newUser();
+        String second = newUser();
+        String id = "SCHEDULED_OK::3";
+
+        for (String userId : List.of(first, second)) {
+            ObjectNode changes = changes();
+            add(changes, "engineMessage", "create", scheduledOk(id, false));
+            sync(userId, request(changes, 0)).andExpect(status().isOk());
+        }
+        assertThat(dismissed(first, id)).containsExactly(false);
+        assertThat(dismissed(second, id)).containsExactly(false);
+
+        ObjectNode changes = changes();
+        add(changes, "engineMessage", "update", scheduledOk(id, true));
+        sync(second, request(changes, 1)).andExpect(status().isOk());
+        assertThat(dismissed(first, id)).containsExactly(false);
+        assertThat(dismissed(second, id)).containsExactly(true);
+
+        changes = changes();
+        add(changes, "engineMessage", "destroy", scheduledOk(id, false));
+        sync(first, request(changes, 1)).andExpect(status().isOk());
+        assertThat(dismissed(first, id)).isEmpty();
+        assertThat(dismissed(second, id)).containsExactly(true);
+    }
+
     @Test
     void anUnknownLifecycleStateIsRejected() throws Exception {
         String userId = newUser();
@@ -350,6 +381,19 @@ class SyncIntegrationTest {
     private static ObjectNode member(String id, String queueId, String plannerId, String userId) {
         return JSON.createObjectNode().put("id", id).put("sortOrder", 1.5).put("queueId", queueId)
                 .put("plannerId", plannerId).put("userId", userId).put("createdAt", CREATED).put("updatedAt", CREATED);
+    }
+
+    private static ObjectNode scheduledOk(String id, boolean dismissed) {
+        ObjectNode message = JSON.createObjectNode().put("id", id).put("type", "SCHEDULED_OK").put("tone", "ok");
+        message.putObject("payload").put("type", "SCHEDULED_OK").put("placedCount", 3);
+        return message.put("dismissed", dismissed).put("userId", "ignored").put("createdAt", CREATED)
+                .put("updatedAt", CREATED);
+    }
+
+    private List<Boolean> dismissed(String userId, String messageId) {
+        return jdbcTemplate.queryForList(
+                "SELECT \"dismissed\" FROM \"EngineMessages\" WHERE \"userId\" = ? AND \"id\" = ?", Boolean.class,
+                userId, messageId);
     }
 
     private String newUser() {

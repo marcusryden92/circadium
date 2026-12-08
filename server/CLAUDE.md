@@ -115,6 +115,10 @@ must be boxed there (the extended props' trespass flags are).
   member's queue) or holding a table-wide unique slot (a member's planner, a dependency's ends)
   must point at the caller's own rows, or the row is skipped. `sync/CalendarChangeWriter` holds
   the per-table column lists in foreign-key order.
+- **Engine messages are keyed per account** (`V6__engine_message_key_per_user.sql`). An engine message's id is
+  built from its content (`SCHEDULED_OK::3` is "three items placed"), so two accounts produce the same one. The
+  primary key of `EngineMessages` is `(userId, id)`, and the entity's key class is `EngineMessageId`. A table whose
+  ids are built from content rather than minted must never be keyed on the id alone.
 - **Compression.** Both payloads carry the whole calendar, so `server.compression` gzips JSON and
   `application/problem+json` (the stale 409) over 2 KB. Tomcat does it, so MockMvc cannot see it:
   `web/ResponseCompressionIntegrationTest` checks it over a real port.
