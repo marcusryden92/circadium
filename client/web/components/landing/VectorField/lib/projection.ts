@@ -85,13 +85,15 @@ export function project3D(
   return { sx, sy, scale, valid: true };
 }
 
-// Inverse of project3D: ray from camera through screen pixel intersected with z = 0.
+// Inverse of project3D: ray from camera through screen pixel intersected with
+// the horizontal plane z = planeZ (the ground by default).
 export function screenToGround(
   sx: number,
   sy: number,
   params: ProjectionParams,
   W: number,
   H: number,
+  planeZ = 0,
 ): { wx: number; wy: number; valid: boolean } {
   const { focal, camPos, f, r, u } = params;
   const cx = (sx - W * 0.5) / focal;
@@ -100,11 +102,38 @@ export function screenToGround(
   const rdy = r.y * cx + u.y * cy + f.y;
   const rdz = r.z * cx + u.z * cy + f.z;
   if (Math.abs(rdz) < 1e-6) return { wx: 0, wy: 0, valid: false };
-  const t = -camPos.z / rdz;
+  const t = (planeZ - camPos.z) / rdz;
   if (t < 0) return { wx: 0, wy: 0, valid: false };
   return {
     wx: camPos.x + t * rdx,
     wy: camPos.y + t * rdy,
     valid: true,
   };
+}
+
+// project3D as a WebGL clip-space matrix (column-major), so the GPU puts every
+// vertex exactly where the Canvas 2D path would. Clip w is the camera depth;
+// z maps [near, far] onto the depth buffer.
+export function viewProjection(
+  params: ProjectionParams,
+  W: number,
+  H: number,
+  near: number,
+  far: number,
+): Float32Array {
+  const { focal, camPos, f, r, u } = params;
+  const sx = (2 * focal) / W;
+  const sy = (2 * focal) / H;
+  const a = (far + near) / (far - near);
+  const b = (-2 * far * near) / (far - near);
+  const rt = -(r.x * camPos.x + r.y * camPos.y + r.z * camPos.z);
+  const ut = -(u.x * camPos.x + u.y * camPos.y + u.z * camPos.z);
+  const ft = -(f.x * camPos.x + f.y * camPos.y + f.z * camPos.z);
+  // prettier-ignore
+  return new Float32Array([
+    sx * r.x, sy * u.x, a * f.x, f.x,
+    sx * r.y, sy * u.y, a * f.y, f.y,
+    sx * r.z, sy * u.z, a * f.z, f.z,
+    sx * rt,  sy * ut,  a * ft + b, ft,
+  ]);
 }

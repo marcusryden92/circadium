@@ -20,7 +20,7 @@ kill_timeout = "90s"
   SPRING_PROFILES_ACTIVE = "staging"
   # The sign-in providers offered; each one listed needs its credentials as Fly secrets or startup fails.
   # Must match NEXT_PUBLIC_OAUTH_PROVIDERS on the staging Vercel project.
-  OAUTH_PROVIDERS = "google,microsoft"
+  OAUTH_PROVIDERS = "google,microsoft,apple"
 
 [http_service]
   internal_port = 8080

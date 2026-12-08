@@ -2,6 +2,7 @@ package app.circadium.persistence.repository;
 
 import app.circadium.TestcontainersConfiguration;
 import app.circadium.persistence.entity.EngineMessage;
+import app.circadium.persistence.entity.EngineMessageId;
 import app.circadium.persistence.entity.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -52,7 +53,7 @@ class EngineMessageRepositoryTest {
         engineMessageRepository.saveAndFlush(message);
         entityManager.clear();
 
-        EngineMessage loaded = engineMessageRepository.findById(id).orElseThrow();
+        EngineMessage loaded = engineMessageRepository.findById(new EngineMessageId(userId, id)).orElseThrow();
         assertEquals("TASK_UNSCHEDULABLE", loaded.getType());
         assertEquals("fail", loaded.getTone());
         assertEquals("{\"reason\": \"NO_SLOTS\"}", loaded.getPayload());

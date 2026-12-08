@@ -23,10 +23,3 @@ export const overlayHidden = style({
   opacity: 0,
   pointerEvents: "none",
 });
-
-export const logo = style({
-  height: "15vh",
-  width: "15vh",
-  color: vars.ink,
-  flexShrink: 0,
-});
