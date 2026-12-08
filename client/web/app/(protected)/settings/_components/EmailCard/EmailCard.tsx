@@ -12,6 +12,11 @@ import { requestEmailChange } from "@/lib/api/auth";
 import { useServerAction } from "@/hooks/useServerAction";
 import { EmailChangeSchema } from "@/schemas";
 import { normalizeEmail } from "@/utils/normalizeEmail";
+import {
+  isPrivateRelayEmail,
+  PRIVATE_RELAY_NOTE,
+  providerEmailNote,
+} from "../../_utils/accountEmail";
 import { card, cardTitle, fieldNote, footerRow } from "../../page.css";
 
 async function sendEmailChange(values: {
@@ -23,7 +28,7 @@ async function sendEmailChange(values: {
 }
 
 interface EmailCardProps {
-  user: { email?: string; isOAuth?: boolean };
+  user: { email?: string; isOAuth?: boolean; signInProviders?: string[] };
 }
 
 /**
@@ -77,9 +82,12 @@ export function EmailCard({ user }: EmailCardProps) {
       )}
       <span className={fieldNote}>
         {disabled
-          ? "Your email is managed by your OAuth provider — change it there."
+          ? providerEmailNote(user.signInProviders)
           : "Changing email sends a link to the new address and a notice to the current one. The change isn't applied until you open the link."}
       </span>
+      {isPrivateRelayEmail(user.email) && (
+        <span className={fieldNote}>{PRIVATE_RELAY_NOTE}</span>
+      )}
       {!disabled && (
         <div className={footerRow}>
           <StatusLine status={status} />
