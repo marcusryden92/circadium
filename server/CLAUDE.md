@@ -115,10 +115,13 @@ must be boxed there (the extended props' trespass flags are).
   member's queue) or holding a table-wide unique slot (a member's planner, a dependency's ends)
   must point at the caller's own rows, or the row is skipped. `sync/CalendarChangeWriter` holds
   the per-table column lists in foreign-key order.
-- **Engine messages are keyed per account** (`V6__engine_message_key_per_user.sql`). An engine message's id is
-  built from its content (`SCHEDULED_OK::3` is "three items placed"), so two accounts produce the same one. The
-  primary key of `EngineMessages` is `(userId, id)`, and the entity's key class is `EngineMessageId`. A table whose
-  ids are built from content rather than minted must never be keyed on the id alone.
+- **Engine messages and travel events are keyed per account** (`V6__engine_message_key_per_user.sql`,
+  `V7__travel_event_key_per_user.sql`). Their ids are built from content (`SCHEDULED_OK::3` is "three items
+  placed"; a travel event is its two locations and local start time, `anywhere` for a side without a location),
+  so two accounts can produce the same one. The primary key of both tables is `(userId, id)`, with the key
+  classes `EngineMessageId` and `TravelEventId`. A table whose ids are built from content rather than minted must
+  never be keyed on the id alone. `CategoryEvents` and `ExternalEvents` keep the id as their key: their ids carry
+  a window id and a calendar source id, which are minted per account.
 - **Compression.** Both payloads carry the whole calendar, so `server.compression` gzips JSON and
   `application/problem+json` (the stale 409) over 2 KB. Tomcat does it, so MockMvc cannot see it:
   `web/ResponseCompressionIntegrationTest` checks it over a real port.

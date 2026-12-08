@@ -2,6 +2,7 @@ package app.circadium.persistence.repository;
 
 import app.circadium.TestcontainersConfiguration;
 import app.circadium.persistence.entity.TravelEvent;
+import app.circadium.persistence.entity.TravelEventId;
 import app.circadium.persistence.entity.User;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class TravelEventRepositoryTest {
         travelEventRepository.saveAndFlush(event);
         entityManager.clear();
 
-        TravelEvent loaded = travelEventRepository.findById(id).orElseThrow();
+        TravelEvent loaded = travelEventRepository.findById(new TravelEventId(userId, id)).orElseThrow();
         assertEquals("2026-11-16T09:00:00.000Z", loaded.getStart());
         assertEquals(25, loaded.getTravelMinutes());
         assertNull(loaded.getRequiredTravelMinutes());

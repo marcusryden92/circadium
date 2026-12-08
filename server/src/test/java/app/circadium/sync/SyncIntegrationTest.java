@@ -292,6 +292,36 @@ class SyncIntegrationTest {
         assertThat(dismissed(second, id)).containsExactly(true);
     }
 
+    /**
+     * A travel event's id is its two locations and its local start time, with "anywhere" for a side without a
+     * location, so two accounts can produce the same one. An update is a delete and an insert, and both stay
+     * inside the account.
+     */
+    @Test
+    void twoAccountsHoldATravelEventWithTheSameId() throws Exception {
+        String first = newUser();
+        String second = newUser();
+        String id = "anywhere|anywhere|2026-03-02T09:00";
+
+        for (String userId : List.of(first, second)) {
+            ObjectNode changes = changes();
+            add(changes, "travelEvent", "create", travel(id, 15));
+            sync(userId, request(changes, 0)).andExpect(status().isOk());
+        }
+
+        ObjectNode changes = changes();
+        add(changes, "travelEvent", "update", travel(id, 40));
+        sync(second, request(changes, 1)).andExpect(status().isOk());
+        assertThat(travelMinutes(first, id)).containsExactly(15);
+        assertThat(travelMinutes(second, id)).containsExactly(40);
+
+        changes = changes();
+        add(changes, "travelEvent", "destroy", travel(id, 15));
+        sync(first, request(changes, 1)).andExpect(status().isOk());
+        assertThat(travelMinutes(first, id)).isEmpty();
+        assertThat(travelMinutes(second, id)).containsExactly(40);
+    }
+
     @Test
     void anUnknownLifecycleStateIsRejected() throws Exception {
         String userId = newUser();
@@ -388,6 +418,20 @@ class SyncIntegrationTest {
         message.putObject("payload").put("type", "SCHEDULED_OK").put("placedCount", 3);
         return message.put("dismissed", dismissed).put("userId", "ignored").put("createdAt", CREATED)
                 .put("updatedAt", CREATED);
+    }
+
+    private static ObjectNode travel(String id, int travelMinutes) {
+        return JSON.createObjectNode().put("id", id).put("start", "2026-03-02T08:00:00.000Z")
+                .put("end", "2026-03-02T08:15:00.000Z").putNull("fromLocationId").putNull("toLocationId")
+                .put("travelMinutes", travelMinutes).putNull("requiredTravelMinutes").put("insufficientTravel", false)
+                .put("overconstrained", false).put("userId", "ignored").put("createdAt", CREATED)
+                .put("updatedAt", CREATED);
+    }
+
+    private List<Integer> travelMinutes(String userId, String travelEventId) {
+        return jdbcTemplate.queryForList(
+                "SELECT \"travelMinutes\" FROM \"TravelEvents\" WHERE \"userId\" = ? AND \"id\" = ?", Integer.class,
+                userId, travelEventId);
     }
 
     private List<Boolean> dismissed(String userId, String messageId) {
