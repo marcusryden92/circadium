@@ -42,4 +42,5 @@ kill_timeout = "90s"
 
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  # At 512mb the JVM's heap plus non-heap outgrew RAM within ~12h; with no swap the machine thrashed and hung.
+  memory = "1024mb"

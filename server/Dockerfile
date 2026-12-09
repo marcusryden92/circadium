@@ -22,4 +22,5 @@ USER 1000:1000
 COPY --from=build /build/target/server-*.jar app.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
+# Metaspace, code cache and thread stacks live outside the heap and need the remaining 40%.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-jar", "app.jar"]
