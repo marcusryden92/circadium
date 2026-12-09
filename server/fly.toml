@@ -5,6 +5,8 @@ primary_region = "fra"
 # Above spring.lifecycle.timeout-per-shutdown-phase (75s), so a deploy's SIGTERM lets graceful shutdown
 # drain an in-flight sync before the machine is killed.
 kill_timeout = "90s"
+# Without swap, overrunning RAM makes the kernel evict the JVM's own code pages and the machine hangs.
+swap_size_mb = 512
 
 [build]
   dockerfile = "Dockerfile"

@@ -22,5 +22,5 @@ USER 1000:1000
 COPY --from=build /build/target/server-*.jar app.jar
 
 EXPOSE 8080
-# Metaspace, code cache and thread stacks live outside the heap and need the remaining 40%.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-jar", "app.jar"]
+# Non-heap needs the other 40%; a full heap exits so Fly restarts the machine instead of it hanging in GC.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60.0", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
