@@ -4,6 +4,7 @@
 app = "circadium-server"
 primary_region = "fra"
 kill_timeout = "90s"
+swap_size_mb = 512
 
 [build]
   dockerfile = "Dockerfile"
@@ -35,4 +36,4 @@ kill_timeout = "90s"
 
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  memory = "1024mb"
