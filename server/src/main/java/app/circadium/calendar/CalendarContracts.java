@@ -219,6 +219,9 @@ public final class CalendarContracts {
             String splitting,
             String completedSegments,
             Integer maxMinutesPerDay,
+            @Schema(description = "Minimum break in minutes between consecutive direct children when they "
+                    + "schedule. Absent counts as none.")
+            Integer childGapMinutes,
             String earliestStartDate,
             String allowedTimes,
             String linkedItemId,

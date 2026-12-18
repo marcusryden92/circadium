@@ -92,6 +92,7 @@ describe("addSubtask", () => {
       splitting: null,
       completedSegments: null,
       maxMinutesPerDay: null,
+      childGapMinutes: null,
       earliestStartDate: null,
       allowedTimes: null,
       linkedItemId: null,

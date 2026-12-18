@@ -26,6 +26,7 @@ import {
   buildGoalCapContext,
 } from "./goalDayCap";
 import { getRootParentId } from "../../../domain/goalPageHandlers";
+import { plannerCompletedEnd } from "../../../domain/plannerCompletion";
 import type { PrecedenceEdge } from "../../../domain/precedence/types";
 import {
   ChainOutcome,
@@ -56,6 +57,29 @@ function laterDate(a: Date | undefined, b: Date | undefined): Date | undefined {
   if (!a) return b;
   if (!b) return a;
   return a > b ? a : b;
+}
+
+// A lower start bound a resolved leaf hands its chain successors: `end` plus
+// the gap still owed on top of it. A placed leaf hands its own end with no gap
+// owed; a permanently failed leaf hands through the bounds it received, gaps
+// included, so a step across a leaf that never placed owes the larger of the
+// two gaps instead of both.
+interface ChainBound {
+  end: Date;
+  gapMinutes: number;
+}
+
+const boundStart = (bound: ChainBound): Date =>
+  new Date(bound.end.getTime() + bound.gapMinutes * 60_000);
+
+// Keeps the latest end per owed gap: a pass-through chain stays small however
+// many failed leaves it crosses.
+function compactBounds(bounds: ChainBound[]): ChainBound[] {
+  const latestByGap = new Map<number, Date>();
+  for (const { end, gapMinutes } of bounds) {
+    latestByGap.set(gapMinutes, laterDate(latestByGap.get(gapMinutes), end)!);
+  }
+  return [...latestByGap].map(([gapMinutes, end]) => ({ end, gapMinutes }));
 }
 
 export function scheduleTasksAndGoals(
@@ -111,6 +135,8 @@ export function scheduleTasksAndGoals(
   const {
     nodes,
     chainPreds,
+    chainGaps,
+    settledGaps,
     crossGateRoots,
     completionRoots,
     rootLeafCount,
@@ -119,10 +145,26 @@ export function scheduleTasksAndGoals(
 
   const isResolved = (id: string): boolean =>
     scheduledTaskIds.has(id) || permFailedIds.has(id);
-  // Chain end published to successors: the real end for a placed leaf, or the
-  // pass-through afterTime for a permanently-failed (TOO_LARGE) one so the
+  // Chain bounds published to successors: the real end for a placed leaf, or
+  // the pass-through bounds for a permanently-failed (TOO_LARGE) one so the
   // chain keeps flowing from the last real success.
-  const leafChainEnd = new Map<string, Date>();
+  const leafChainBounds = new Map<string, ChainBound[]>();
+
+  // When a settled leaf (completed, or a past placement kept as is) ended: the
+  // break after it still holds for the next step even though it left the pool.
+  let memoizedEndById: Map<string, Date> | null = null;
+  const settledEnd = (leafId: string): Date | undefined => {
+    const planner = plannersById.get(leafId);
+    const completedEnd = planner ? plannerCompletedEnd(planner) : null;
+    if (completedEnd) return new Date(completedEnd);
+    if (!memoizedEndById) {
+      memoizedEndById = new Map();
+      for (const e of context.scheduledEvents) {
+        if (memoizedEventIds.has(e.id)) memoizedEndById.set(e.id, new Date(e.end));
+      }
+    }
+    return memoizedEndById.get(leafId);
+  };
   // Max placed end per leaf across ALL attempts — a split task's early chunks
   // land in earlier passes than the pass that finally reports scheduled, and
   // successors must bound to the LAST chunk, not the resolving pass's.
@@ -252,15 +294,34 @@ export function scheduleTasksAndGoals(
     const leafId = node.leaf.id;
     if (chainBlocked(leafId)) return false;
 
-    let afterTime: Date | undefined;
+    const incoming: ChainBound[] = [];
+    const linkGaps = chainGaps.get(leafId);
     for (const predId of chainPreds.get(leafId) ?? []) {
-      afterTime = laterDate(afterTime, leafChainEnd.get(predId));
+      const linkGap = linkGaps?.get(predId) ?? 0;
+      for (const bound of leafChainBounds.get(predId) ?? []) {
+        incoming.push({
+          end: bound.end,
+          gapMinutes: Math.max(bound.gapMinutes, linkGap),
+        });
+      }
+    }
+    // A settled leaf's break only matters while it reaches past now: an
+    // older one would only drag the bound into the past.
+    for (const [settledId, gapMinutes] of settledGaps.get(leafId) ?? []) {
+      const end = settledEnd(settledId);
+      if (!end) continue;
+      const bound = { end, gapMinutes };
+      if (boundStart(bound) > context.currentDate) incoming.push(bound);
     }
     for (const rootId of crossGateRoots.get(leafId) ?? []) {
       const gate = gateCandidate(rootId, predecessorMap, chainOutcome);
       if (gate.blocked) return false;
       recordSequenceBreaks(sequenceBreaks, seenBreakKeys, gate.failedEdges);
-      afterTime = laterDate(afterTime, gate.afterTime);
+      if (gate.afterTime) incoming.push({ end: gate.afterTime, gapMinutes: 0 });
+    }
+    let afterTime: Date | undefined;
+    for (const bound of incoming) {
+      afterTime = laterDate(afterTime, boundStart(bound));
     }
 
     const caps: GoalCapContext[] = [];
@@ -310,15 +371,18 @@ export function scheduleTasksAndGoals(
 
     if (result.scheduled) {
       const end = leafPlacedEnd.get(leafId);
-      if (end) leafChainEnd.set(leafId, end);
+      if (end) leafChainBounds.set(leafId, [{ end, gapMinutes: 0 }]);
       resolveRoots(leafId, true);
       return true;
     }
     if (result.permanentFailure) {
       // Pass-through: the chain flows from the last real success — or from
       // the leaf's own partial chunks when it placed some before failing.
-      const end = laterDate(afterTime, leafPlacedEnd.get(leafId));
-      if (end) leafChainEnd.set(leafId, end);
+      const placedEnd = leafPlacedEnd.get(leafId);
+      const passed = placedEnd
+        ? [...incoming, { end: placedEnd, gapMinutes: 0 }]
+        : incoming;
+      if (passed.length > 0) leafChainBounds.set(leafId, compactBounds(passed));
       permFailedIds.add(leafId);
       resolveRoots(leafId, false);
       return true;

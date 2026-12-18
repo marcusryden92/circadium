@@ -82,6 +82,7 @@ export const plannerSchema = z.object({
   splitting: z.string().nullable(),
   completedSegments: z.string().nullable(),
   maxMinutesPerDay: z.number().nullable(),
+  childGapMinutes: z.number().nullable().optional(),
   earliestStartDate: z.string().nullable(),
   allowedTimes: z.string().nullable(),
   linkedItemId: z.string().nullable(),

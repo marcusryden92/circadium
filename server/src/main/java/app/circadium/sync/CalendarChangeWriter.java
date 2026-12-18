@@ -119,6 +119,7 @@ class CalendarChangeWriter {
                 text("splitting", Planner::splitting),
                 text("completedSegments", Planner::completedSegments),
                 int4("maxMinutesPerDay", Planner::maxMinutesPerDay),
+                int4("childGapMinutes", Planner::childGapMinutes),
                 text("earliestStartDate", Planner::earliestStartDate),
                 text("allowedTimes", Planner::allowedTimes),
                 text("linkedItemId", Planner::linkedItemId),

@@ -6,6 +6,7 @@ import {
   collectLinkedTargetIds,
 } from "../../../domain/goalPageHandlers";
 import { plannerIsCompleted as taskIsCompleted } from "../../../domain/plannerCompletion";
+import { boundaryGapMinutes } from "../../../domain/childGap";
 import { computeEffectiveScores } from "../PrioritySorter";
 
 // The leaf-level precedence graph the flat scheduler walks. Everything the
@@ -27,6 +28,18 @@ export interface LeafGraph {
   /** leafId -> chain predecessor leaf ids (goal-internal + detour splice). */
   chainPreds: Map<string, string[]>;
   /**
+   * leafId -> chain predecessor id -> minutes the leaf must start after that
+   * predecessor's end: the gap between steps of the goal whose children the
+   * link crosses between. Positive gaps only.
+   */
+  chainGaps: Map<string, Map<string, number>>;
+  /**
+   * leafId -> settled leaf id -> gap, for leaves that precede it in a sequence
+   * but left the pool (completed, or a past placement kept as is). They are
+   * not chain predecessors, but the break after them still holds.
+   */
+  settledGaps: Map<string, Map<string, number>>;
+  /**
    * leafId -> tracked roots for which this leaf is the first scheduled leaf.
    * The root-level cross gate (queue/dependency) is applied to these leaves.
    */
@@ -45,6 +58,28 @@ const pushUnique = (map: Map<string, string[]>, key: string, value: string) => {
   else if (!list.includes(value)) list.push(value);
 };
 
+const setMaxGap = (
+  map: Map<string, Map<string, number>>,
+  leafId: string,
+  otherId: string,
+  gapMinutes: number,
+) => {
+  let inner = map.get(leafId);
+  if (!inner) {
+    inner = new Map();
+    map.set(leafId, inner);
+  }
+  inner.set(otherId, Math.max(inner.get(otherId) ?? 0, gapMinutes));
+};
+
+// One walk of a tracked root: every leaf in order (pool or not), each leaf's
+// walk path for gap lookup, and the pool leaves the scheduler places.
+interface WalkedSequence {
+  all: Planner[];
+  paths: Map<string, string[]>;
+  pool: Planner[];
+}
+
 export function buildLeafGraph(
   candidates: Planner[],
   allPlanners: Planner[],
@@ -52,14 +87,29 @@ export function buildLeafGraph(
   precedenceEdges: PrecedenceEdge[],
   urgencyScores: Map<string, number>,
 ): LeafGraph {
-  const scheduledSeq = (rootId: string): Planner[] =>
-    getScheduledLeafSequence(allPlanners, rootId).filter(
-      (leaf) => !taskIsCompleted(leaf) && !memoizedEventIds.has(leaf.id),
+  const plannersById = new Map(allPlanners.map((p) => [p.id, p]));
+  const inPool = (leaf: Planner): boolean =>
+    !taskIsCompleted(leaf) && !memoizedEventIds.has(leaf.id);
+  const walkSequence = (
+    rootId: string,
+    interiorEntry = false,
+  ): WalkedSequence => {
+    const paths = new Map<string, string[]>();
+    const all = getScheduledLeafSequence(
+      allPlanners,
+      rootId,
+      undefined,
+      interiorEntry,
+      paths,
     );
+    return { all, paths, pool: all.filter(inPool) };
+  };
 
   const nodeById = new Map<string, LeafNode>();
   const nodes: LeafNode[] = [];
   const chainPreds = new Map<string, string[]>();
+  const chainGaps = new Map<string, Map<string, number>>();
+  const settledGaps = new Map<string, Map<string, number>>();
   const crossGateRoots = new Map<string, string[]>();
   const completionRoots = new Map<string, string[]>();
   const rootFirstOwnLeaf = new Map<string, string>();
@@ -69,38 +119,60 @@ export function buildLeafGraph(
   // Register a tracked root's own chain + completion + gate boundaries. Used
   // for both candidate roots and detour-target roots. Chain edges dedup, so a
   // target's internal chain (also produced when a host splices it) is harmless
-  // to re-add.
-  const registerRoot = (rootId: string, seq: Planner[]) => {
-    if (seq.length === 0) return;
+  // to re-add. Gaps are read on the full walk, so a link that skips completed
+  // leaves still takes the gap of the boundary it actually crosses.
+  const registerRoot = (rootId: string, walked: WalkedSequence) => {
+    const { all, paths, pool } = walked;
+    if (pool.length === 0) return;
+    const gapBetween = (fromId: string, toId: string): number =>
+      boundaryGapMinutes(
+        paths.get(fromId) ?? [],
+        paths.get(toId) ?? [],
+        plannersById,
+      );
     let prevId: string | null = null;
-    for (const leaf of seq) {
+    let settledSincePrev: string[] = [];
+    for (const leaf of all) {
+      if (!inPool(leaf)) {
+        settledSincePrev.push(leaf.id);
+        continue;
+      }
       if (!nodeById.has(leaf.id)) {
         const node: LeafNode = { leaf, scheduleIndex: scheduleCounter++ };
         nodeById.set(leaf.id, node);
         nodes.push(node);
       }
-      if (prevId) pushUnique(chainPreds, leaf.id, prevId);
+      if (prevId) {
+        pushUnique(chainPreds, leaf.id, prevId);
+        const gap = gapBetween(prevId, leaf.id);
+        if (gap > 0) setMaxGap(chainGaps, leaf.id, prevId, gap);
+      }
+      for (const settledId of settledSincePrev) {
+        const gap = gapBetween(settledId, leaf.id);
+        if (gap > 0) setMaxGap(settledGaps, leaf.id, settledId, gap);
+      }
+      settledSincePrev = [];
       pushUnique(completionRoots, leaf.id, rootId);
       prevId = leaf.id;
     }
-    pushUnique(crossGateRoots, seq[0].id, rootId);
-    rootFirstOwnLeaf.set(rootId, seq[0].id);
-    rootLastOwnLeaf.set(rootId, seq[seq.length - 1].id);
+    pushUnique(crossGateRoots, pool[0].id, rootId);
+    rootFirstOwnLeaf.set(rootId, pool[0].id);
+    rootLastOwnLeaf.set(rootId, pool[pool.length - 1].id);
   };
 
   // Candidate roots: walk each spliced sequence. This is what pulls detour
   // targets' leaves into the pool and builds the splice/multi-ref chain edges.
   for (const candidate of candidates) {
-    registerRoot(candidate.id, scheduledSeq(candidate.id));
+    registerRoot(candidate.id, walkSequence(candidate.id));
   }
 
   // Detour targets get their OWN outcome tracked too (they may be dependency /
   // queue endpoints). Their leaves are already in the pool via the host splice;
   // registering adds target-level completion + the target's own cross gate.
   for (const targetId of collectLinkedTargetIds(allPlanners)) {
-    const seq = scheduledSeq(targetId);
-    if (seq.length === 0 || !nodeById.has(seq[0].id)) continue;
-    registerRoot(targetId, seq);
+    const walked = walkSequence(targetId);
+    if (walked.pool.length === 0 || !nodeById.has(walked.pool[0].id)) continue;
+    registerRoot(targetId, walked);
   }
 
   // Node-level dependency endpoints become gate anchors: the anchor's first
@@ -113,7 +185,6 @@ export function buildLeafGraph(
   // instead. Anchor registration deliberately shares completion tracking
   // with roots but must never activate day caps — goalCapFor filters nested
   // rows, keeping stale caps on nested goal rows inert.
-  const plannersById = new Map(allPlanners.map((p) => [p.id, p]));
   const anchorIds = new Set<string>();
   for (const edge of precedenceEdges) {
     anchorIds.add(edge.fromId);
@@ -123,14 +194,9 @@ export function buildLeafGraph(
     if (rootFirstOwnLeaf.has(anchorId)) continue;
     const anchor = plannersById.get(anchorId);
     if (!anchor) continue;
-    const seq = getScheduledLeafSequence(
-      allPlanners,
-      anchorId,
-      undefined,
-      anchor.parentId != null,
-    ).filter((leaf) => !taskIsCompleted(leaf) && !memoizedEventIds.has(leaf.id));
-    if (seq.length === 0 || !nodeById.has(seq[0].id)) continue;
-    registerRoot(anchorId, seq);
+    const walked = walkSequence(anchorId, anchor.parentId != null);
+    if (walked.pool.length === 0 || !nodeById.has(walked.pool[0].id)) continue;
+    registerRoot(anchorId, walked);
   }
 
   const rootLeafCount = new Map<string, number>();
@@ -169,6 +235,8 @@ export function buildLeafGraph(
   return {
     nodes,
     chainPreds,
+    chainGaps,
+    settledGaps,
     crossGateRoots,
     completionRoots,
     rootLeafCount,

@@ -132,7 +132,9 @@ must be boxed there (the extended props' trespass flags are).
   capture's instant; a Java change to the sync must keep the corpus green. Regenerating it after a
   seed or diff change is now done Java-side. The stale case's recorded `freshState` is a full
   bootstrap payload, so a `BootstrapPayload` field addition must be reflected in `11-stale.json`
-  and `bootstrap-expected.json` by hand (both compare NON_EXTENSIBLE).
+  and `bootstrap-expected.json` by hand (both compare NON_EXTENSIBLE). A new `Planners` column
+  also lands in every corpus planner row, since the `after` dump is the whole table compared
+  STRICT, and in `account/import-fixture.json` (the export round trip, NON_EXTENSIBLE).
 - **Planner lifecycle columns** (`V5__planner_lifecycle.sql`). `Planners` carries the item
   lifecycle: `lifecycleState` (`ACTIVE | PAUSED | PARKED | ARCHIVED | TRASHED`, default `ACTIVE`),
   `archivedReason` (`COMPLETED | LET_GO`, ARCHIVED rows only), `pausedRemindAt` and `trashedAt`
