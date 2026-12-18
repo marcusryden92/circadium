@@ -11,7 +11,7 @@ import {
   type DragIntentInput,
   type PreviewSegment,
   type TimeSpan,
-} from "@/components/calendar/timeGrid/timeGridGeometry";
+} from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { dateTimeService } from "@circadium/shared/engine/utils/dateTimeService";
 import { REFERENCE_WEEK_DATE } from "../constants";

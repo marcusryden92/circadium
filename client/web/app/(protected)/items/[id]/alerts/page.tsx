@@ -21,7 +21,7 @@ import { formatLastRun } from "@/utils/timeFormatting";
 import {
   EngineMessageCard,
   type ConsoleMessage,
-} from "@/components/engine/EngineMessageCard/EngineMessageCard";
+} from "@/components/engine/EngineMessageCard";
 import { engineSummaryCounts } from "@/utils/engineTones";
 import { getTaskTreeIds } from "@circadium/shared/domain/goalPageHandlers";
 import { notScheduledNote } from "../_utils/itemLifecycle";

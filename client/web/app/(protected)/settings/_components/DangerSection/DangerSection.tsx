@@ -9,13 +9,20 @@ import {
   PasswordInput,
   StatusLine,
 } from "@/components/ui";
+import { SPAM_HINT } from "@/components/auth/spamHint";
 import { requestAccountDeletion } from "@/lib/api/auth";
 import { useServerAction } from "@/hooks/useServerAction";
 import { normalizeEmail } from "@/utils/normalizeEmail";
 import { ModalErrorText } from "../ModalErrorText";
 import {
+  isPrivateRelayEmail,
+  PRIVATE_RELAY_NOTE,
+} from "../../_utils/accountEmail";
+import {
   card,
   cardTitle,
+  copyAddress,
+  copyRow,
   dangerNote,
   footerRow,
   modalColumn,
@@ -28,7 +35,40 @@ async function sendDeletionEmail(values: {
   password?: string;
 }): Promise<string> {
   await requestAccountDeletion(values);
-  return `Confirmation email sent to ${normalizeEmail(values.confirmEmail)}.`;
+  const sentTo = isPrivateRelayEmail(values.confirmEmail)
+    ? "Confirmation email sent. Apple forwards it to your inbox."
+    : `Confirmation email sent to ${normalizeEmail(values.confirmEmail)}.`;
+  return `${sentTo} ${SPAM_HINT}`;
+}
+
+/**
+ * Typing the address is the deliberate step, so a known address gets no copy
+ * button. A Hide My Email address is random and unknown to its owner, so it does.
+ */
+function RelayAddressCopy({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className={modalColumn}>
+      <div className={copyRow}>
+        <span className={copyAddress}>{email}</span>
+        <Button variant="glass" size="sm" onClick={copy}>
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      </div>
+      <p className={modalText}>{PRIVATE_RELAY_NOTE}</p>
+    </div>
+  );
 }
 
 interface DangerSectionProps {
@@ -46,6 +86,7 @@ export function DangerSection({ user }: DangerSectionProps) {
     useServerAction(sendDeletionEmail);
 
   const email = normalizeEmail(user.email ?? "");
+  const relay = isPrivateRelayEmail(email);
   const requirePassword = !user.isOAuth;
   const emailMatches = email.length > 0 && normalizeEmail(confirmEmail) === email;
   const canRequest =
@@ -111,8 +152,13 @@ export function DangerSection({ user }: DangerSectionProps) {
               We&apos;ll email you a link that finalizes the deletion. The link
               expires in 30 minutes. Nothing is deleted until you click it.
             </p>
+            {relay && <RelayAddressCopy email={email} />}
             <Field
-              label={`Type your email to confirm${email ? ` (${email})` : ""}`}
+              label={
+                relay
+                  ? "Paste the address to confirm"
+                  : `Type your email to confirm${email ? ` (${email})` : ""}`
+              }
             >
               <Input
                 type="email"

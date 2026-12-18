@@ -4,7 +4,7 @@ import { useRef } from "react";
 import type { GlobalSettings, SceneState, Wave } from "./types";
 import { DEFAULTS, DEFAULT_WAVES } from "./defaults";
 import { useCanvas } from "./useCanvas";
-import { host, canvas as canvasClass } from "./VectorField.css";
+import { host } from "./VectorField.css";
 
 interface VectorFieldProps {
   /** One-time overrides applied to DEFAULTS. */
@@ -20,13 +20,9 @@ export function VectorField({ settings, waves }: VectorFieldProps = {}) {
     G: { ...DEFAULTS, ...settings },
     waves: waves ?? DEFAULT_WAVES,
   });
-  const { hostRef, canvasRef } = useCanvas(sceneRef);
+  const { hostRef } = useCanvas(sceneRef);
 
-  return (
-    <div ref={hostRef} className={host} aria-hidden>
-      <canvas ref={canvasRef} className={canvasClass} />
-    </div>
-  );
+  return <div ref={hostRef} className={host} aria-hidden />;
 }
 
 export type { GlobalSettings, SceneState, Wave } from "./types";

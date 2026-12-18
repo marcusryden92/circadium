@@ -6,7 +6,7 @@ import { activateOnEnterOrSpace } from "@/utils/keyboard";
 import {
   rowInsertIndex,
   useRowDragReorder,
-} from "@/components/draggable/useRowDragReorder";
+} from "@/components/draggable/_hooks/useRowDragReorder";
 import {
   railRow,
   railRowActive,

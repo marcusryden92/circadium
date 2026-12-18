@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import { Button, Input, TimePicker, vars } from "@/components/ui";
 import type { EventTemplate } from "@/types/prisma";
-import { PopoverLocationPicker } from "@/components/events/PopoverLocationPicker";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { PopoverLocationPicker } from "@/components/events/popover/PopoverLocationPicker";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
 import { RecurrenceExceptionList } from "@/components/events/RecurrenceExceptionList";
 import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import {

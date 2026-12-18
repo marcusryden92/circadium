@@ -220,7 +220,7 @@ describe("occurrence completion", () => {
     expect(occ.find((e) => e.id === OCC1)).toBeDefined();
   });
 
-  it("keeps a completed leaf's history after it is given children (structure-proof)", () => {
+  it("hides a completed leaf's history while it has children", () => {
     const goal = makePlanner("rec-goal", {
       plannerType: "goal",
       recurrence: JSON.stringify({ freq: "weekly", interval: 1 }),
@@ -244,14 +244,16 @@ describe("occurrence completion", () => {
       completedStart,
     );
 
-    // Give the completed leaf a child so it is no longer bottom-layer — the
-    // logged history must still render (the log is the durable record).
+    // Only leaves render: with a child, the row stands for its steps.
     const child = makePlanner("child-a", { parentId: "leaf-a", duration: 30 });
-    const after = run([goal, leaf, child], [], completions);
-    const frozen = after.events.find((e) => e.id === leafOccId);
-    expect(frozen).toBeDefined();
-    expect(frozen!.start).toBe(completedStart);
-    expect(frozen!.extendedProps?.completedStartTime).toBe(completedStart);
+    const withChild = run([goal, leaf, child], [], completions);
+    expect(withChild.events.find((e) => e.id === leafOccId)).toBeUndefined();
+
+    // The log is untouched, so the tile returns once the child is gone.
+    const childRemoved = run([goal, leaf], [], completions);
+    const frozen = childRemoved.events.find((e) => e.id === leafOccId);
+    expect(frozen?.start).toBe(completedStart);
+    expect(frozen?.extendedProps?.completedStartTime).toBe(completedStart);
   });
 });
 

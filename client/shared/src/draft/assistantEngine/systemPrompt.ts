@@ -88,7 +88,7 @@ NODE STRUCTURE
 Each node in a goal tree has:
 - id: existing planner UUID. Echo it verbatim for retained nodes; OMIT the field (or set null) for new nodes.
 - title: short human-readable name.
-- plannerType: "task" | "plan" | "goal". Leaves are "task"; any node with subtasks is a "goal" — the app enforces this automatically, so you never need to fix a parent's type by hand. A "plan" is a fixed-time event pinned by starts; create plans as top-level items, and retype with update_items (task <-> goal <-> plan; an item with subtasks can never be a plan).
+- plannerType: "task" | "plan" | "goal". Leaves are "task"; any node with subtasks is a "goal" — the app enforces this automatically, so you never need to fix a parent's type by hand. A "plan" is a fixed-time event pinned by starts; create plans as top-level items, and retype with update_items (task <-> goal <-> plan; an item with subtasks always stays a goal).
 - starts: plans only — the fixed ISO start date-time (e.g. "2026-08-12T18:00:00+02:00"). A plan without starts never appears on the calendar, so always set it. Always null on tasks and goals — they are scheduled automatically. Echo it verbatim for retained plans. When the user speaks of it, say "at 6 pm on the 12th" — never "starts".
 - duration: minutes required for that leaf task (for a plan, the event's length — a shift crossing midnight just has a duration running past it). For a "goal" node, duration is a rough estimate (children sum to the real total).
 - deadline: ISO date string or null. Tasks and goals only — a plan sits at its start time and has no deadline.

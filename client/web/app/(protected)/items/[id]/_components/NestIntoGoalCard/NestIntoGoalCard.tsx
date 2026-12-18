@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CornerDownRight } from "lucide-react";
 import { ConfirmModal } from "@/components/ui";
-import { GoalPickerList } from "@/components/GoalPickerList";
+import { GoalPickerList } from "@/components/goals/GoalPickerList";
 import { useCalendarActions } from "@/context/CalendarProvider";
 import {
   usePlanner,

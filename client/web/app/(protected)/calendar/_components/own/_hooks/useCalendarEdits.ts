@@ -24,7 +24,7 @@ import type {
   PendingOccurrenceMove,
   PendingTemplateScope,
 } from "../../ScopeModals";
-import type { TimeSpan } from "@/components/calendar/timeGrid/timeGridGeometry";
+import type { TimeSpan } from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 
 // A tile held at its drop position while the scope prompt is open. The core's
 // PendingEdit carries the decision; start/end carry the dropped span, which

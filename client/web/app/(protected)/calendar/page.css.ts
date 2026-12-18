@@ -5,7 +5,7 @@ import { glass } from "@/lib/theme/recipes.css";
 import {
   headerEdgeVar,
   headerSurfaceVar,
-} from "@/components/calendar/timeGrid/timeGrid.css";
+} from "@/components/calendar/TimeGridShell/TimeGridShell.css";
 import { display, text, fieldLabel } from "@/lib/theme/typography.css";
 import {
   themeTransition,

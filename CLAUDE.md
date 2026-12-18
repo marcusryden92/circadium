@@ -27,6 +27,9 @@ circadium/
   before working anywhere under `client/web/`.**
 - **[server/CLAUDE.md](server/CLAUDE.md)** — the Java API: stack, build,
   deploys, configuration, and the auth design.
+- **[client/shared/src/brand/BRAND.md](client/shared/src/brand/BRAND.md)** — the
+  logo, icons and loader, shared by web and mobile. Read it before touching any
+  logo, favicon, app icon or loading state.
 - **[_notes/java-backend-steps/0.0a.java-backend-plan.md](_notes/java-backend-steps/0.0a.java-backend-plan.md)**
   — the migration plan (Java backend + Expo mobile). `_notes/` is personal
   scratch, not documentation — do not quote it as authority.

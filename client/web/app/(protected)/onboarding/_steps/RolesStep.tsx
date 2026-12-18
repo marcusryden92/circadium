@@ -7,7 +7,7 @@ import {
   rowInsertIndex,
   useRowDragReorder,
   type RowDropZone,
-} from "@/components/draggable/useRowDragReorder";
+} from "@/components/draggable/_hooks/useRowDragReorder";
 import { AddRow } from "../_components/AddRow";
 import { StepFooter } from "../_components/StepFooter";
 import { StepFrame } from "../_components/StepFrame";

@@ -354,3 +354,19 @@ export const modalColumn = style({
 });
 
 export const modalText = style({ margin: 0 });
+
+export const copyRow = style({
+  display: "flex",
+  alignItems: "center",
+  gap: space["2"],
+});
+
+/** One click selects the whole address, for when the clipboard is unavailable. */
+export const copyAddress = style({
+  flex: 1,
+  minWidth: 0,
+  overflowWrap: "anywhere",
+  fontFamily: vars.font.ui,
+  fontSize: 12.5,
+  userSelect: "all",
+});

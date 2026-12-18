@@ -9,7 +9,7 @@ import { plannerCompletedEnd } from "@circadium/shared/domain/plannerCompletion"
 import {
   rowInsertIndex,
   useRowDragReorder,
-} from "@/components/draggable/useRowDragReorder";
+} from "@/components/draggable/_hooks/useRowDragReorder";
 import { formatDurationCompact, formatShortDate } from "@/utils/timeFormatting";
 import { resolveMemberCategory, splitQueueRows } from "./_utils/splitQueueRows";
 import {

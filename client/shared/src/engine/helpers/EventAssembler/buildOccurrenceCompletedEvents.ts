@@ -24,12 +24,11 @@ import { OccurrenceCompletionInput } from "../../models/SchedulingModels";
 // skipped — the plan occurrence already renders its own anchored tile, and a
 // frozen duplicate would double-book the fabric.
 //
-// A logged completion renders regardless of later structural edits: the log is
-// the durable record, so reordering, reparenting, or giving a completed leaf
-// children never hides its history (it is deliberately NOT gated on the node
-// still being bottom-layer). Only two things drop it — deleting the node
-// (its rows cascade away) or clearing the root's recurrence (history goes
-// dormant, resurrecting if recurrence returns).
+// A logged completion survives reordering and reparenting: the log is the
+// durable record. Deleting the node drops it (its rows cascade away), clearing
+// the root's recurrence puts it to sleep (it returns with the recurrence), and
+// giving the node children hides it for as long as they remain, because only
+// leaves render (buildInitialEventArray).
 export function buildOccurrenceCompletedEvents(
   userId: string,
   planners: Planner[],

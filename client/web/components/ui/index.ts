@@ -19,7 +19,7 @@ export { Logo } from "./Logo";
 export { StatusTag } from "./StatusTag";
 export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeName } from "./ThemeProvider";
-export { useResolvedCategoryColor } from "./useResolvedCategoryColor";
+export { useResolvedCategoryColor } from "./_hooks/useResolvedCategoryColor";
 export { Switch } from "./Switch";
 export { RangeSlider } from "./RangeSlider";
 export { ConfirmModal } from "./ConfirmModal";
@@ -33,6 +33,7 @@ export type { DateTimePickerProps } from "./DateTimePicker";
 export { TimePicker } from "./TimePicker";
 export type { TimePickerProps } from "./TimePicker";
 export { DurationField } from "./DurationField";
+export { PriorityPicker } from "./PriorityPicker";
 export { CenteredLoader } from "./CenteredLoader";
 export { UndoRedoControls } from "./UndoRedoControls";
 export { ToastStack } from "./ToastStack";
@@ -74,4 +75,4 @@ export {
   themeLight,
   themeDark,
 } from "@/lib/theme";
-export { srOnly } from "./srOnly";
+export { srOnly } from "./_styles/srOnly";

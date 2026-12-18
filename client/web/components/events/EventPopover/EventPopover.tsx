@@ -16,8 +16,8 @@ import {
   useCategories,
   useWeekStartDay,
 } from "@/hooks/useCalendarData";
-import { PopoverLocationPicker } from "../PopoverLocationPicker";
-import { PopoverColorPicker } from "../PopoverColorPicker";
+import { PopoverLocationPicker } from "../popover/PopoverLocationPicker";
+import { PopoverColorPicker } from "../popover/PopoverColorPicker";
 import { handleEventCopy } from "@/utils/calendarEventHandlers";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";

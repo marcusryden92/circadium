@@ -1,7 +1,7 @@
 "use client";
 
 import { FieldStack } from "@/components/ui";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
 import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { useItem } from "../../ItemContext";
 

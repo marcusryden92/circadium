@@ -17,7 +17,7 @@ import { usePersistedFlag } from "@/hooks/usePersistedFlag";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "../../ThemeProvider";
 import { Logo } from "../../Logo";
-import { useAssistant } from "../AssistantContext";
+import { useAssistant } from "../_context/AssistantContext";
 import { NAV_ITEMS, isPathWithin } from "../nav";
 import {
   sidebar,

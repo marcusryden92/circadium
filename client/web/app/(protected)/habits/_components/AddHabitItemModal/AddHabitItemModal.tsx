@@ -1,7 +1,7 @@
 "use client";
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";

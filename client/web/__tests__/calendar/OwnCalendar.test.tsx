@@ -18,7 +18,7 @@ jest.mock(
   () => new Proxy({}, { get: (_target, key) => String(key) }),
 );
 jest.mock(
-  "../../components/calendar/timeGrid/timeGrid.css",
+  "../../components/calendar/TimeGridShell/TimeGridShell.css",
   () => new Proxy({}, { get: (_target, key) => String(key) }),
 );
 jest.mock("../../lib/theme", () => ({

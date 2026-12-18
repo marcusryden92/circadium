@@ -1,5 +1,11 @@
 import type { CSSProperties, ElementType } from "react";
 import { assignInlineVars } from "@vanilla-extract/dynamic";
+import {
+  COIN_MARK_TRANSFORM,
+  COIN_PATH,
+  MARK_PATH,
+  MARK_VIEWBOX,
+} from "@circadium/shared/brand/mark";
 import { vars } from "@/lib/theme";
 import {
   root,
@@ -13,7 +19,9 @@ import {
   weightVar,
 } from "./Logo.css";
 
-// The mark is minimal enough that one asset serves every size (no simple variant).
+// The brand rule: below 24px the bare flower gets too busy, so small logos
+// draw the coin (the flower cut out of a disc) instead.
+const COIN_BELOW_PX = 24;
 
 // Canonical lockup proportions. Text and gap derive from the logo height so
 // every Circadium wordmark shares one ratio regardless of size. Refined ~1.15x
@@ -50,6 +58,7 @@ export function Logo({
   style,
 }: LogoProps) {
   const height = typeof size === "number" ? `${size}px` : size;
+  const coin = typeof size === "number" && size < COIN_BELOW_PX;
   const cssVars = assignInlineVars({
     [logoHeightVar]: height,
     [fontSizeVar]: `calc(${height} * ${TEXT_RATIO})`,
@@ -65,7 +74,13 @@ export function Logo({
       title={title}
       aria-label={wordmark ? undefined : (title ?? "Circadium")}
     >
-      <span className={mark} aria-hidden />
+      <svg className={mark} viewBox={MARK_VIEWBOX} aria-hidden>
+        <path
+          fillRule="evenodd"
+          d={coin ? COIN_PATH : MARK_PATH}
+          transform={coin ? COIN_MARK_TRANSFORM : undefined}
+        />
+      </svg>
       {wordmark && (
         <TextTag
           className={collapsed ? `${textStyle} ${textCollapsed}` : textStyle}

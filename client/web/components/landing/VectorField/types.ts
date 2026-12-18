@@ -22,10 +22,27 @@ export interface GlobalSettings {
   twx: number;
   twy: number;
   showStrands: boolean;
-  showDots: boolean;
-  showNet: boolean;
+  showFlowers: boolean;
   bgHueShift: boolean;
-  dotSize: number;
+  // World units from the flower's centre to the edge of the mark's 100-unit
+  // box (the lobes reach 88% of it).
+  flowerSize: number;
+  // Fraction of stems that carry a flower, 0 to 1; which ones is fixed per stem.
+  flowerShare: number;
+  // How much of the stem's bend the Canvas 2D flower's face follows: 1 keeps
+  // the face square to the stem, lower values keep it turned up toward the
+  // camera so the flat mark is never seen edge-on. The WebGL flower is solid
+  // and always follows the stem fully.
+  flowerTilt: number;
+  flowerColor: string;
+  // Multiplies the WebGL flower's lighting, 1 as designed. Each channel stops
+  // at full, so high values wash the petals toward white. The Canvas 2D
+  // flower is unlit and ignores it.
+  flowerBrightness: number;
+  // How far each stem may stand from its grid point, 0 to 1: 0 keeps the
+  // rows exact, 1 lets it stand anywhere in its cell. Each stem's spot is
+  // fixed.
+  scatter: number;
   bgColor: string;
   strandColor: string;
   strandWidth: number;

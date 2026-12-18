@@ -1,0 +1,29 @@
+/* Circadium loader. One clock (--circadium-u: 0 closed, 1 open) drives every part, so nothing can drift.
+   Theme: set --circadium-loader-bg to #000 (white flower) or #fff (black flower). It must be pure black or
+   pure white, because the petals are drawn with mix-blend-mode: difference. */
+@property --circadium-u { syntax: '<number>'; inherits: true; initial-value: 1; }
+@keyframes circadium-clock { 0%, 100% { --circadium-u: 0; } 50% { --circadium-u: 1; } }
+@keyframes circadium-turn { from { transform: rotate(0deg); } to { transform: rotate(60deg); } }
+.circadium-loader {
+  --circadium-loader-size: 64px;
+  --circadium-loader-bg: #000;
+  --circadium-u: 1;
+  position: relative; display: inline-block;
+  width: var(--circadium-loader-size); height: var(--circadium-loader-size);
+  border-radius: 50%; isolation: isolate; background: var(--circadium-loader-bg);
+  animation: circadium-clock 5s ease-in-out infinite, circadium-turn 5s ease-in-out infinite;
+}
+.circadium-loader div { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circadium-loader .cl-layer { mix-blend-mode: difference; }
+.circadium-loader .cl-petal, .circadium-loader .cl-inner { left: 28%; width: 44%; height: 44%; border-radius: 50%; background: #fff; }
+.circadium-loader .cl-petal { top: 28%; transform: translateY(calc(-18% - 32% * var(--circadium-u))); }
+.circadium-loader .cl-inner { top: 6%; transform-origin: 50% 100%; transform: scale(calc(.382 * (1 - var(--circadium-u)))); }
+.circadium-loader .cl-core { isolation: isolate; background: var(--circadium-loader-bg); }
+.circadium-loader .cl-clip0 { clip-path: circle(22% at calc(50.00% + 0.00% * var(--circadium-u)) calc(42.08% + -14.08% * var(--circadium-u))); }
+.circadium-loader .cl-clip1 { clip-path: circle(22% at calc(56.86% + 12.19% * var(--circadium-u)) calc(46.04% + -7.04% * var(--circadium-u))); }
+.circadium-loader .cl-clip2 { clip-path: circle(22% at calc(56.86% + 12.19% * var(--circadium-u)) calc(53.96% + 7.04% * var(--circadium-u))); }
+.circadium-loader .cl-clip3 { clip-path: circle(22% at calc(50.00% + 0.00% * var(--circadium-u)) calc(57.92% + 14.08% * var(--circadium-u))); }
+.circadium-loader .cl-clip4 { clip-path: circle(22% at calc(43.14% + -12.19% * var(--circadium-u)) calc(53.96% + 7.04% * var(--circadium-u))); }
+.circadium-loader .cl-clip5 { clip-path: circle(22% at calc(43.14% + -12.19% * var(--circadium-u)) calc(46.04% + -7.04% * var(--circadium-u))); }
+@media (prefers-reduced-motion: reduce) { .circadium-loader { animation: none; } }
+

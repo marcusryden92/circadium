@@ -10,12 +10,11 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { CategoryDot } from "@/components/ui";
-import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
+import { CategoryDot, PriorityPicker } from "@/components/ui";
+import { useShellOverlay } from "@/components/ui/shell/_context/ShellOverlayContext";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
 import { pillBtn, popover as popoverRecipe } from "@/lib/theme";
 import { categoryOptions } from "@/utils/categoryUtils";
-import { PRIORITY_LEVELS } from "@circadium/shared/domain/plannerPriority";
 import type { Category } from "@/types/prisma";
 import {
   bar,
@@ -28,8 +27,6 @@ import {
   menuItem,
   menuItemMuted,
   priorityPopup,
-  priorityRow,
-  priorityPill,
 } from "./BulkActionBar.css";
 
 type MenuKey = "category" | "priority";
@@ -173,23 +170,13 @@ export function BulkActionBar({
             aria-label="Set priority"
             {...contentProps}
           >
-            <div className={priorityRow}>
-              {PRIORITY_LEVELS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={priorityPill}
-                  aria-pressed={currentPriority === p}
-                  aria-label={`Priority ${p}`}
-                  onClick={() => {
-                    onSetPriority(p);
-                    setOpenMenu(null);
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
+            <PriorityPicker
+              value={currentPriority}
+              onChange={(p) => {
+                onSetPriority(p);
+                setOpenMenu(null);
+              }}
+            />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>

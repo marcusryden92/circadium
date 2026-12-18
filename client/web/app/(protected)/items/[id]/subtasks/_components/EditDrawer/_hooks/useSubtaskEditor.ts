@@ -17,7 +17,7 @@ import {
 import { usePlannerView } from "@/hooks/usePlannerView";
 import { useDraggableContext } from "@/components/draggable/DraggableContext";
 import { useFlashBoolean } from "@/hooks/useFlashAnimation";
-import { NEW_SUBTASK_TITLE } from "@/components/tasks/task-item-subcomponents/TaskHeader";
+import { NEW_SUBTASK_TITLE } from "@/components/tasks/TaskItem/_components/TaskHeader";
 import {
   deleteGoal,
   duplicateSubtree,

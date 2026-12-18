@@ -3,8 +3,8 @@
 import { RefreshCw, Trash2 } from "lucide-react";
 import type { ExternalCalendarSource } from "@/types/prisma";
 import { Button, SegmentedControl, Switch } from "@/components/ui";
-import { PopoverColorPicker } from "@/components/events/PopoverColorPicker";
-import { PopoverLocationPicker } from "@/components/events/PopoverLocationPicker";
+import { PopoverColorPicker } from "@/components/events/popover/PopoverColorPicker";
+import { PopoverLocationPicker } from "@/components/events/popover/PopoverLocationPicker";
 import { NEUTRAL_FALLBACK_COLOR } from "@/lib/theme/categoryColor";
 import type { ExternalSourcePatch } from "../../_hooks/useExternalSourceActions";
 import {

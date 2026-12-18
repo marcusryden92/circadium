@@ -45,6 +45,11 @@ export const themeLight = createTheme(vars, {
     blend: "overlay",
   },
 
+  loader: {
+    disc: "#ffffff",
+    blend: "multiply",
+  },
+
   accent: {
     primary: "#3b82f6",
     now: "#6366f1",
@@ -118,6 +123,11 @@ export const themeDark = createTheme(vars, {
   noise: {
     opacity: "0.22",
     blend: "soft-light",
+  },
+
+  loader: {
+    disc: "#000000",
+    blend: "screen",
   },
 
   accent: {

@@ -249,11 +249,10 @@ export function updateDraftItems(
         });
         continue;
       }
-      if (update.plannerType === "plan" && node.children.length > 0) {
+      if (update.plannerType !== "goal" && node.children.length > 0) {
         failures.push({
           id,
-          reason:
-            "an item with subtasks cannot become a plan — plans are single fixed-time blocks",
+          reason: `an item with subtasks is always a goal — it cannot become a ${update.plannerType}`,
         });
         continue;
       }

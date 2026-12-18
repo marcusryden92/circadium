@@ -18,6 +18,7 @@ const row = (over: Partial<Planner> = {}): Planner =>
     deadline: null,
     starts: null,
     categoryId: null,
+    priority: 4,
     isReady: false,
     isTriaged: false,
     ...over,
@@ -29,6 +30,7 @@ const draft = (over: Partial<TriageDraft> = {}): TriageDraft => ({
   deadline: "",
   starts: "",
   categoryId: "",
+  priority: 4,
   ...over,
 });
 
@@ -50,6 +52,12 @@ describe("seedTriageDraft", () => {
     const seeded = seedTriageDraft(row({ duration: 0 }));
     expect(seeded.duration).toBe(30);
     expect(seeded.type).toBe("task");
+  });
+
+  it("starts from the item's priority, clamped into the picker's range", () => {
+    expect(seedTriageDraft(row()).priority).toBe(4);
+    expect(seedTriageDraft(row({ priority: 6 })).priority).toBe(6);
+    expect(seedTriageDraft(row({ priority: 12 })).priority).toBe(7);
   });
 });
 
@@ -98,5 +106,10 @@ describe("applyTriageDraft", () => {
   it("lets the override force the type", () => {
     const out = applyTriageDraft(row(), draft({ type: "task" }), true, "goal");
     expect(out.plannerType).toBe("goal");
+  });
+
+  it("stores the picked priority", () => {
+    const out = applyTriageDraft(row(), draft({ priority: 2 }), true);
+    expect(out.priority).toBe(2);
   });
 });

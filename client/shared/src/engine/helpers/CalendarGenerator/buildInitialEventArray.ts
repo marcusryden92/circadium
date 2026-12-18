@@ -37,14 +37,31 @@ export function buildInitialEventArray(
     planners.filter(taskIsSplittable).map((p) => p.id),
   );
 
+  // Only leaves render. A row with children stands for its steps, never for
+  // a block of its own: its completion window is derived from theirs
+  // (recomputeAncestorCompletion), spanning the first step's start to the
+  // last one's end, and whatever it rendered before it had children (a past
+  // block, a logged occurrence, a completed chunk) goes with it. So every
+  // builder below is handed leaf rows only.
+  const parentIds = new Set<string>();
+  for (const p of planners) {
+    if (p.parentId) parentIds.add(p.parentId);
+  }
+  const leafPlanners = planners.filter((p) => !parentIds.has(p.id));
+
   const { events: memoizedEvents, eventIds: memoizedEventIds } =
-    buildMemoizedEvents(previousCalendar, currentDate, splitPlannerIds);
+    buildMemoizedEvents(
+      previousCalendar,
+      currentDate,
+      splitPlannerIds,
+      parentIds,
+    );
 
   eventArray.push(...memoizedEvents);
 
   const planEvents = buildPlanEvents(
     userId,
-    planners,
+    leafPlanners,
     memoizedEventIds,
     previousById,
     currentDate,
@@ -53,16 +70,18 @@ export function buildInitialEventArray(
 
   const completedEvents = buildCompletedEvents(
     userId,
-    planners,
+    leafPlanners,
     memoizedEventIds,
     previousById,
   );
   eventArray.push(...completedEvents);
 
+  // A logged completion is resolved through its root, so this builder keeps
+  // every row and is handed only the leaves' completions.
   const occurrenceCompletedEvents = buildOccurrenceCompletedEvents(
     userId,
     planners,
-    occurrenceCompletions,
+    occurrenceCompletions.filter((c) => !parentIds.has(c.plannerId)),
     previousById,
   );
   eventArray.push(...occurrenceCompletedEvents);

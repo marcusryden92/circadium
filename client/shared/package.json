@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
+    "./brand/*.css": "./src/brand/*.css",
     "./*": "./src/*.ts"
   },
   "scripts": {

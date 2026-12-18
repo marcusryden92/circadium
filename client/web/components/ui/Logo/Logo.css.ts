@@ -10,15 +10,6 @@ export const gapVar = createVar();
 export const toneVar = createVar();
 export const weightVar = createVar();
 
-const maskCommon = {
-  WebkitMaskSize: "contain",
-  maskSize: "contain",
-  WebkitMaskRepeat: "no-repeat",
-  maskRepeat: "no-repeat",
-  WebkitMaskPosition: "center",
-  maskPosition: "center",
-} as const;
-
 export const root = style({
   display: "inline-flex",
   alignItems: "center",
@@ -29,13 +20,11 @@ export const root = style({
 });
 
 export const mark = style({
+  display: "block",
   width: logoHeightVar,
   height: logoHeightVar,
   flexShrink: 0,
-  backgroundColor: toneVar,
-  WebkitMaskImage: "url(/logo.svg)",
-  maskImage: "url(/logo.svg)",
-  ...maskCommon,
+  fill: toneVar,
 });
 
 export const text = style({

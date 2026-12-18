@@ -2,6 +2,7 @@ package app.circadium.persistence.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import lombok.Getter;
@@ -11,6 +12,7 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "EngineMessages")
+@IdClass(EngineMessageId.class)
 @Getter
 @Setter
 public class EngineMessage {
@@ -27,6 +29,7 @@ public class EngineMessage {
 
     private boolean dismissed;
 
+    @Id
     private String userId;
 
     private Instant createdAt;

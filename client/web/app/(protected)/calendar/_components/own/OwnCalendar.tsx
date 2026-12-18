@@ -69,16 +69,16 @@ import {
   tileBox,
   type PreviewSegment,
   type TimeSpan,
-} from "@/components/calendar/timeGrid/timeGridGeometry";
+} from "@/components/calendar/TimeGridShell/_utils/timeGridGeometry";
 import {
   TILE_ID_ATTR,
   useDragInteraction,
-} from "@/components/calendar/timeGrid/useDragInteraction";
+} from "@/components/calendar/TimeGridShell/_hooks/useDragInteraction";
 import {
   TimeGridShell,
   type TimeGridColumn,
-} from "@/components/calendar/timeGrid/TimeGridShell";
-import * as styles from "@/components/calendar/timeGrid/timeGrid.css";
+} from "@/components/calendar/TimeGridShell";
+import * as styles from "@/components/calendar/TimeGridShell/TimeGridShell.css";
 import {
   SCROLL_TIME_MINUTES,
   hourHeightFor,

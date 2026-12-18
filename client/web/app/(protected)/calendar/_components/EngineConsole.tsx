@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   EngineMessageCard,
   type ConsoleMessage,
-} from "@/components/engine/EngineMessageCard/EngineMessageCard";
+} from "@/components/engine/EngineMessageCard";
 import { EngineControls } from "./EngineControls";
 import { formatLastRun } from "@/utils/timeFormatting";
 import {

@@ -10,7 +10,7 @@ import {
   ConfirmModal,
   TypeBadge,
 } from "@/components/ui";
-import { useCategoryColorResolver } from "@/components/ui/useResolvedCategoryColor";
+import { useCategoryColorResolver } from "@/components/ui/_hooks/useResolvedCategoryColor";
 import { progressTrack, categoryGradient } from "@/lib/theme";
 import {
   orderedWeekDays,

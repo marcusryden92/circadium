@@ -10,7 +10,7 @@ import {
   FieldStack,
   SegmentedControl,
 } from "@/components/ui";
-import { locationComboboxOptions } from "@/components/events/PopoverLocationPicker";
+import { locationComboboxOptions } from "@/components/events/popover/PopoverLocationPicker";
 import { useLocations } from "@/hooks/useCalendarData";
 import { useItem } from "../../ItemContext";
 import {

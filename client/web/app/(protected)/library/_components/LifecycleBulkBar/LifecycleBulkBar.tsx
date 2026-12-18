@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw, Trash2, X } from "lucide-react";
-import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
+import { useShellOverlay } from "@/components/ui/shell/_context/ShellOverlayContext";
 import { pillBtn } from "@/lib/theme";
 import {
   bar,

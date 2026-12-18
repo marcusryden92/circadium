@@ -2,7 +2,7 @@
 
 import { useFocusOnOpen } from "@/hooks/useFocusOnOpen";
 import { useListKeyboardNav } from "@/hooks/useListKeyboardNav";
-import { srOnly } from "@/components/ui/srOnly";
+import { srOnly } from "@/components/ui/_styles/srOnly";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";

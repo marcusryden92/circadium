@@ -63,7 +63,7 @@ jest.mock("../../components/draggable/DraggableContext", () => ({
 }));
 // Only its new-row title is read; the component itself needs the build's
 // styles.
-jest.mock("../../components/tasks/task-item-subcomponents/TaskHeader", () => ({
+jest.mock("../../components/tasks/TaskItem/_components/TaskHeader", () => ({
   NEW_SUBTASK_TITLE: "New subtask",
 }));
 

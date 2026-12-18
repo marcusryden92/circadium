@@ -9,7 +9,7 @@ import {
 } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import clsx from "clsx";
-import { srOnly } from "../srOnly";
+import { srOnly } from "../_styles/srOnly";
 import {
   sheetOverlay,
   sheet,

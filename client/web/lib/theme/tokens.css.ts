@@ -49,6 +49,15 @@ export const vars = createThemeContract({
     blend: null,
   },
 
+  // The brand loader draws its petals with mix-blend-mode: difference, so its
+  // disc must be pure black or pure white. Each theme picks the one closer to
+  // its paper and a blend that lays the disc into whatever is behind it
+  // (white multiplies away, black screens away), leaving only the flower.
+  loader: {
+    disc: null,
+    blend: null,
+  },
+
   accent: {
     primary: null,
     now: null,

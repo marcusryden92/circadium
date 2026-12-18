@@ -80,7 +80,7 @@ import {
 import { demoteTargetGoals } from "@circadium/shared/domain/goal-handlers/demoteTargetGoals";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
 import { toggleSetMember } from "@circadium/shared/domain/generalUtils";
-import { GoalPickerList } from "@/components/GoalPickerList";
+import { GoalPickerList } from "@/components/goals/GoalPickerList";
 import {
   page,
   spacer,

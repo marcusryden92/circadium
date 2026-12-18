@@ -1,0 +1,355 @@
+Scope: 2 of 3 workspace projects
+shared lint$ eslint src --ext .ts
+shared lint: Done
+web lint$ eslint . --ext .ts,.tsx,.js,.jsx && pnpm type-check
+web lint: > web@0.1.0 type-check C:\Users\marcu\Desktop\circadium\client\web
+web lint: > tsc --noEmit && tsc -p tsconfig.test.json --noEmit
+web lint: Done
+Scope: 2 of 3 workspace projects
+shared test$ jest
+shared test: PASS src/__tests__/domain/getRootParentId.test.ts
+shared test: PASS src/__tests__/domain/precedence/buildDependencyCandidates.test.ts (5.015 s)
+shared test: PASS src/__tests__/engine/queue-sequence.test.ts (6.816 s)
+shared test: PASS src/__tests__/engine/dependency-gate.test.ts
+shared test: PASS src/__tests__/engine/node-dependency-gate.test.ts
+shared test: PASS src/__tests__/draft/describeAssistantError.test.ts
+shared test: PASS src/__tests__/engine/queue-horizon-cascade.test.ts
+shared test: PASS src/__tests__/engine/fit-tightness.test.ts
+shared test: PASS src/__tests__/domain/habits/habitStats.test.ts
+shared test: PASS src/__tests__/engine/stable-regen.test.ts
+shared test: PASS src/__tests__/engine/detour-splice.test.ts
+shared test: PASS src/__tests__/engine/scheduling-constraints.test.ts (9.347 s)
+shared test: PASS src/__tests__/state/calendarThunks.test.ts (9.747 s)
+shared test:   ● Console
+shared test:     console.warn
+shared test:       SerializableStateInvariantMiddleware took 64ms, which is more than the warning threshold of 32ms. 
+shared test:       If your state or actions are very large, you may want to disable the middleware as it might cause too much of a slowdown in development mode. See https://redux-toolkit.js.org/api/getDefaultMiddleware for instructions.
+shared test:       It is disabled in production builds, so you don't need to worry about that.
+shared test:     [0m [90m 106 |[39m } [33m=[39m {}) {
+shared test:      [90m 107 |[39m   [36mconst[39m store [33m=[39m makeStore()[33m;[39m
+shared test:     [31m[1m>[22m[39m[90m 108 |[39m   store[33m.[39mdispatch(
+shared test:      [90m     |[39m         [31m[1m^[22m[39m
+shared test:      [90m 109 |[39m     hydrateExternalCalendar({
+shared test:      [90m 110 |[39m       sources[33m:[39m [externalSource][33m,[39m
+shared test:      [90m 111 |[39m       events[33m:[39m [externalEvent][33m,[39m[0m
+shared test:       at Object.warn [as warnIfExceeded] (../node_modules/@reduxjs/toolkit/src/utils.ts:17:17)
+shared test:       at warnIfExceeded (../node_modules/@reduxjs/toolkit/src/serializableStateInvariantMiddleware.ts:322:22)
+shared test:       at ../node_modules/redux-thunk/dist/cjs/redux-thunk.cjs:32:12
+shared test:       at next (../node_modules/@reduxjs/toolkit/src/immutableStateInvariantMiddleware.ts:277:34)
+shared test:       at Object.next [as dispatch] (../node_modules/@reduxjs/toolkit/src/actionCreatorInvariantMiddleware.ts:32:12)
+shared test:       at dispatch (src/__tests__/state/calendarThunks.test.ts:108:9)
+shared test:       at Object.setup (src/__tests__/state/calendarThunks.test.ts:218:19)
+shared test: PASS src/__tests__/engine/horizon-overflow.test.ts (10.268 s)
+shared test: PASS src/__tests__/domain/precedence/endpoints.test.ts
+shared test: PASS src/__tests__/engine/expansion-without-categories.test.ts (5.385 s)
+shared test: PASS src/__tests__/engine/queue-category-inheritance.test.ts (6.398 s)
+shared test: PASS src/__tests__/domain/getEffectiveCategory.test.ts (5.368 s)
+shared test: PASS src/__tests__/domain/precedence/detourLinks.test.ts (9.141 s)
+shared test: PASS src/__tests__/calendar-core/interaction/dragMachine.test.ts (10.224 s)
+shared test: PASS src/__tests__/engine/own-location-fallback.test.ts (9.064 s)
+shared test: PASS src/__tests__/domain/plannerStatus.test.ts
+shared test: PASS src/__tests__/engine/recurring-item-scheduling.test.ts (6.112 s)
+shared test: PASS src/__tests__/engine/template-recurrence-exceptions.test.ts
+shared test: PASS src/__tests__/calendar-core/model/templatesToCalendarEvents.test.ts (5.11 s)
+shared test: PASS src/__tests__/domain/rootItemLock.test.ts
+shared test: PASS src/__tests__/engine/edf-tier.test.ts (6.222 s)
+shared test: PASS src/__tests__/engine/static-travel-pass.test.ts (5.266 s)
+shared test: PASS src/__tests__/calendar-core/eventHandlers.applyEventResize.test.ts
+shared test: PASS src/__tests__/engine/split-task-scheduling.test.ts
+shared test: PASS src/__tests__/domain/precedence/nodeDependencies.test.ts
+shared test: PASS src/__tests__/engine/category-window-cascade.test.ts
+shared test: PASS src/__tests__/calendar-core/model/buildCalendarEvents.test.ts (5.627 s)
+shared test: PASS src/__tests__/engine/trespass-markers.test.ts (7.53 s)
+shared test: PASS src/__tests__/engine/ready-goal-watermark.test.ts (7.615 s)
+shared test: PASS src/__tests__/engine/recurring-plan-events.test.ts
+shared test: PASS src/__tests__/engine/goal-day-cap.test.ts
+shared test: PASS src/__tests__/engine/constrained-tier.test.ts
+shared test: PASS src/__tests__/engine/flat-order-parity.test.ts (5.047 s)
+shared test: PASS src/__tests__/domain/goal-handlers/demoteTargetGoals.test.ts (7.78 s)
+shared test: PASS src/__tests__/domain/taskSplitting.test.ts (8.243 s)
+shared test: PASS src/__tests__/engine/precedence-constraints-compose.test.ts (8.672 s)
+shared test: PASS src/__tests__/domain/planRecurrence.test.ts
+shared test: PASS src/__tests__/engine/ready-gate.test.ts (5.624 s)
+shared test: PASS src/__tests__/domain/goal-handlers/sortOrderKeys.test.ts
+shared test: PASS src/__tests__/calendar-core/timeWindow.test.ts
+shared test: PASS src/__tests__/engine/travel-reroute-following-outbound.test.ts
+shared test: PASS src/__tests__/engine/polish-pass.test.ts (5.556 s)
+shared test: PASS src/__tests__/domain/precedence/dependencyEdges.test.ts (5.067 s)
+shared test: PASS src/__tests__/domain/precedence/findCycle.test.ts (5.433 s)
+shared test: PASS src/__tests__/engine/category-window-recurrence-exceptions.test.ts (6.259 s)
+shared test: PASS src/__tests__/engine/precedence-edges.test.ts (5.599 s)
+shared test: PASS src/__tests__/engine/plan-exit-travel.test.ts (6.465 s)
+shared test:   ● Console
+shared test:     console.info
+shared test:       
+shared test:       === PLAN EXIT (plan then Work task) ===
+shared test:         TRAVEL loc-home->loc-work  2026-01-05T11:30:00.000Z -> 2026-01-05T12:00:00.000Z
+shared test:         mm-work  2026-01-05T12:00:00.000Z -> 2026-01-05T14:00:00.000Z
+shared test:         mvp-work  2026-01-05T14:10:00.000Z -> 2026-01-05T16:10:00.000Z
+shared test:         TRAVEL loc-work->loc-home  2026-01-05T16:10:00.000Z -> 2026-01-05T16:40:00.000Z
+shared test:       at info (src/__tests__/engine/plan-exit-travel.test.ts:131:11)
+shared test:     console.info
+shared test:       
+shared test:       === PLAN EXIT (bound past freed leg) ===
+shared test:         TRAVEL loc-home->loc-work  2026-01-05T11:30:00.000Z -> 2026-01-05T12:00:00.000Z
+shared test:         mm-work  2026-01-05T12:00:00.000Z -> 2026-01-05T14:00:00.000Z
+shared test:         mvp-work  2026-01-05T14:50:00.000Z -> 2026-01-05T16:20:00.000Z
+shared test:         TRAVEL loc-work->loc-home  2026-01-05T16:20:00.000Z -> 2026-01-05T16:50:00.000Z
+shared test:       at info (src/__tests__/engine/plan-exit-travel.test.ts:131:11)
+shared test: PASS src/__tests__/engine/expansion-seam.test.ts (5.345 s)
+shared test: PASS src/__tests__/domain/goal-handlers/toggleGoalIsReady.test.ts
+shared test: PASS src/__tests__/engine/earliest-slot-curve.test.ts
+shared test: PASS src/__tests__/domain/goal-handlers/promoteSubtree.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/segmentGeometry.test.ts
+shared test: PASS src/__tests__/domain/goal-handlers/demoteRootIntoGoal.test.ts
+shared test: PASS src/__tests__/domain/addSubtask.test.ts
+shared test: PASS src/__tests__/domain/plannerReadiness.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/hitTest.test.ts
+shared test: PASS src/__tests__/calendar-core/interaction/mutations.test.ts
+shared test: PASS src/__tests__/calendar-core/edit/rangeAllowed.test.ts
+shared test: PASS src/__tests__/domain/plannerPatch.test.ts
+shared test: PASS src/__tests__/calendar-core/expandTemplateOccurrences.test.ts
+shared test: PASS src/__tests__/domain/precedence/readinessBlockers.test.ts
+shared test: PASS src/__tests__/sync/syncLoop.test.ts
+shared test:   ● Console
+shared test:     console.warn
+shared test:       Sync rejected as stale; adopting fresh server state
+shared test:     [0m [90m 192 |[39m             [90m// server's current snapshot wholesale — partial application across[39m
+shared test:      [90m 193 |[39m             [90m// a DAG-shaped dataset can't be done safely.[39m
+shared test:     [31m[1m>[22m[39m[90m 194 |[39m             console[33m.[39mwarn([32m"Sync rejected as stale; adopting fresh server state"[39m)[33m;[39m
+shared test:      [90m     |[39m                     [31m[1m^[22m[39m
+shared test:      [90m 195 |[39m             ports[33m.[39monStale(response[33m.[39mfreshState)[33m;[39m
+shared test:      [90m 196 |[39m           } [36melse[39m {
+shared test:      [90m 197 |[39m             [90m// The server received the diff and rejected it — replaying the[39m[0m
+shared test:       at Object.warn [as runSync] (src/sync/syncLoop.ts:194:21)
+shared test:       at Object.<anonymous> (src/__tests__/sync/syncLoop.test.ts:85:5)
+shared test:     console.warn
+shared test:       Server sync response not successful: { success: false, reason: 'error', error: 'Sync failed' }
+shared test:     [0m [90m 198 |[39m             [90m// same diff would fail the same way, so snap back to the last[39m
+shared test:      [90m 199 |[39m             [90m// confirmed state rather than diverging further.[39m
+shared test:     [31m[1m>[22m[39m[90m 200 |[39m             console[33m.[39mwarn([32m"Server sync response not successful:"[39m[33m,[39m response)[33m;[39m
+shared test:      [90m     |[39m                     [31m[1m^[22m[39m
+shared test:      [90m 201 |[39m             ports[33m.[39monError()[33m;[39m
+shared test:      [90m 202 |[39m           }
+shared test:      [90m 203 |[39m         } [36mcatch[39m (error) {[0m
+shared test:       at Object.warn [as runSync] (src/sync/syncLoop.ts:200:21)
+shared test:       at Object.<anonymous> (src/__tests__/sync/syncLoop.test.ts:103:5)
+shared test:     console.warn
+shared test:       Sync transport error; retrying (1/1) Error: network blip
+shared test:           at C:\Users\marcu\Desktop\circadium\client\shared\src\__tests__\sync\syncLoop.test.ts:167:46
+shared test:           at C:\Users\marcu\Desktop\circadium\client\node_modules\jest-mock\build\index.js:397:39
+shared test:           at C:\Users\marcu\Desktop\circadium\client\node_modules\jest-mock\build\index.js:404:13
+shared test:           at mockConstructor (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-mock\build\index.js:148:19)
+shared test:           at transport (C:\Users\marcu\Desktop\circadium\client\shared\src\sync\compareCalendarData.ts:86:26)
+shared test:           at Object.runSync (C:\Users\marcu\Desktop\circadium\client\shared\src\sync\syncLoop.ts:178:57)
+shared test:           at Object.runSync (C:\Users\marcu\Desktop\circadium\client\shared\src\__tests__\sync\syncLoop.test.ts:173:16)
+shared test:           at Promise.then.completed (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\utils.js:298:28)
+shared test:           at new Promise (<anonymous>)
+shared test:           at callAsyncCircusFn (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\utils.js:231:10)
+shared test:           at _callCircusTest (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\run.js:316:40)
+shared test:           at processTicksAndRejections (node:internal/process/task_queues:104:5)
+shared test:           at _runTest (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\run.js:252:3)
+shared test:           at _runTestsForDescribeBlock (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\run.js:126:9)
+shared test:           at _runTestsForDescribeBlock (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\run.js:121:9)
+shared test:           at run (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\run.js:71:3)
+shared test:           at runAndTransformResultsToJestFormat (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapterInit.js:122:21)
+shared test:           at jestAdapter (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-circus\build\legacy-code-todo-rewrite\jestAdapter.js:79:19)
+shared test:           at runTestInternal (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-runner\build\runTest.js:367:16)
+shared test:           at runTest (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-runner\build\runTest.js:444:34)
+shared test:           at Object.worker (C:\Users\marcu\Desktop\circadium\client\node_modules\jest-runner\build\testWorker.js:106:12)
+shared test:     [0m [90m 209 |[39m           [36mif[39m (attempt [33m<[39m retryDelays[33m.[39mlength) {
+shared test:      [90m 210 |[39m             retryAttempt [33m=[39m attempt [33m+[39m [35m1[39m[33m;[39m
+shared test:     [31m[1m>[22m[39m[90m 211 |[39m             console[33m.[39mwarn(
+shared test:      [90m     |[39m                     [31m[1m^[22m[39m
+shared test:      [90m 212 |[39m               [32m`Sync transport error; retrying (${attempt + 1}/${retryDelays.length})`[39m[33m,[39m
+shared test:      [90m 213 |[39m               error[33m,[39m
+shared test:      [90m 214 |[39m             )[33m;[39m[0m
+shared test:       at Object.warn [as runSync] (src/sync/syncLoop.ts:211:21)
+shared test:       at Object.<anonymous> (src/__tests__/sync/syncLoop.test.ts:173:5)
+shared test: PASS src/__tests__/engine/scheduling-order-comparator.test.ts (5.722 s)
+shared test: PASS src/__tests__/domain/plannerFactory.test.ts (5.457 s)
+shared test: PASS src/__tests__/calendar-core/layout/placement/placement.parity.test.ts
+shared test: PASS src/__tests__/engine/template-dst-duration.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/wallClock.dst.test.ts
+shared test: PASS src/__tests__/domain/precedence/prunePrecedenceInputs.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/daySlice.test.ts
+shared test: PASS src/__tests__/domain/generalUtils.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/visibleRange.test.ts
+shared test: PASS src/__tests__/calendar-core/model/travelEventsToCalendarEvents.test.ts
+shared test: PASS src/__tests__/domain/queue-handlers/queueHelpers.test.ts
+shared test: PASS src/__tests__/state/calendarSourceHistory.test.ts
+shared test: PASS src/__tests__/engine/location-grouping-travel-penalty.test.ts
+shared test: PASS src/__tests__/domain/allowedTimes.test.ts
+shared test: PASS src/__tests__/domain/travelTime.test.ts
+shared test: PASS src/__tests__/calendar-core/model/simpleEventsToCalendarEvents.test.ts
+shared test: PASS src/__tests__/calendar-core/edit/decideEdit.test.ts
+shared test: PASS src/__tests__/calendar-core/model/externalEventsToCalendarEvents.test.ts
+shared test: PASS src/__tests__/domain/weekdays.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/timeGrid.test.ts
+shared test: PASS src/__tests__/calendar-core/interaction/autoScroll.test.ts
+shared test: PASS src/__tests__/engine/zero-duration-validation.test.ts
+shared test: PASS src/__tests__/sync/realtimeClient.test.ts
+shared test: PASS src/__tests__/domain/groupBy.test.ts
+shared test: PASS src/__tests__/meta.test.ts
+shared test: PASS src/__tests__/domain/categoryTree.test.ts
+shared test: PASS src/__tests__/calendar-core/model/categoryEventsToCalendarEvents.test.ts
+shared test: PASS src/__tests__/sync/compareCalendarData.test.ts
+shared test: PASS src/__tests__/calendar-core/layout/placement/placement.test.ts
+shared test: Test Suites: 97 passed, 97 total
+shared test: Tests:       771 passed, 771 total
+shared test: Snapshots:   0 total
+shared test: Time:        133.008 s
+shared test: Ran all test suites.
+shared test: Done
+web test$ jest
+web test: PASS __tests__/proxy.test.ts (13.057 s)
+web test: PASS __tests__/lib/session/accessToken.test.ts (13.269 s)
+web test: PASS __tests__/hooks/useOptimisticSetting.test.ts (7.049 s)
+web test: PASS __tests__/dashboard/buildPriorityGoals.test.ts (17.886 s)
+web test: PASS __tests__/dashboard/useFlashAction.test.ts (6.764 s)
+web test: PASS __tests__/calendar/OwnCalendar.test.tsx (15.176 s)
+web test: PASS __tests__/components/auth/accountForms.test.tsx (6.87 s)
+web test: PASS __tests__/draft/assistantFetch.test.ts
+web test: PASS __tests__/draft/assistantEngine.test.ts
+web test:   ● Console
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] iter 1: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] iter 1: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test:     console.debug
+web test:       [assistant] iter 0: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:339:17)
+web test:     console.debug
+web test:       [assistant] send totals: in=0 out=0 cacheWrite=0 cacheRead=0
+web test:       at debug (../shared/src/draft/assistantEngine/runAssistantTurn.ts:370:15)
+web test: PASS __tests__/utils/renderEngineMessage.test.ts
+web test: PASS __tests__/calendar/WeekGrid.test.tsx
+web test: PASS __tests__/lib/api/client.test.ts
+web test: PASS __tests__/lib/session/SessionProvider.test.tsx
+web test: PASS __tests__/calendar-generation/external-busy-blocks.test.ts
+web test: PASS __tests__/lib/passwordRules.test.ts
+web test: PASS __tests__/components/auth/ConfirmDeletionForm.test.tsx
+web test: PASS __tests__/components/auth/LoginForm.test.tsx
+web test: PASS __tests__/mindmap/mindmapModel.test.ts
+web test: PASS __tests__/draft/nodeDependencyDraftSafety.test.ts
+web test: PASS __tests__/draft/recurrenceContract.test.ts
+web test: PASS __tests__/components/auth/Social.test.tsx
+web test: PASS __tests__/calendar-generation/external-busy-travel.test.ts
+web test: PASS __tests__/utils/plannerBulkActions.test.ts
+web test: PASS __tests__/lib/api/auth.test.ts
+web test: PASS __tests__/utils/templateCopyDst.test.ts
+web test: PASS __tests__/draft/draftHabits.test.ts
+web test: PASS __tests__/calendar-generation/completed-task-not-rescheduled.test.ts
+web test: PASS __tests__/draft/applyDraftWindows.test.ts
+web test: PASS __tests__/draft/draftForest.test.ts
+web test: PASS __tests__/library/libraryFilters.test.ts
+web test: PASS __tests__/draft/draftForestOps.test.ts
+web test: PASS __tests__/lib/session/refresh.test.ts
+web test: PASS __tests__/lib/session/session.test.ts
+web test: PASS __tests__/components/auth/OAuthComplete.test.tsx
+web test: PASS __tests__/lib/session/isAdminSession.test.ts
+web test: PASS __tests__/calendar/editRouting.test.ts
+web test: PASS __tests__/graph/graphViewState.test.ts
+web test: PASS __tests__/queues/memberCandidates.test.ts
+web test: PASS __tests__/draft/applyDraftForestToPlanner.test.ts
+web test: PASS __tests__/utils/engineTones.test.ts
+web test: PASS __tests__/utils/categoryUtils.test.ts
+web test: PASS __tests__/dashboard/buildTodayAgenda.test.ts
+web test: PASS __tests__/mindmap/mindmapDraw.test.ts
+web test: PASS __tests__/calendar/ownCalendarGeometry.test.ts
+web test: PASS __tests__/components/auth/OAuthConfirm.test.tsx
+web test: PASS __tests__/graph/graphModel.test.ts
+web test: PASS __tests__/draft/draftWindowOps.test.ts
+web test: PASS __tests__/onboarding/onboardingHelpers.test.ts
+web test: PASS __tests__/settings/integrationsDisplay.test.ts
+web test: PASS __tests__/draft/draftTemplateOps.test.ts
+web test: PASS __tests__/onboarding/onboardingRules.test.ts
+web test: PASS __tests__/utils/calendarUtils.test.ts
+web test: PASS __tests__/utils/windowOccurrences.test.ts
+web test: PASS __tests__/capture/triageDraft.test.ts
+web test: PASS __tests__/hooks/useSignOut.test.tsx
+web test: PASS __tests__/draft/schedulingConstraintsContract.test.ts
+web test: PASS __tests__/queues/queueRows.test.ts
+web test: PASS __tests__/dashboard/buildUncompletedItems.test.ts
+web test: PASS __tests__/draft/applyDraftTemplates.test.ts
+web test: PASS __tests__/draft/relocationsAndDetours.test.ts
+web test: PASS __tests__/draggable/touchDropResolution.test.ts
+web test: PASS __tests__/queues/splitQueueRows.test.ts
+web test: PASS __tests__/calendar/timeGridDst.test.ts
+web test: PASS __tests__/draft/applyDraftPrecedence.test.ts
+web test: PASS __tests__/lib/themeColors.test.ts
+web test: PASS __tests__/calendar/tileEvent.test.ts
+web test: PASS __tests__/settings/usePasswordChange.test.ts
+web test: PASS __tests__/hooks/useListKeyboardNav.test.ts
+web test: PASS __tests__/habits/habitColor.test.ts
+web test: PASS __tests__/habits/useNameDialog.test.ts
+web test: PASS __tests__/utils/logScale.test.ts
+web test: PASS __tests__/hooks/useCanvasGestures.test.ts
+web test: PASS __tests__/lib/session/oauthSignIn.test.ts
+web test: PASS __tests__/lib/session/callbackUrl.test.ts
+web test: PASS __tests__/shared-link.test.ts
+web test: PASS __tests__/draft/draftPrecedenceOps.test.ts
+web test: PASS __tests__/utils/recurringInstances.test.ts
+web test: PASS __tests__/draft/diffDraftTemplates.test.ts
+web test: PASS __tests__/utils/matchScore.test.ts
+web test: PASS __tests__/library/categoryTrail.test.ts
+web test: PASS __tests__/context/PostHogProvider.test.tsx
+web test: PASS __tests__/hooks/useServerAction.test.ts
+web test: PASS __tests__/lib/session/signOut.test.ts
+web test: PASS __tests__/utils/clamp.test.ts
+web test: PASS __tests__/utils/isEditableTarget.test.ts
+web test: PASS __tests__/utils/keyboard.test.ts
+web test: PASS __tests__/utils/download.test.ts
+web test: PASS __tests__/draggable/rowInsertIndex.test.ts
+web test: PASS __tests__/draft/diffDraftWindows.test.ts
+web test: PASS __tests__/utils/pluralize.test.ts
+web test: PASS __tests__/calendar/weekGridModel.test.ts
+web test: PASS __tests__/utils/normalizeEmail.test.ts
+web test: PASS __tests__/lib/api/errorMessage.test.ts
+web test: PASS __tests__/lib/api/calendar.test.ts
+web test: PASS __tests__/lib/session/deviceData.test.ts
+web test: PASS __tests__/lib/stagingGate.test.ts
+web test: PASS __tests__/draft/assignDraftIds.test.ts
+web test: PASS __tests__/utils/timeFormatting.test.ts
+web test: PASS __tests__/utils/retryThrottle.test.ts
+web test: PASS __tests__/external-calendar/deriveExternalBusyEvents.test.ts
+web test: PASS __tests__/library/commonValue.test.ts
+web test: PASS __tests__/calendar/weekStructureOvernight.test.ts
+web test: Test Suites: 102 passed, 102 total
+web test: Tests:       957 passed, 957 total
+web test: Snapshots:   0 total
+web test: Time:        85.465 s
+web test: Ran all test suites.
+web test: Done

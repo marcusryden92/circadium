@@ -13,8 +13,8 @@ import {
 } from "@circadium/shared/domain/planRecurrence";
 import { applyTemplateOccurrenceRestore } from "@circadium/shared/calendar-core/eventHandlers";
 import { historyMessages } from "@circadium/shared/domain/historyMessages";
-import { PopoverLocationPicker } from "../PopoverLocationPicker";
-import { PopoverColorPicker } from "../PopoverColorPicker";
+import { PopoverLocationPicker } from "../popover/PopoverLocationPicker";
+import { PopoverColorPicker } from "../popover/PopoverColorPicker";
 import { dateTimeService } from "@circadium/shared/calendar-core/dateTimeService";
 import { calendarColors } from "@circadium/shared/domain/calendarColors";
 import { vars } from "@/lib/theme";

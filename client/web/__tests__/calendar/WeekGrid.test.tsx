@@ -7,7 +7,7 @@ import type { WeekDayIntegers } from "@/types/calendarTypes";
 // both are stubbed: this suite covers the grid's data path, snap, allow hook
 // and pointer adapter wiring, not the tile chrome.
 jest.mock(
-  "../../components/calendar/timeGrid/timeGrid.css",
+  "../../components/calendar/TimeGridShell/TimeGridShell.css",
   () => new Proxy({}, { get: (_target, key) => String(key) }),
 );
 jest.mock(

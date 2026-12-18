@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useAssistant } from "@/components/ui/shell/AssistantContext";
-import { useShellOverlay } from "@/components/ui/shell/ShellOverlayContext";
+import { useAssistant } from "@/components/ui/shell/_context/AssistantContext";
+import { useShellOverlay } from "@/components/ui/shell/_context/ShellOverlayContext";
 import { usePlanner } from "@/hooks/useCalendarData";
 import { getRootParentId } from "@circadium/shared/domain/goalPageHandlers";
 import { AIDraftModal, type AIDraftFocus } from "@/components/draft/AIDraftModal";

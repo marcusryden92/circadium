@@ -1,0 +1,59 @@
+Starting with a few direct checks: how far staging has diverged from main, CI status, and deploy state.
+---
+CI is green on all of staging's commits. Next I'm checking the Vercel deploy status and what the diff touches.
+---
+Most of the diff is skylla run logs. Since those logs go onto main, I'm checking whether the repo is public and whether they contain anything secret-looking.
+---
+Yes, staging is ready to merge into main. There's one thing to handle right after the merge.
+
+**What's checked:**
+- **Branches:** staging is 6 commits ahead of main. The only commit main has that staging doesn't is the merge of PR #41, so there are no conflicts to resolve.
+- **CI:** Client CI passed on all 6 commits. Server CI last ran and passed in PR #41, and none of these commits touch `server/`, so the API on main won't change.
+- **Staging deploy:** the `circadium-staging` Vercel build of the latest commit (`c334909e`) succeeded.
+- **What the diff contains:** 241 files change, but only about 175 are app code: the navbar and graph/mindmap icon changes and the components folder restructure. The other 65 files are skylla run logs. Main already tracks 122 of those, so this follows the existing pattern. The repo is public, so I scanned the new logs for tokens, keys and database URLs and found none.
+
+**After the merge:** the `circadium` (prod) Vercel project will almost certainly fail its first build. Its preview build of `c334909e` already failed. This is the stale-cache problem from moving `useResolvedCategoryColor.ts`, which the `ui` barrel re-exports. The code is fine: the same commit built cleanly on staging once that build ran without cache. Prod keeps its own cache, so after merging I'd check the prod deploy status and run a cache-free redeploy if it failed.
+
+**Minor:** your working tree has uncommitted skylla changes (`layout.json`, files from the 2026-12-06 and today's runs). They don't affect the merge, but commit or discard them before you switch branches.
+
+Do you want me to open the staging → main PR, merge it, and handle the prod redeploy if it fails? That redeploy acts on prod, so I'll wait for your go-ahead.
+
+@@DONE {"summary":"Checked staging against main. It's ready: CI is green, there are no conflicts, the staging deploy succeeded, and the run logs contain no secrets. After merging, prod's Vercel build will likely need a cache-free redeploy. Waiting for the user's go-ahead before any prod action."}
+---
+No secrets turned up, and only skylla files are pending. Committing them now:
+---
+I committed the skylla files to staging as `864f9ffa`, covering 13 files. Before committing, I checked them for secrets and found none. The working tree is clean, and I haven't pushed.
+
+The log for this session keeps growing while it runs, so those files will show as modified again before long.
+
+@@DONE {"summary":"Committed the pending skylla run files to staging as 864f9ffa (13 files, no secrets found); not pushed."}
+---
+I'll check the actual facts first so the summary only claims what's true: what's deployed, where, and what the Java side does.
+---
+I have enough on the architecture. One last check that prod is actually live, so I don't overstate "deployed end to end":
+---
+Here's a draft you could adapt for an email or cover letter. I checked it against the repo and the live deploys: `api.circadium.app/actuator/health` reports `UP`, `circadium.app` responds, and both the prod and staging Fly apps are running.
+
+---
+
+**Circadium: a scheduling app with a Java backend, deployed end to end**
+
+Circadium is a personal scheduling app that I built and run in production at circadium.app. It started as a Next.js app with a Prisma backend. Over the last month I replaced that backend with a Spring Boot API. It now handles all of the app's data and auth, and the web app no longer connects to the database at all.
+
+- **Stack:** Spring Boot 4, Java 25, PostgreSQL on Neon. The schema is managed with Flyway migrations, and Hibernate validates the entities against it at startup.
+- **Deployment:** separate staging and production environments on Fly.io, each with its own database, domain and deploy token. Deploys run from GitHub Actions and are blue-green: a release that fails its health check never takes traffic. Migrations run at boot, before the health check, and graceful shutdown lets in-flight requests finish during a deploy.
+- **CI:** every server change runs the full build and integration tests against real Postgres through Testcontainers (about 100 test classes), plus an OWASP dependency check that fails the build on high-severity CVEs.
+- **Auth, written from scratch:** RS256 JWT access tokens with a published key set and key rotation. Refresh tokens are rotated on every use, and replaying an old one ends that whole sign-in. Sign-in with Google, Microsoft and Apple is supported (PKCE where the provider allows it), plus emailed 2FA codes, per-IP and per-account rate limiting, and an audit log. Tokens are stored only as hashes, and web sessions use HttpOnly cookies.
+- **Data sync:** one transaction per sync, with optimistic concurrency on a per-account version number. When two sessions edit at once, the second gets a 409 with the fresh state. Writes are batched so each statement has a fixed parameter count. A WebSocket channel pushes version changes, so all of a user's open sessions stay in sync.
+- **Migration safety:** before retiring the old backend, I recorded its sync behaviour as a set of reference test cases. The Java implementation has to reproduce them exactly.
+- **Other parts:** a streaming proxy to the Anthropic API with per-user throttling, token metering and budgets; GDPR data export and import; scheduled jobs that stay safe with multiple instances (ShedLock); and integrations with Google Maps, email (Resend) and analytics deletion.
+
+---
+
+**Before you send it:**
+
+- **Don't overstate scale.** Prod has one user, you. Call it "running in production" rather than implying real traffic. The rate limiter and the OAuth session are deliberately single-instance, but the code has a defined place where a multi-instance version would plug in. Present that as a scaling decision you've already thought through, so it reads as design rather than a gap.
+- **Be ready to defend every point.** The server started on 2026-11-13, so this is under four weeks of work. A good employer will dig in, so pick two or three areas you can explain from memory: why refresh rotation detects reuse, why isolation is set per transaction behind Neon's connection pooler, and how the sync handles conflicts. Lead with those.
+- **Show it.** If the repo being public helps, link it. The Swagger UI is behind admin and 2FA in prod, so either run it locally during a call or bring screenshots.
+- **The mobile app doesn't exist yet.** If it comes up, say the API was designed for it (bearer tokens and mobile OAuth handoff are already supported), but don't list it as done.
+---
