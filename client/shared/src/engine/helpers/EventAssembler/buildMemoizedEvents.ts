@@ -30,10 +30,16 @@ import {
 // being memoized, was also barred from re-entering candidacy. Scheduled tiles
 // carry completedEndTime null (buildTaskEvent), so genuine past placements are
 // still memoized.
+//
+// Rows with children are excluded because only leaves render: a block placed
+// while the row was still a task stops being its work once it has steps.
+// Memoized, it would also bar the row from candidacy, so its steps would never
+// schedule.
 export function buildMemoizedEvents(
   previousCalendar: SimpleEvent[],
   currentDate: Date,
   splitPlannerIds: Set<string>,
+  parentPlannerIds: Set<string>,
 ): { events: SimpleEvent[]; eventIds: Set<string> } {
   const memoizedEventIds = new Set<string>();
   const events: SimpleEvent[] = [];
@@ -48,7 +54,8 @@ export function buildMemoizedEvents(
         e.extendedProps?.plannerType !== PlannerType.plan &&
         !e.extendedProps?.completedEndTime &&
         !isRecurrenceOccurrenceId(e.id) &&
-        !splitPlannerIds.has(plannerIdFromEventId(e.id)),
+        !splitPlannerIds.has(plannerIdFromEventId(e.id)) &&
+        !parentPlannerIds.has(plannerIdFromEventId(e.id)),
     );
     pastEvents.forEach((e) => memoizedEventIds.add(e.id));
     events.push(...pastEvents);
