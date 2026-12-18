@@ -16,6 +16,7 @@ import {
 import type { DraftRelocation } from "./draftRelocations";
 import { PRIORITY_DEFAULT } from "../domain/plannerPriority";
 import { normalizeTaskSplittingSettings } from "../domain/taskSplitting";
+import { normalizeChildGapMinutes } from "../domain/childGap";
 import { clampPriority } from "../domain/plannerPriority";
 import { isHexColor } from "../domain/calendarColors";
 import {
@@ -92,6 +93,9 @@ export interface DraftItemUpdate {
   // The goal's daily limit: a positive number of minutes sets it, null clears
   // it. Rejected on anything but a top-level goal.
   maxMinutesPerDay?: number | null;
+  // The gap between steps: a positive number of minutes sets it, null clears
+  // it. Any depth, but rejected on items without subtasks (nothing to space).
+  childGapMinutes?: number | null;
   // Flexible repeat rule: an object sets it (clearing any deadline — each
   // occurrence derives its own from its period end), null stops repeating.
   // Rejected on subtasks and plans; top-level tasks and goals only.
@@ -517,6 +521,29 @@ export function updateDraftItems(
           continue;
         }
         node.maxMinutesPerDay = Math.floor(update.maxMinutesPerDay);
+      }
+    }
+    if (update.childGapMinutes !== undefined) {
+      if (update.childGapMinutes === null) {
+        node.childGapMinutes = null;
+      } else {
+        if (node.children.length === 0) {
+          failures.push({
+            id,
+            reason:
+              "the gap between steps applies to items with subtasks only",
+          });
+          continue;
+        }
+        const gap = normalizeChildGapMinutes(update.childGapMinutes);
+        if (gap === null) {
+          failures.push({
+            id,
+            reason: "the gap between steps must be a positive number of minutes",
+          });
+          continue;
+        }
+        node.childGapMinutes = gap;
       }
     }
     if (update.recurrence !== undefined) {
@@ -1012,6 +1039,7 @@ export function triageDraftInboxItems(
       color: null,
       splitting: null,
       maxMinutesPerDay: null,
+      childGapMinutes: null,
       recurrence: null,
       earliestStartDate: null,
       allowedTimes: null,

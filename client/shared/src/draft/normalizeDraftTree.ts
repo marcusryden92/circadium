@@ -3,6 +3,7 @@ import { normalizeTaskSplittingSettings } from "../domain/taskSplitting";
 import { clampPriority, PRIORITY_DEFAULT } from "../domain/plannerPriority";
 import type { PlanRecurrenceRule } from "../domain/planRecurrence";
 import { normalizeAllowedTimesSettings } from "../domain/allowedTimes";
+import { normalizeChildGapMinutes } from "../domain/childGap";
 
 // Model-supplied repeat rule -> a valid PlanRecurrenceRule or null. Kept local
 // (rather than reusing parsePlanRecurrence, which takes a JSON string) because
@@ -126,6 +127,11 @@ export function normalizeDraftTree(raw: unknown): DraftNode | null {
     color,
     splitting,
     maxMinutesPerDay,
+    // Only a node with children has steps to space.
+    childGapMinutes:
+      children.length > 0
+        ? normalizeChildGapMinutes(node.childGapMinutes)
+        : null,
     recurrence,
     earliestStartDate,
     allowedTimes,

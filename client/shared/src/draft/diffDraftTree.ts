@@ -73,6 +73,7 @@ function diffNode(working: DraftNode, canonical: DraftNode): DiffNode {
     color: working.color ?? null,
     splitting: working.splitting ?? null,
     maxMinutesPerDay: working.maxMinutesPerDay ?? null,
+    childGapMinutes: working.childGapMinutes ?? null,
     recurrence: working.recurrence ?? null,
     earliestStartDate: working.earliestStartDate ?? null,
     allowedTimes: working.allowedTimes ?? null,
@@ -106,6 +107,7 @@ export function markSubtree(node: DraftNode, status: DiffStatus): DiffNode {
     color: node.color ?? null,
     splitting: node.splitting ?? null,
     maxMinutesPerDay: node.maxMinutesPerDay ?? null,
+    childGapMinutes: node.childGapMinutes ?? null,
     recurrence: node.recurrence ?? null,
     earliestStartDate: node.earliestStartDate ?? null,
     allowedTimes: node.allowedTimes ?? null,
@@ -189,6 +191,8 @@ function fieldsThatChanged(a: DraftNode, b: DraftNode): string[] {
   if (!splittingEqual(a.splitting, b.splitting)) changed.push("splitting");
   if ((a.maxMinutesPerDay ?? null) !== (b.maxMinutesPerDay ?? null))
     changed.push("maxMinutesPerDay");
+  if ((a.childGapMinutes ?? null) !== (b.childGapMinutes ?? null))
+    changed.push("childGapMinutes");
   if (!recurrenceEqual(a.recurrence, b.recurrence)) changed.push("recurrence");
   if ((a.earliestStartDate ?? null) !== (b.earliestStartDate ?? null))
     changed.push("earliestStartDate");

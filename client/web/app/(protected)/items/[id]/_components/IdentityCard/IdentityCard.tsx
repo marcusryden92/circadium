@@ -11,6 +11,7 @@ import { PrioritySection } from "./PrioritySection";
 import { RecurrenceSection } from "./RecurrenceSection";
 import { SplittingSection } from "./SplittingSection";
 import { DailyLimitSection } from "./DailyLimitSection";
+import { ChildGapSection } from "./ChildGapSection";
 import { AllowedTimesSection } from "./AllowedTimesSection";
 import {
   card,
@@ -41,6 +42,7 @@ export function IdentityCard() {
             <SplittingSection />
             <RecurrenceSection />
             <DailyLimitSection />
+            <ChildGapSection />
             <AllowedTimesSection />
           </div>
         </div>

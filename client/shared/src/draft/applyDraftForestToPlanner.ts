@@ -18,6 +18,7 @@ import {
   shiftRecurrenceExceptions,
 } from "../domain/planRecurrence";
 import { serializeAllowedTimes } from "../domain/allowedTimes";
+import { normalizeChildGapMinutes } from "../domain/childGap";
 
 // Splitting rides the full-tree contract like deadline/priority: the node's
 // value (null when absent) becomes the row value. completedSegments is never
@@ -161,6 +162,15 @@ function goalDayCapColumn(
   const cap = node.maxMinutesPerDay;
   return typeof cap === "number" && Number.isFinite(cap) && cap > 0
     ? Math.floor(cap)
+    : null;
+}
+
+// The gap between steps rides every node (per-node, never inherited) with
+// splitting-style null semantics, but only a node with children has steps to
+// space: a leaf stamps null, which also heals a stale value left by a retype.
+function childGapColumn(node: DraftNode): number | null {
+  return node.children.length > 0
+    ? normalizeChildGapMinutes(node.childGapMinutes)
     : null;
 }
 
@@ -441,6 +451,7 @@ function applyTreeToExistingRoot({
           categoryId: null,
           splitting: splittingColumn(node),
           maxMinutesPerDay: null,
+          childGapMinutes: childGapColumn(node),
           // The flexible rule is root-only, like categoryId — clearing
           // retained non-plan descendants heals rows that predate that
           // invariant. A nested PLAN keeps its fixed-anchor recurrence
@@ -483,6 +494,7 @@ function applyTreeToExistingRoot({
           deadline: node.deadline,
           starts: startsColumn(node, nodeType),
           splitting: splittingColumn(node),
+          childGapMinutes: childGapColumn(node),
           earliestStartDate: earliestStartColumn(node, nodeType),
           allowedTimes: allowedTimesColumn(node, nodeType),
           notes: node.notes ?? null,
@@ -559,6 +571,7 @@ function applyTreeToExistingRoot({
     color: nextColor,
     splitting: splittingColumn(workingTree),
     maxMinutesPerDay: goalDayCapColumn(workingTree, resolvedRootType),
+    childGapMinutes: childGapColumn(workingTree),
     recurrence: nextRecurrence,
     recurrenceExceptions: nextRecurrenceExceptions,
     starts: nextStarts,
@@ -653,6 +666,7 @@ function buildNewRootRows(
       deadline: child.deadline,
       starts: startsColumn(child, childType),
       splitting: splittingColumn(child),
+      childGapMinutes: childGapColumn(child),
       earliestStartDate: earliestStartColumn(child, childType),
       allowedTimes: allowedTimesColumn(child, childType),
       notes: child.notes ?? null,
@@ -682,6 +696,7 @@ function buildNewRootRows(
     recurrence: newRootRecurrence,
     splitting: splittingColumn(node),
     maxMinutesPerDay: goalDayCapColumn(node, rootType),
+    childGapMinutes: childGapColumn(node),
     earliestStartDate: earliestStartColumn(node, rootType),
     allowedTimes: allowedTimesColumn(node, rootType),
     notes: node.notes ?? null,

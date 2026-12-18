@@ -50,6 +50,7 @@ export function newPlannerRow(fields: NewPlannerRowFields): Planner {
     splitting: null,
     completedSegments: null,
     maxMinutesPerDay: null,
+    childGapMinutes: null,
     earliestStartDate: null,
     allowedTimes: null,
     linkedItemId: null,

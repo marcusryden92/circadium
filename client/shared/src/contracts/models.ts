@@ -78,6 +78,10 @@ export interface Planner {
   splitting: string | null;
   completedSegments: string | null;
   maxMinutesPerDay: number | null;
+  // Minimum break between consecutive direct children when they schedule.
+  // Runtime-optional like the lifecycle fields below: rows built before the
+  // column (fixtures, older snapshots) carry none, and absent reads as null.
+  childGapMinutes?: number | null;
   earliestStartDate: string | null;
   allowedTimes: string | null;
   linkedItemId: string | null;

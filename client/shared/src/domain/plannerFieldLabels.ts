@@ -14,6 +14,7 @@ export const PLANNER_FIELD_LABELS: Readonly<Record<string, string>> = {
   allowedTimes: "allowed times",
   earliestStartDate: "earliest start",
   maxMinutesPerDay: "daily limit",
+  childGapMinutes: "gap between steps",
   splitting: "splitting",
   notes: "notes",
   completed: "completed",

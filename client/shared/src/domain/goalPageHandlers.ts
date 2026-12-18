@@ -236,21 +236,28 @@ export function getSortedTreeBottomLayer(
 // its children instead of standing for its own block). Used by the leaf
 // graph's node-anchor registration so an anchor's leaves match what the
 // engine actually places for that subtree.
+// `leafPaths`, when given, receives each emitted leaf's walk path: the node ids
+// from the entry down to the leaf, detour placeholders and targets included.
+// The leaf graph reads the gap between two leaves off their deepest shared
+// node (boundaryGapMinutes).
 export function getScheduledLeafSequence(
   planner: Planner[],
   id: string,
   followedTargets?: Set<string>,
   interiorEntry = false,
+  leafPaths?: Map<string, string[]>,
 ): Planner[] {
   const index = getTreeIndex(planner);
   const result: Planner[] = [];
   const seen = new Set<string>();
   const visitingTargets = new Set<string>();
+  const frames: string[] = [];
 
   const emit = (node: Planner) => {
     if (!seen.has(node.id)) {
       seen.add(node.id);
       result.push(node);
+      leafPaths?.set(node.id, [...frames]);
     }
   };
 
@@ -276,12 +283,16 @@ export function getScheduledLeafSequence(
     const node = index.byId.get(nodeId);
     if (!node) return;
     if (node.linkedItemId) {
+      frames.push(nodeId);
       follow(node.linkedItemId);
       walkChildren(nodeId);
+      frames.pop();
       return;
     }
     if (node.plannerType === PlannerType.task) {
+      frames.push(nodeId);
       emit(node);
+      frames.pop();
       return;
     }
     walk(nodeId);
@@ -291,17 +302,16 @@ export function getScheduledLeafSequence(
   const walk = (nodeId: string) => {
     const node = index.byId.get(nodeId);
     if (!node) return;
+    frames.push(nodeId);
     if (node.linkedItemId) {
       follow(node.linkedItemId);
       walkChildren(nodeId);
-      return;
+    } else {
+      const children = index.childrenByParent.get(nodeId);
+      if (!children || children.length === 0) emit(node);
+      else for (const child of children) walk(child.id);
     }
-    const children = index.childrenByParent.get(nodeId);
-    if (!children || children.length === 0) {
-      emit(node);
-      return;
-    }
-    for (const child of children) walk(child.id);
+    frames.pop();
   };
 
   if (interiorEntry) walk(id);

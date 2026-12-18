@@ -15,6 +15,7 @@ import {
   type AllowedTimesSettings,
 } from "../domain/allowedTimes";
 import { plannerIsCompleted } from "../domain/plannerCompletion";
+import { normalizeChildGapMinutes } from "../domain/childGap";
 
 // The JSON shape sent to the AI and rendered in the right pane of the draft
 // modal. `sortOrder` is intentionally omitted — sibling order is array order,
@@ -43,6 +44,12 @@ export interface DraftNode {
   // day. Top-level goal roots only (children carry null); full-tree contract
   // like splitting: a retained goal re-emitted without it clears it.
   maxMinutesPerDay?: number | null;
+  // The gap between steps: minimum minutes between consecutive direct children
+  // when they schedule. Per-node at any depth and never inherited (a nested
+  // goal carries its own); meaningful only on nodes with children, so leaves
+  // carry null. Full-tree contract like splitting: a retained node re-emitted
+  // without it clears it.
+  childGapMinutes?: number | null;
   // Repeat rule for top-level roots: on task/goal roots one flexibly
   // auto-placed occurrence per period (the whole subtree for a goal); on PLAN
   // roots the fixed-anchor repeat stepping from `starts`. Splitting-style
@@ -114,6 +121,10 @@ export function buildDraftNode(planner: Planner[], node: Planner): DraftNode {
     color: null,
     splitting: parseTaskSplitting(node.splitting),
     maxMinutesPerDay: null,
+    childGapMinutes:
+      orderedChildren.length > 0
+        ? normalizeChildGapMinutes(node.childGapMinutes)
+        : null,
     recurrence: null,
     // Per-node, inherited: emitted from every row's own columns (root override
     // in plannerTreeToJson is not needed, unlike categoryId/color/recurrence).

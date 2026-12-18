@@ -810,6 +810,96 @@ describe("applyDraftForestToPlanner", () => {
       expect(result.find((p) => p.title === "Capped task")!.maxMinutesPerDay).toBeNull();
     });
 
+    it("applies the gap between steps on retained parents at any depth and clears it when dropped", () => {
+      const planner = [
+        ...makePlanner(),
+        row({ id: "phase", parentId: "goal-a", plannerType: "goal", sortOrder: 3072 }),
+        row({ id: "p1", parentId: "phase", sortOrder: 1024 }),
+        row({ id: "p2", parentId: "phase", sortOrder: 2048 }),
+      ];
+      const workingForest = clone(plannerForestToJson(planner));
+      const goalA = workingForest.goals.find((g) => g.id === "goal-a")!;
+      goalA.childGapMinutes = 15;
+      goalA.children.find((c) => c.id === "phase")!.childGapMinutes = 5;
+
+      const applied = applyDraftForestToPlanner({
+        planner,
+        workingForest,
+        userId: USER_ID,
+        validCategoryIds: VALID_CATEGORY_IDS,
+      });
+      expect(byId(applied, "goal-a").childGapMinutes).toBe(15);
+      expect(byId(applied, "phase").childGapMinutes).toBe(5);
+
+      // The fetched tree emits the stored gaps, so an echo keeps them; a
+      // retained node re-emitted WITHOUT the field clears it.
+      const droppedForest = clone(plannerForestToJson(applied));
+      const droppedGoal = droppedForest.goals.find((g) => g.id === "goal-a")!;
+      expect(droppedGoal.childGapMinutes).toBe(15);
+      delete droppedGoal.childGapMinutes;
+      droppedGoal.title = "forces apply";
+      const cleared = applyDraftForestToPlanner({
+        planner: applied,
+        workingForest: droppedForest,
+        userId: USER_ID,
+        validCategoryIds: VALID_CATEGORY_IDS,
+      });
+      expect(byId(cleared, "goal-a").childGapMinutes).toBeNull();
+      expect(byId(cleared, "phase").childGapMinutes).toBe(5);
+    });
+
+    it("persists the gap between steps on new parents at any depth, never on leaves", () => {
+      const planner = makePlanner();
+      const workingForest = clone(plannerForestToJson(planner));
+      const step = (title: string, childGapMinutes: number | null = null) => ({
+        id: "",
+        title,
+        plannerType: "task" as const,
+        duration: 30,
+        deadline: null,
+        priority: 4,
+        isReady: null,
+        categoryId: null,
+        childGapMinutes,
+        children: [],
+      });
+      workingForest.goals.push({
+        id: "",
+        title: "Spaced goal",
+        plannerType: "goal",
+        duration: 0,
+        deadline: "2026-12-01",
+        priority: 4,
+        isReady: null,
+        categoryId: null,
+        childGapMinutes: 20,
+        children: [
+          {
+            ...step("Nested"),
+            plannerType: "goal",
+            duration: 0,
+            childGapMinutes: 5,
+            // Out of contract on a leaf; the row must be stamped null.
+            children: [step("inner", 30)],
+          },
+          step("outer"),
+        ],
+      });
+
+      const result = applyDraftForestToPlanner({
+        planner,
+        workingForest,
+        userId: USER_ID,
+        validCategoryIds: VALID_CATEGORY_IDS,
+      });
+
+      const titled = (title: string) => result.find((p) => p.title === title)!;
+      expect(titled("Spaced goal").childGapMinutes).toBe(20);
+      expect(titled("Nested").childGapMinutes).toBe(5);
+      expect(titled("inner").childGapMinutes).toBeNull();
+      expect(titled("outer").childGapMinutes).toBeNull();
+    });
+
     it("heals a stale daily limit on retained descendants", () => {
       const planner = makePlanner().map((p) =>
         p.id === "a1" ? { ...p, maxMinutesPerDay: 45 } : p,

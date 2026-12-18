@@ -47,7 +47,7 @@ const searchItemsTool: Anthropic.Tool = {
 const updateItemsTool: Anthropic.Tool = {
   name: "update_items",
   description:
-    'Change fields on existing items by id — title, plannerType ("task", "goal", or "plan"; retyping a childless item to "plan" makes it a fixed-time appointment — pair it with starts), starts (plans only — the fixed ISO start date-time; null makes the plan timeless), duration (minutes), deadline (ISO date or null to clear), priority, isReady, categoryId (top-level goals only; null to clear), locationId (any item — one of the user\'s location ids, null to clear), color (top-level items only — 6-digit hex, the subtree inherits it), notes (free-text note on the item; null clears), completed (mark a task/goal done or not done; never plans or repeating items), splitting (schedulable leaves only — an object enables/adjusts chunked scheduling, null turns it off), maxMinutesPerDay (top-level goals only — the goal\'s daily limit in minutes, null to remove it), recurrence (top-level items only — repeat rule; on tasks/goals flexible per-period placement, on plans a fixed repeat stepping from starts), earliestStartDate (tasks/goals at any level — ISO date before which it may not be scheduled, null to clear), and allowedTimes (tasks/goals at any level — which weekdays / times of day it may be scheduled, null to clear). An item with subtasks is always a goal — that is enforced automatically, so you never set plannerType just to fix a parent. Structural changes (adding, moving, removing items) use the other tools.',
+    'Change fields on existing items by id — title, plannerType ("task", "goal", or "plan"; retyping a childless item to "plan" makes it a fixed-time appointment — pair it with starts), starts (plans only — the fixed ISO start date-time; null makes the plan timeless), duration (minutes), deadline (ISO date or null to clear), priority, isReady, categoryId (top-level goals only; null to clear), locationId (any item — one of the user\'s location ids, null to clear), color (top-level items only — 6-digit hex, the subtree inherits it), notes (free-text note on the item; null clears), completed (mark a task/goal done or not done; never plans or repeating items), splitting (schedulable leaves only — an object enables/adjusts chunked scheduling, null turns it off), maxMinutesPerDay (top-level goals only — the goal\'s daily limit in minutes, null to remove it), childGapMinutes (items with subtasks, at any level — the gap between steps: minimum minutes between consecutive direct steps of that item, null to remove it), recurrence (top-level items only — repeat rule; on tasks/goals flexible per-period placement, on plans a fixed repeat stepping from starts), earliestStartDate (tasks/goals at any level — ISO date before which it may not be scheduled, null to clear), and allowedTimes (tasks/goals at any level — which weekdays / times of day it may be scheduled, null to clear). An item with subtasks is always a goal — that is enforced automatically, so you never set plannerType just to fix a parent. Structural changes (adding, moving, removing items) use the other tools.',
   input_schema: {
     type: "object",
     properties: {
@@ -107,6 +107,11 @@ const updateItemsTool: Anthropic.Tool = {
               type: ["integer", "null"],
               description:
                 "Top-level goals only: the goal's daily limit in minutes; null removes it.",
+            },
+            childGapMinutes: {
+              type: ["integer", "null"],
+              description:
+                "Items with subtasks, at any level: the gap between steps — minimum minutes between consecutive direct steps of this item; null removes it. Not inherited: a nested goal sets its own.",
             },
             recurrence: {
               type: ["object", "null"],
@@ -227,6 +232,11 @@ const addItemsTool: Anthropic.Tool = {
             description:
               "Tasks/goals (never plans): ISO date/time before which it may not be scheduled; null = no bound. Inherits down the tree.",
           },
+          childGapMinutes: {
+            type: ["integer", "null"],
+            description:
+              "Nodes with children only: the gap between steps — minimum minutes between consecutive direct children; null = none. Not inherited.",
+          },
           allowedTimes: {
             type: ["object", "null"],
             description:
@@ -342,6 +352,11 @@ const proposeGoalsTool: Anthropic.Tool = {
             type: ["integer", "null"],
             description:
               "Top-level goals only: the goal's daily limit — max minutes of its subtree scheduled on any one day. Echo verbatim for retained goals; dropping it removes the limit. Never set on child nodes.",
+          },
+          childGapMinutes: {
+            type: ["integer", "null"],
+            description:
+              "Nodes with children, at ANY depth: the gap between steps — minimum minutes between consecutive direct children of this node, or null. Not inherited: a nested goal needs its own. Echo verbatim for retained nodes; dropping it removes the gap.",
           },
           recurrence: {
             type: ["object", "null"],

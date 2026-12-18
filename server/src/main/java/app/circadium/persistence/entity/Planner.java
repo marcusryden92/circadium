@@ -51,6 +51,8 @@ public class Planner {
 
     private Integer maxMinutesPerDay;
 
+    private Integer childGapMinutes;
+
     private String earliestStartDate;
 
     private String allowedTimes;

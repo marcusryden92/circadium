@@ -434,6 +434,77 @@ describe("splitting via item ops", () => {
     expect(nonPositive.failures[0].reason).toContain("positive number");
   });
 
+  it("sets, floors, and clears the gap between steps on parents at any depth", () => {
+    const enabled = updateDraftItems(
+      makeForest(),
+      [
+        { id: "goal-a", childGapMinutes: 15.7 },
+        { id: "basics", childGapMinutes: 10 },
+      ],
+      VALID_CATEGORY_IDS,
+    );
+    expect(enabled.failures).toEqual([]);
+    const goalA = enabled.forest.goals[0];
+    expect(goalA.childGapMinutes).toBe(15);
+    expect(
+      goalA.children.find((c) => c.id === "basics")!.childGapMinutes,
+    ).toBe(10);
+
+    const cleared = updateDraftItems(
+      enabled.forest,
+      [{ id: "goal-a", childGapMinutes: null }],
+      VALID_CATEGORY_IDS,
+    );
+    expect(cleared.failures).toEqual([]);
+    expect(cleared.forest.goals[0].childGapMinutes).toBeNull();
+  });
+
+  it("rejects the gap between steps on items without subtasks and non-positive values", () => {
+    const onLeaf = updateDraftItems(
+      makeForest(),
+      [{ id: "a1", childGapMinutes: 15 }],
+      VALID_CATEGORY_IDS,
+    );
+    expect(onLeaf.failures[0].reason).toContain("subtasks only");
+
+    const nonPositive = updateDraftItems(
+      makeForest(),
+      [{ id: "goal-a", childGapMinutes: 0 }],
+      VALID_CATEGORY_IDS,
+    );
+    expect(nonPositive.failures[0].reason).toContain("positive number");
+  });
+
+  it("carries the gap between steps through add_items nodes that have children", () => {
+    const result = addDraftItems(makeForest(), {
+      parentId: "goal-a",
+      items: [
+        {
+          title: "Grammar",
+          plannerType: "goal",
+          duration: 0,
+          childGapMinutes: 20,
+          children: [
+            {
+              title: "Verbs",
+              plannerType: "task",
+              duration: 30,
+              childGapMinutes: 5,
+              children: [],
+            },
+            { title: "Nouns", plannerType: "task", duration: 30, children: [] },
+          ],
+        },
+      ],
+    });
+    expect(result.failures).toEqual([]);
+    const added = result.forest.goals[0].children.find(
+      (c) => c.title === "Grammar",
+    )!;
+    expect(added.childGapMinutes).toBe(20);
+    expect(added.children[0].childGapMinutes).toBeNull();
+  });
+
   it("carries splitting through add_items nodes", () => {
     const result = addDraftItems(makeForest(), {
       parentId: "goal-a",
