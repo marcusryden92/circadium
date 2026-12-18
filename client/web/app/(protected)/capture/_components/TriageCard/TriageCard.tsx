@@ -2,7 +2,12 @@
 
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import clsx from "clsx";
-import { Button, DateTimePicker, Input } from "@/components/ui";
+import {
+  Button,
+  DateTimePicker,
+  Input,
+  PriorityPicker,
+} from "@/components/ui";
 import type { Planner, Category } from "@/types/prisma";
 import type { WeekDayIntegers } from "@/types/calendarTypes";
 import { CategoryPicker } from "../CategoryPicker";
@@ -21,6 +26,7 @@ import {
   typeCardKbd,
   fieldGrid,
   field,
+  fieldWide,
   fieldLabel,
   fieldInput,
   actionRow,
@@ -166,6 +172,21 @@ export function TriageCard({
             onChange={(categoryId) => setDraft((d) => ({ ...d, categoryId }))}
             selected={selectedCategory}
           />
+        </div>
+
+        {/* Plans are fixed-time and never scored, so priority has no effect. */}
+        <div className={clsx(field, fieldWide)}>
+          <span className={fieldLabel}>priority</span>
+          {draft.type === "plan" ? (
+            <span className={fieldInput} style={{ opacity: 0.4 }}>
+              —
+            </span>
+          ) : (
+            <PriorityPicker
+              value={draft.priority}
+              onChange={(priority) => setDraft((d) => ({ ...d, priority }))}
+            />
+          )}
         </div>
       </div>
 

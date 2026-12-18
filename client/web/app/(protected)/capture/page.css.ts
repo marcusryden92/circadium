@@ -284,6 +284,12 @@ export const field = style({
   transition: themeTransition,
 });
 
+// Spans the whole grid row so the seven priority pills keep their full size
+// instead of compressing into a third of the card.
+export const fieldWide = style({
+  gridColumn: "1 / -1",
+});
+
 export const fieldLabel = style([
   fieldLabelPreset,
   {

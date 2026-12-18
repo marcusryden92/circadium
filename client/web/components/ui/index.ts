@@ -33,6 +33,7 @@ export type { DateTimePickerProps } from "./DateTimePicker";
 export { TimePicker } from "./TimePicker";
 export type { TimePickerProps } from "./TimePicker";
 export { DurationField } from "./DurationField";
+export { PriorityPicker } from "./PriorityPicker";
 export { CenteredLoader } from "./CenteredLoader";
 export { UndoRedoControls } from "./UndoRedoControls";
 export { ToastStack } from "./ToastStack";

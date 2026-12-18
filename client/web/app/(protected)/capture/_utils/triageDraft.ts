@@ -6,17 +6,22 @@ import {
   DEFAULT_ITEM_DURATION_MINUTES,
   type TriageType,
 } from "@circadium/shared/domain/plannerFactory";
+import {
+  PRIORITY_DEFAULT,
+  clampPriority,
+} from "@circadium/shared/domain/plannerPriority";
 import type { Planner } from "@/types/prisma";
 
-// Local edits to one jot before they are committed, bundled so the five fields
-// move together. deadline is the date picker's "YYYY-MM-DD", starts the
-// datetime picker's "YYYY-MM-DDTHH:mm", both in local time.
+// Local edits to one jot before they are committed, bundled so the fields move
+// together. deadline is the date picker's "YYYY-MM-DD", starts the datetime
+// picker's "YYYY-MM-DDTHH:mm", both in local time.
 export type TriageDraft = {
   type: TriageType;
   duration: number;
   deadline: string;
   starts: string;
   categoryId: string;
+  priority: number;
 };
 
 export const DEFAULT_TRIAGE_DRAFT: TriageDraft = {
@@ -25,6 +30,7 @@ export const DEFAULT_TRIAGE_DRAFT: TriageDraft = {
   deadline: "",
   starts: "",
   categoryId: "",
+  priority: PRIORITY_DEFAULT,
 };
 
 export function seedTriageDraft(item: Planner): TriageDraft {
@@ -40,6 +46,7 @@ export function seedTriageDraft(item: Planner): TriageDraft {
     deadline: formatDatetimeLocal(item.deadline).slice(0, 10),
     starts: formatDatetimeLocal(item.starts),
     categoryId: item.categoryId ?? "",
+    priority: clampPriority(item.priority),
   };
 }
 
@@ -67,6 +74,7 @@ export function applyTriageDraft(
         ? parseDatetimeLocal(draft.starts) || null
         : null,
     categoryId: draft.categoryId || null,
+    priority: clampPriority(draft.priority),
     isReady,
     isTriaged: true,
     updatedAt: new Date().toISOString(),

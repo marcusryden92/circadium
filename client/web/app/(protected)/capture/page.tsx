@@ -233,16 +233,19 @@ export default function CapturePage() {
     ],
   );
 
-  // File-under-goal path: turn the item into a goal (regardless of the type
-  // picked in the regular view) and triage it — stamping isTriaged so the
-  // demote helper, which never sets it, doesn't leave a scheduling-filtered
-  // orphan — then demote it under the chosen goal, which overrides categoryId
-  // and readiness with the goal's, exactly what filing under it means.
+  // File-under-goal path: the jot becomes a step of the chosen goal, so it is
+  // filed as a task with the draft's duration whatever type was picked — a
+  // childless goal under a ready goal is a zero-minute leaf the scheduler
+  // rejects, and a plan cannot be nested. Adding steps under it later retypes
+  // it to a goal. Triage stamps isTriaged, which the demote helper never sets,
+  // so it isn't left a scheduling-filtered orphan; the demote then overrides
+  // categoryId and readiness with the goal's, exactly what filing under it
+  // means.
   const commitNest = useCallback(() => {
     if (!selected || !nestTargetId) return;
     const id = selected.id;
     const triaged = allPlanner.map((p) =>
-      p.id === id ? applyTriage(p, p.isReady === true, "goal") : p,
+      p.id === id ? applyTriage(p, p.isReady === true, "task") : p,
     );
     const result = demoteRootIntoGoal(
       triaged,
