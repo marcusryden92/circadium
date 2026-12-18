@@ -57,3 +57,9 @@ Circadium is a personal scheduling app that I built and run in production at cir
 - **Show it.** If the repo being public helps, link it. The Swagger UI is behind admin and 2FA in prod, so either run it locally during a call or bring screenshots.
 - **The mobile app doesn't exist yet.** If it comes up, say the API was designed for it (bearer tokens and mobile OAuth handoff are already supported), but don't list it as done.
 ---
+Skylla restarted. Nothing was left half-done: this run never had any workers, and the employer summary from your last message was already delivered.
+
+One thing from earlier is still on hold. The staging → main merge, and the cache-free prod redeploy it will probably need, both wait on your go-ahead. That check was done on 2026-12-07, so if staging has new commits since then, I'd run it again before merging. Just say if you want me to.
+
+@@DONE {"summary":"Re-synced after the restart. No workers existed and no work was cut off. The staging-to-main merge still waits on the user's go-ahead, and the merge-readiness check should be re-run if staging changed after 2026-12-07."}
+---
