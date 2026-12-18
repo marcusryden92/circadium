@@ -47,6 +47,7 @@ export const typePickerBtn = style({
   transition: "color 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
   selectors: {
     "&[data-active='true']": { color: vars.paper },
-    "&:hover:not([data-active='true'])": { color: vars.ink },
+    "&:hover:not([data-active='true']):not(:disabled)": { color: vars.ink },
+    "&:disabled": { opacity: 0.5, cursor: "default" },
   },
 });

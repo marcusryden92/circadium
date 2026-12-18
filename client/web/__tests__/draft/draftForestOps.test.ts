@@ -116,16 +116,19 @@ describe("updateDraftItems", () => {
     expect(b1.starts).toBe("2026-01-05T10:00:00.000Z");
   });
 
-  it("rejects plan retype on a node with subtasks and starts on non-plans", () => {
-    const parent = updateDraftItems(
-      makeForest(),
-      // goal-a's child "basics" holds b1/b2, so it cannot become a plan.
-      [{ id: "basics", plannerType: "plan" }],
-      VALID_CATEGORY_IDS,
-    );
-    expect(parent.failures.map((f) => f.reason)).toEqual([
-      "an item with subtasks cannot become a plan — plans are single fixed-time blocks",
-    ]);
+  it("rejects a task or plan retype on a node with subtasks and starts on non-plans", () => {
+    // goal-a's child "basics" holds b1/b2, so it has to stay a goal.
+    for (const plannerType of ["plan", "task"] as const) {
+      const parent = updateDraftItems(
+        makeForest(),
+        [{ id: "basics", plannerType }],
+        VALID_CATEGORY_IDS,
+      );
+      expect(parent.failures.map((f) => f.reason)).toEqual([
+        `an item with subtasks is always a goal — it cannot become a ${plannerType}`,
+      ]);
+      expect(parent.forest.goals[0].children[1].plannerType).toBe("goal");
+    }
 
     const startsOnTask = updateDraftItems(
       makeForest(),
