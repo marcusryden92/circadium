@@ -130,4 +130,31 @@ describe("applyCompletedLeafRetime", () => {
     ).toBe(false);
     expect(update).not.toHaveBeenCalled();
   });
+
+  it("re-times only the dragged segment of a split task", () => {
+    const first = { start: "2026-06-08T05:00:00.000Z", end: "2026-06-08T06:00:00.000Z" };
+    const second = { start: "2026-06-09T05:00:00.000Z", end: "2026-06-09T06:00:00.000Z" };
+    const split = {
+      ...row,
+      duration: 180,
+      completedSegments: JSON.stringify([first, second]),
+    } as Planner;
+    const segmentTile: CalendarEvent = {
+      ...event(first.end),
+      id: `p1|done:${first.start}`,
+    };
+    const update = jest.fn();
+
+    expect(
+      applyCompletedLeafRetime(segmentTile, { start, end }, [split], update),
+    ).toBe(true);
+    const [reducer, , options] = update.mock.calls[0];
+    const [next] = reducer([split]) as Planner[];
+    expect(JSON.parse(next.completedSegments ?? "[]")).toEqual([
+      { start: start.toISOString(), end: end.toISOString() },
+      second,
+    ]);
+    expect(next.duration).toBe(180);
+    expect(options).toEqual({ engineMode: "inline" });
+  });
 });

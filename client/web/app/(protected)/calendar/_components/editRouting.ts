@@ -4,6 +4,7 @@ import type {
 } from "@circadium/shared/calendar-core/edit";
 import type { CalendarEvent } from "@circadium/shared/calendar-core/model";
 import {
+  applyCompletedSegmentEdit,
   applyCompletedWindowEdit,
   applyTemplateOccurrenceDelete,
   applyTemplateOccurrenceMove,
@@ -18,6 +19,7 @@ import {
   planIsRecurring,
   hasMovedException,
 } from "@circadium/shared/domain/planRecurrence";
+import { isCompletedSegmentEventId } from "@circadium/shared/domain/taskSplitting";
 import { EventTemplate, EventType, Planner, PlannerType } from "@/types/prisma";
 import type { PendingTemplateScope } from "./ScopeModals";
 
@@ -58,9 +60,9 @@ export function buildEditContext(
 
 // A completed whole-item dynamic tile (task / goal leaf) renders from its
 // completion window, so dragging or resizing it re-times completion rather than
-// editing starts/duration. Split segments and recurrence occurrences carry
-// composite ids (plannerId !== event.id) and are handled elsewhere; plans never
-// complete to a window.
+// editing starts/duration. Split segments carry composite ids (plannerId !==
+// event.id) and re-time their own segment (applyCompletedLeafRetime); plans
+// never complete to a window.
 export function completedLeafRow(
   eventId: string,
   completedEndTime: unknown,
@@ -135,14 +137,25 @@ export function routeTemplateEdit(
   return false;
 }
 
-// Re-times a completed whole-item leaf to the dropped span. False when the
-// event is not one, so the caller applies its ordinary edit.
+// Re-times a completed tile to the dropped span: a whole-item leaf moves its
+// completion window, a completed chunk of a split task its own segment. False
+// when the event is neither, so the caller applies its ordinary edit.
 export function applyCompletedLeafRetime(
   event: CalendarEvent,
   span: { start: Date; end: Date },
   planner: Planner[],
   updatePlannerArray: UpdatePlannerArrayFn,
 ): boolean {
+  if (isCompletedSegmentEventId(event.id)) {
+    applyCompletedSegmentEdit(
+      updatePlannerArray,
+      event.id,
+      span.start,
+      span.end,
+      event.title,
+    );
+    return true;
+  }
   const completed = completedLeafRow(
     event.id,
     event.kind === EventType.planner ? event.props?.completedEndTime : null,

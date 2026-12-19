@@ -9,6 +9,7 @@ import {
   minChunkRequired,
   parseCompletedSegments,
   parseTaskSplitting,
+  retimeCompletedSegment,
   segmentStartFromEventId,
   serializeTaskSplitting,
   setSplitCompletedMinutes,
@@ -395,5 +396,39 @@ describe("setSplitCompletedMinutes", () => {
     const item = makePlanner({ completedSegments: stored });
     expect(setSplitCompletedMinutes(item, 60, NOW)).toBe(stored);
     expect(setSplitCompletedMinutes(makePlanner({}), 0, NOW)).toBeNull();
+  });
+});
+
+describe("retimeCompletedSegment", () => {
+  const seg = (start: string, end: string) => ({ start, end });
+  const A = seg("2026-01-04T10:00:00.000Z", "2026-01-04T11:00:00.000Z");
+  const B = seg("2026-01-05T10:00:00.000Z", "2026-01-05T11:00:00.000Z");
+  const stored = JSON.stringify([A, B]);
+
+  it("moves only the segment named by its start", () => {
+    const result = retimeCompletedSegment(
+      stored,
+      A.start,
+      "2026-01-04T08:00:00.000Z",
+      "2026-01-04T09:30:00.000Z",
+    );
+    expect(parseCompletedSegments(result)).toEqual([
+      seg("2026-01-04T08:00:00.000Z", "2026-01-04T09:30:00.000Z"),
+      B,
+    ]);
+  });
+
+  it("refuses a move onto another segment's start", () => {
+    expect(
+      retimeCompletedSegment(stored, A.start, B.start, "2026-01-05T12:00:00.000Z"),
+    ).toBe(stored);
+  });
+
+  it("refuses an empty or inverted span and an unknown segment", () => {
+    expect(retimeCompletedSegment(stored, A.start, A.end, A.start)).toBe(stored);
+    expect(
+      retimeCompletedSegment(stored, "2026-01-06T10:00:00.000Z", A.start, A.end),
+    ).toBe(stored);
+    expect(retimeCompletedSegment(null, A.start, A.start, A.end)).toBeNull();
   });
 });

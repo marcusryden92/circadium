@@ -236,6 +236,33 @@ export function setSplitCompletedMinutes(
   );
 }
 
+// Re-times one completed segment (a completed chunk dragged or resized on the
+// calendar). The segment is found by its start, which its tile id carries, so a
+// move onto another segment's start is refused: the two would share a tile id.
+// Returns the value untouched when nothing applies, so a refused edit produces
+// no sync diff.
+export function retimeCompletedSegment(
+  value: string | null | undefined,
+  segmentStart: string,
+  start: string,
+  end: string,
+): string | null {
+  const unchanged = value ?? null;
+  const startMs = new Date(start).getTime();
+  const endMs = new Date(end).getTime();
+  if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) return unchanged;
+  const segments = parseCompletedSegments(value);
+  if (!segments.some((s) => s.start === segmentStart)) return unchanged;
+  const collides = segments.some(
+    (s) =>
+      s.start !== segmentStart && new Date(s.start).getTime() === startMs,
+  );
+  if (collides) return unchanged;
+  return serializeCompletedSegments(
+    segments.map((s) => (s.start === segmentStart ? { start, end } : s)),
+  );
+}
+
 // Auto-completion: a split task with all its minutes accumulated is done.
 // Callers combine this with the timestamp check (plannerIsCompleted).
 export function splitIsExhausted(item: Planner): boolean {

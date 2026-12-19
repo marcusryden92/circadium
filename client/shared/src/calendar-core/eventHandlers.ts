@@ -23,6 +23,10 @@ import {
 } from "../domain/planRecurrence";
 import { historyMessages } from "../domain/historyMessages";
 import { setCompletedWindow } from "../domain/goal-handlers/subtaskCompletion";
+import {
+  retimeCompletedSegment,
+  segmentStartFromEventId,
+} from "../domain/taskSplitting";
 import { dateTimeService } from "./dateTimeService";
 import { timeFromDate } from "./timeWindow";
 
@@ -204,6 +208,41 @@ export const applyCompletedWindowEdit = (
   updatePlannerArray(
     (prev) =>
       setCompletedWindow(prev, plannerId, start.toISOString(), end.toISOString()),
+    historyMessages.calendarSurface.moveEvent(title),
+    { engineMode: "inline" },
+  );
+};
+
+// A completed chunk of a split task renders from its segment, so dragging or
+// resizing it re-times that segment alone; the task's duration and its other
+// segments stay as they are. A refused re-time (see retimeCompletedSegment)
+// returns the array untouched, so it records no undo step.
+export const applyCompletedSegmentEdit = (
+  updatePlannerArray: UpdatePlannerArrayFn,
+  eventId: string,
+  start: Date,
+  end: Date,
+  title?: string | null,
+) => {
+  const plannerId = plannerIdFromEventId(eventId);
+  const segmentStart = segmentStartFromEventId(eventId);
+  if (segmentStart === null) return;
+  updatePlannerArray(
+    (prev) => {
+      const row = prev.find((p) => p.id === plannerId);
+      if (!row) return prev;
+      const completedSegments = retimeCompletedSegment(
+        row.completedSegments,
+        segmentStart,
+        start.toISOString(),
+        end.toISOString(),
+      );
+      if (completedSegments === (row.completedSegments ?? null)) return prev;
+      const updatedAt = new Date().toISOString();
+      return prev.map((p) =>
+        p === row ? { ...p, completedSegments, updatedAt } : p,
+      );
+    },
     historyMessages.calendarSurface.moveEvent(title),
     { engineMode: "inline" },
   );
