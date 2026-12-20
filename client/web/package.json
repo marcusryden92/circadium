@@ -14,7 +14,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.109.1",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@circadium/shared": "workspace:*",
     "@gsap/react": "^2.1.2",
     "@heroicons/react": "^2.2.0",
